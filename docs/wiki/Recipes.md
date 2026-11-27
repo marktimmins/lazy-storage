@@ -46,6 +46,17 @@ Shows in the recipe book after you've held a **Lazy Chest**. See [Storage Networ
 A diagonal: stick at the bottom-left, redstone in the middle, ender pearl at the top-right.
 Shows in the recipe book after you've held a **Storage Controller**.
 
+## Range Upgrade
+
+```
+ Redstone Dust  | Amethyst Shard | Redstone Dust
+ Amethyst Shard | Ender Pearl    | Amethyst Shard
+ Redstone Dust  | Amethyst Shard | Redstone Dust
+```
+
+Sneak + right-click a Storage Controller with it. Up to 3 per controller: 64 → 128 → 256 blocks → whole dimension.
+Shows in the recipe book after you've held a **Storage Controller**.
+
 ## Upgrades that aren't crafted
 
 | Upgrade | How |

@@ -99,6 +99,19 @@ python scripts/gen_test_holders.py       # regenerate both loaders' GameTest hol
   `getItem`/`set` and use the synced size for `isActive`.
 - Simple GUI actions use vanilla `clickMenuButton` ids (no packet needed). Anything carrying data (e.g. rename)
   needs a `CustomPacketPayload` registered on **both** loaders.
+- **Access to non-public vanilla members from `common`:** add the entry to **both**
+  `common/src/main/resources/META-INF/accesstransformer.cfg` (NeoForge) and
+  `common/src/main/resources/lazystorage.accesswidener` (Fabric). Note that NeoForge's own sources already make
+  some members public that vanilla doesn't, so check the *vanilla* sources jar when deciding.
+- **World rendering hooks:** Fabric `WorldRenderEvents.AFTER_TRANSLUCENT` and NeoForge
+  `RenderLevelStageEvent` stage `AFTER_PARTICLES`. Both run inside `LevelRenderer.renderLevel` with the view
+  rotation on RenderSystem's model-view stack, so draw with a fresh `PoseStack` and camera-relative positions
+  (see `client/LinkHighlights`).
+- **Drawing through walls:** `RenderStateShard.NO_DEPTH_TEST` is a no-op in vanilla (it assumes depth testing is
+  already off). Wrap the `endBatch` in `RenderSystem.disableDepthTest()` / `enableDepthTest()`. Use `MAIN_TARGET`,
+  not `ITEM_ENTITY_TARGET`, so Fabulous graphics doesn't depth-composite it away.
+- **Unicode symbols in the GUI** (e.g. ⌨) often only exist in the tiny fallback font. Draw small icons as pixel
+  art with `GuiGraphics.fill` (see the pencil in `LazyChestScreen` and the keyboard in `ControllerScreen`).
 - To check a vanilla signature, unzip from
   `common/build/moddev/artifacts/vanilla-1.21.1-*-minecraft-sources.jar` (NeoForge sources live in the Gradle
   cache). Do this before guessing.

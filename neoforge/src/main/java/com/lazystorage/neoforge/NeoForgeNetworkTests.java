@@ -27,6 +27,11 @@ public final class NeoForgeNetworkTests {
     }
 
     @GameTest(template = LazyChestTests.EMPTY_TEMPLATE)
+    public static void rangeUpgradesExtendRange(GameTestHelper helper) {
+        NetworkTests.rangeUpgradesExtendRange(helper);
+    }
+
+    @GameTest(template = LazyChestTests.EMPTY_TEMPLATE)
     public static void chestBelongsToOneController(GameTestHelper helper) {
         NetworkTests.chestBelongsToOneController(helper);
     }

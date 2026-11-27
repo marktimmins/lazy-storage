@@ -10,6 +10,9 @@ import com.lazystorage.chest.LazyChestMenu;
 import com.lazystorage.item.ChestUpgradeKitItem;
 import com.lazystorage.item.LazyChestItem;
 import com.lazystorage.item.LinkingWandItem;
+import com.lazystorage.item.RangeUpgradeItem;
+import com.lazystorage.item.StorageControllerItem;
+import com.lazystorage.storage.ControllerUpgrades;
 import com.lazystorage.platform.Services;
 import com.lazystorage.storage.ControllerMenu;
 import com.lazystorage.storage.StorageControllerBlockEntity;
@@ -43,6 +46,7 @@ public final class ModRegistry {
     public static DataComponentType<ChestUpgrades> CHEST_UPGRADES;
     /** On a Linking Wand: the controller it links chests to. */
     public static DataComponentType<GlobalPos> LINKED_CONTROLLER;
+    public static DataComponentType<ControllerUpgrades> CONTROLLER_UPGRADES;
 
     public static Block STORAGE_CONTROLLER;
     public static Block LAZY_CHEST;
@@ -50,6 +54,7 @@ public final class ModRegistry {
 
     public static Item LINKING_WAND;
     public static Item CHEST_UPGRADE_KIT;
+    public static Item RANGE_UPGRADE;
 
     public static BlockEntityType<LazyChestBlockEntity> LAZY_CHEST_BE;
     public static BlockEntityType<StorageControllerBlockEntity> STORAGE_CONTROLLER_BE;
@@ -73,6 +78,11 @@ public final class ModRegistry {
                 .networkSynchronized(GlobalPos.STREAM_CODEC)
                 .build();
         registrar.accept(LazyStorage.id("linked_controller"), LINKED_CONTROLLER);
+        CONTROLLER_UPGRADES = DataComponentType.<ControllerUpgrades>builder()
+                .persistent(ControllerUpgrades.CODEC)
+                .networkSynchronized(ControllerUpgrades.STREAM_CODEC)
+                .build();
+        registrar.accept(LazyStorage.id("controller_upgrades"), CONTROLLER_UPGRADES);
     }
 
     public static void registerBlocks(BiConsumer<ResourceLocation, Block> registrar) {
@@ -88,9 +98,10 @@ public final class ModRegistry {
     public static void registerItems(BiConsumer<ResourceLocation, Item> registrar) {
         item(registrar, "lazy_chest", new LazyChestItem(LAZY_CHEST, new Item.Properties()));
         CHEST_UPGRADE_KIT = item(registrar, "chest_upgrade_kit", new ChestUpgradeKitItem(new Item.Properties()));
-        blockItem(registrar, "storage_controller", STORAGE_CONTROLLER);
+        item(registrar, "storage_controller", new StorageControllerItem(STORAGE_CONTROLLER, new Item.Properties()));
         blockItem(registrar, "storage_connector", STORAGE_CONNECTOR);
         LINKING_WAND = item(registrar, "linking_wand", new LinkingWandItem(new Item.Properties().stacksTo(1)));
+        RANGE_UPGRADE = item(registrar, "range_upgrade", new RangeUpgradeItem(new Item.Properties()));
     }
 
     public static void registerBlockEntities(BiConsumer<ResourceLocation, BlockEntityType<?>> registrar) {

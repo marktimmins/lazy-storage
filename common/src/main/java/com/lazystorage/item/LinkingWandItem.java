@@ -1,17 +1,21 @@
 package com.lazystorage.item;
 
 import com.lazystorage.chest.LazyChestBlockEntity;
+import com.lazystorage.network.LinkHighlightPayload;
+import com.lazystorage.platform.Services;
 import com.lazystorage.registry.ModRegistry;
 import com.lazystorage.storage.StorageControllerBlockEntity;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -29,8 +33,11 @@ import java.util.List;
  *     <li>Right-click Lazy Chests: each click links or unlinks that chest.</li>
  *     <li>Sneak + right-click the air: forget the controller.</li>
  * </ol>
+ * While held, the selected controller and its linked chests are outlined through walls.
  */
 public class LinkingWandItem extends Item {
+
+    private static final int HIGHLIGHT_INTERVAL = 10;
 
     public LinkingWandItem(Properties properties) {
         super(properties);
@@ -47,7 +54,7 @@ public class LinkingWandItem extends Item {
         if (target instanceof StorageControllerBlockEntity controller) {
             if (!level.isClientSide) {
                 wand.set(ModRegistry.LINKED_CONTROLLER, GlobalPos.of(level.dimension(), pos.immutable()));
-                message(player, Component.translatable("lazystorage.wand.selected", controller.network().chests().size(), controller.range()));
+                message(player, Component.translatable("lazystorage.wand.selected", controller.network().chests().size(), controller.rangeLabel()));
                 level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0f, 1.2f);
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
@@ -83,11 +90,30 @@ public class LinkingWandItem extends Item {
             return;
         }
         if (controller.link(chest) == StorageControllerBlockEntity.LinkResult.OUT_OF_RANGE) {
-            message(player, Component.translatable("lazystorage.wand.out_of_range", controller.distanceTo(pos), controller.range()));
+            message(player, Component.translatable("lazystorage.wand.out_of_range", controller.distanceTo(pos), controller.rangeLabel()));
             return;
         }
         message(player, Component.translatable("lazystorage.wand.linked", controller.network().chests().size()));
         level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0f, 1.6f);
+    }
+
+    /**
+     * While held (either hand) with a controller selected, sends that controller's links to the player every
+     * {@link #HIGHLIGHT_INTERVAL} ticks so the client can outline them.
+     */
+    @Override
+    public void inventoryTick(ItemStack wand, Level level, Entity entity, int slot, boolean selected) {
+        if (level.isClientSide || !(entity instanceof ServerPlayer player) || level.getGameTime() % HIGHLIGHT_INTERVAL != 0
+                || (player.getMainHandItem() != wand && player.getOffhandItem() != wand)) {
+            return;
+        }
+        GlobalPos target = wand.get(ModRegistry.LINKED_CONTROLLER);
+        if (target == null || !target.dimension().equals(level.dimension()) || !level.isLoaded(target.pos())
+                || !(level.getBlockEntity(target.pos()) instanceof StorageControllerBlockEntity controller)) {
+            return;
+        }
+        controller.network(); // prunes links to chests that were broken or replaced
+        Services.PLATFORM.sendToPlayer(player, new LinkHighlightPayload(target.pos(), controller.linkedPositions()));
     }
 
     @Override

@@ -69,6 +69,32 @@ public final class NetworkTests {
         helper.succeed();
     }
 
+    /** Range Upgrades step the range 64 → 128 → 256 → whole dimension, stop at the top, and stay on the dropped item. */
+    public static void rangeUpgradesExtendRange(GameTestHelper helper) {
+        StorageControllerBlockEntity controller = placeController(helper, CONTROLLER);
+        BlockPos origin = helper.absolutePos(CONTROLLER);
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        ItemStack upgrades = new ItemStack(ModRegistry.RANGE_UPGRADE, 5);
+
+        useItem(helper, player, upgrades, CONTROLLER);
+        helper.assertValueEqual(controller.range(), 128, "tier 1");
+        helper.assertTrue(controller.inRange(origin.offset(100, 0, 0)), "100 blocks now in range");
+        useItem(helper, player, upgrades, CONTROLLER);
+        helper.assertValueEqual(controller.range(), 256, "tier 2");
+        useItem(helper, player, upgrades, CONTROLLER);
+        helper.assertTrue(controller.inRange(origin.offset(100_000, 0, 100_000)), "tier 3: anywhere in the dimension");
+        useItem(helper, player, upgrades, CONTROLLER);
+        helper.assertValueEqual(upgrades.getCount(), 2, "fourth upgrade refused, not used up");
+
+        helper.getLevel().destroyBlock(origin, true);
+        ItemStack drop = helper.getEntities(net.minecraft.world.entity.EntityType.ITEM, CONTROLLER, 2).stream()
+                .map(net.minecraft.world.entity.item.ItemEntity::getItem)
+                .filter(s -> s.is(ModRegistry.STORAGE_CONTROLLER.asItem())).findFirst().orElse(ItemStack.EMPTY);
+        helper.assertValueEqual(drop.getOrDefault(ModRegistry.CONTROLLER_UPGRADES, com.lazystorage.storage.ControllerUpgrades.DEFAULT)
+                .rangeTier(), 3, "dropped controller keeps its range");
+        helper.succeed();
+    }
+
     /** Linking a chest to a second controller removes it from the first. */
     public static void chestBelongsToOneController(GameTestHelper helper) {
         StorageControllerBlockEntity first = placeController(helper, CONTROLLER);
@@ -217,6 +243,10 @@ public final class NetworkTests {
         BlockPos abs = helper.absolutePos(pos);
         BlockState state = helper.getLevel().getBlockState(abs);
         state.getBlock().setPlacedBy(helper.getLevel(), abs, state, null, new ItemStack(ModRegistry.LAZY_CHEST));
+    }
+
+    private static void useItem(GameTestHelper helper, Player player, ItemStack stack, BlockPos target) {
+        useWand(helper, player, stack, target);
     }
 
     private static void useWand(GameTestHelper helper, Player player, ItemStack wand, BlockPos target) {

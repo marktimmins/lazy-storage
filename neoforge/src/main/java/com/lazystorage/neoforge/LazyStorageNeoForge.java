@@ -4,6 +4,7 @@ import com.lazystorage.LazyStorage;
 import com.lazystorage.chest.LazyChestInteractions;
 import com.lazystorage.client.ClientPayloadHandlers;
 import com.lazystorage.network.ControllerActionPayload;
+import com.lazystorage.network.LinkHighlightPayload;
 import com.lazystorage.network.NetworkContentsPayload;
 import com.lazystorage.network.RenameChestPayload;
 import com.lazystorage.registry.ModRegistry;
@@ -49,6 +50,8 @@ public class LazyStorageNeoForge {
         // The handler only runs on clients; the client class is resolved lazily, so dedicated servers never load it.
         registrar.playToClient(NetworkContentsPayload.TYPE, NetworkContentsPayload.STREAM_CODEC,
                 (payload, context) -> ClientPayloadHandlers.handleNetworkContents(payload));
+        registrar.playToClient(LinkHighlightPayload.TYPE, LinkHighlightPayload.STREAM_CODEC,
+                (payload, context) -> ClientPayloadHandlers.handleLinkHighlight(payload));
     }
 
     // RegisterEvent fires once per registry; NeoForge fires blocks and items before the others,

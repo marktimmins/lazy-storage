@@ -54,6 +54,7 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> {
     private static final int THUMB_HEIGHT = 15;
 
     private EditBox searchBox;
+    private Button searchModeButton;
     private Button sortButton;
     private ViewSort viewSort = ViewSort.NAME;
     private int scrollRow;
@@ -82,7 +83,7 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> {
         if (ClientConfig.terminalSearchAutofocus()) {
             setInitialFocus(searchBox); // start typing straight away; Esc still closes the screen
         }
-        addRenderableWidget(Button.builder(searchModeLabel(), b -> {
+        searchModeButton = addRenderableWidget(Button.builder(searchModeLabel(), b -> {
                     boolean typing = !ClientConfig.terminalSearchAutofocus();
                     ClientConfig.setTerminalSearchAutofocus(typing);
                     b.setMessage(searchModeLabel());
@@ -108,9 +109,32 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> {
                 .build());
     }
 
-    /** Keyboard symbol in typing mode, "E" when the inventory key closes the terminal. */
+    /** "E" in inventory-key mode; empty in typing mode, where {@link #drawKeyboardIcon} draws the icon instead. */
     private static Component searchModeLabel() {
-        return Component.literal(ClientConfig.terminalSearchAutofocus() ? "\u2328" : "E");
+        return ClientConfig.terminalSearchAutofocus() ? Component.empty() : Component.literal("E");
+    }
+
+    /**
+     * A 7x5 pixel keyboard, centred on the search-mode button in typing mode. (The Unicode keyboard glyph only
+     * exists in the tiny fallback font, so it's drawn by hand like the chest screen's pencil.)
+     * <pre>
+     * #######
+     * #.#.#.#   . = key
+     * #######
+     * ##...##   space bar
+     * #######
+     * </pre>
+     */
+    private void drawKeyboardIcon(GuiGraphics graphics) {
+        int x = searchModeButton.getX() + (searchModeButton.getWidth() - 7) / 2;
+        int y = searchModeButton.getY() + (searchModeButton.getHeight() - 5) / 2;
+        int body = searchModeButton.isHoveredOrFocused() ? 0xFFFFFFA0 : 0xFFE0E0E0;
+        int key = 0xFF404040;
+        graphics.fill(x, y, x + 7, y + 5, body);
+        for (int col = 0; col < 3; col++) {
+            graphics.fill(x + 1 + col * 2, y + 1, x + 2 + col * 2, y + 2, key);
+        }
+        graphics.fill(x + 2, y + 3, x + 5, y + 4, key);
     }
 
     private static Tooltip searchModeTooltip() {
@@ -196,6 +220,9 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> {
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
+        if (ClientConfig.terminalSearchAutofocus()) {
+            drawKeyboardIcon(graphics);
+        }
         if (searchBox.isMouseOver(mouseX, mouseY)) {
             graphics.renderComponentTooltip(font, List.of(
                     Component.translatable("lazystorage.gui.search.summary", menu.clientContents().size(), menu.clientChestCount()),

@@ -7,7 +7,16 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "lazystorage:storage_controller"
+          "name": "lazystorage:storage_controller",
+          "functions": [
+            {
+              "function": "minecraft:copy_components",
+              "source": "block_entity",
+              "include": [
+                "lazystorage:controller_upgrades"
+              ]
+            }
+          ]
         }
       ],
       "conditions": [

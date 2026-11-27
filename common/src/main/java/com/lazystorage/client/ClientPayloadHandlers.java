@@ -1,5 +1,6 @@
 package com.lazystorage.client;
 
+import com.lazystorage.network.LinkHighlightPayload;
 import com.lazystorage.network.NetworkContentsPayload;
 import com.lazystorage.storage.ControllerMenu;
 import net.minecraft.client.Minecraft;
@@ -8,6 +9,10 @@ import net.minecraft.client.Minecraft;
 public final class ClientPayloadHandlers {
 
     private ClientPayloadHandlers() {
+    }
+
+    public static void handleLinkHighlight(LinkHighlightPayload payload) {
+        LinkHighlights.update(payload);
     }
 
     public static void handleNetworkContents(NetworkContentsPayload payload) {

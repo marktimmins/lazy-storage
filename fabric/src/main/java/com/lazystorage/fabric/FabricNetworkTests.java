@@ -23,6 +23,11 @@ public class FabricNetworkTests implements FabricGameTest {
     }
 
     @GameTest(template = TEMPLATE)
+    public void rangeUpgradesExtendRange(GameTestHelper helper) {
+        NetworkTests.rangeUpgradesExtendRange(helper);
+    }
+
+    @GameTest(template = TEMPLATE)
     public void chestBelongsToOneController(GameTestHelper helper) {
         NetworkTests.chestBelongsToOneController(helper);
     }

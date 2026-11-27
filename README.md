@@ -7,7 +7,8 @@ See [SPEC.md](SPEC.md) for the full design and milestone plan.
 
 ## Status
 
-**M2a: Storage Network core** done: controller terminal, linking wand and auto-linking. Next is M2b: Range Upgrades and visible links.
+**M2: Storage Network** done: controller terminal, Linking Wand with visible links, auto-linking and Range Upgrades.
+Next is M3: the Storage Connector, for other mods' storage.
 The Storage Connector is still a placeholder.
 
 **Player documentation:** see the [wiki](docs/wiki/Home.md). It covers recipes, every Lazy Chest mechanic and the

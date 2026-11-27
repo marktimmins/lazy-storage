@@ -3,8 +3,8 @@
 Place a **Storage Controller**, link your Lazy Chests to it, and every item in every linked chest shows up in one
 searchable screen. Take items out and put items in from there, and they go into the right chest automatically.
 
-> **Status:** the core network works: controller, linking, merged view, taking and storing.
-> Range Upgrades, visible links, filters, priorities and Sort All are still to come 🚧.
+> **Status:** the network works: controller, linking (with visible links and Range Upgrades), merged view,
+> taking and storing. Filters, priorities and Sort All are still to come 🚧.
 
 ## Setting up
 
@@ -18,11 +18,27 @@ searchable screen. Take items out and put items in from there, and they go into 
      wand.
 3. **Right-click the controller** to open the terminal.
 
+### Seeing your links
+
+While you hold a Linking Wand that has a controller selected, that controller is **outlined in gold** and every
+chest linked to it is **outlined in cyan**, even through walls. Chests that aren't outlined aren't linked.
+
 ### Range
 
 Chests must be within **64 blocks** of the controller (measured as a sphere) and in the same dimension. If a chest
 is in an unloaded chunk, its items are hidden until the chunk loads again; the link isn't lost.
-Range Upgrades 🚧 will extend this.
+
+**Range Upgrades** extend this. Sneak + right-click the controller with one:
+
+| Upgrades applied | Range |
+|---|---|
+| 0 | 64 blocks |
+| 1 | 128 blocks |
+| 2 | 256 blocks |
+| 3 | The whole dimension |
+
+The controller keeps its upgrades when broken and re-placed; its tooltip shows the range. Its links don't carry
+over: chests need re-linking after moving the controller.
 
 ### One controller per chest
 
@@ -77,8 +93,7 @@ it doesn't move anything in your chests.
 
 | Feature | What it does |
 |---|---|
-| Range Upgrades | Extend link range (to the whole dimension at the top tier) |
-| Visible links | Linked chests outlined while you hold the wand, and a "Locate" button |
+| Locate button | Find any chest from the terminal (with the Chest Manager) |
 | Storage Connector | Add other mods' storage (barrels, drawers, modded chests) to the network |
 | Chest roles | **Filtered** (only matching items), **General** (items nobody asks for), **Overflow** (when filtered chests are full; put a comparator on it as a "storage needs attention" alarm), **Manual** |
 | Filters & priorities | Exact item, tag (`#c:ores`), mod or category. More specific filters win: a "Diamonds" chest beats a "Minerals" chest. |

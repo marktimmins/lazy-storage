@@ -4,7 +4,9 @@ import com.lazystorage.chest.LazyChestBlockEntity;
 import com.lazystorage.registry.ModRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -15,7 +17,7 @@ import java.util.Set;
 
 /**
  * The core of a storage network (SPEC.md 3.1). Holds the positions of the chests linked to it, in link order
- * (which is also the fill order until priorities arrive in M4).
+ * (which is also the fill order until priorities arrive in M4), and its Range Upgrade tier.
  * <p>
  * Each chest also remembers its controller ({@link LazyChestBlockEntity#controllerPos()}); a link only counts when
  * both sides agree, so a chest re-linked to another controller drops out of this one automatically, even if this
@@ -23,28 +25,52 @@ import java.util.Set;
  */
 public class StorageControllerBlockEntity extends BlockEntity {
 
-    /** Default link range in blocks (same dimension). Range Upgrades arrive in M2b. */
-    public static final int BASE_RANGE = 64;
+    /** Default link range in blocks (same dimension). */
+    public static final int BASE_RANGE = ControllerUpgrades.range(0);
 
     public enum LinkResult { LINKED, OUT_OF_RANGE }
 
     private final Set<BlockPos> links = new LinkedHashSet<>();
+    private int rangeTier;
 
     public StorageControllerBlockEntity(BlockPos pos, BlockState state) {
         super(ModRegistry.STORAGE_CONTROLLER_BE, pos, state);
     }
 
+    // ---- range ------------------------------------------------------------------------------------------------
+
+    public int rangeTier() {
+        return rangeTier;
+    }
+
+    /** Link range in blocks; {@link Integer#MAX_VALUE} means the whole dimension. */
     public int range() {
-        return BASE_RANGE;
+        return ControllerUpgrades.range(rangeTier);
+    }
+
+    public Component rangeLabel() {
+        return ControllerUpgrades.rangeLabel(rangeTier);
+    }
+
+    /** Applies one Range Upgrade. Returns false when already at the top tier. */
+    public boolean upgradeRange() {
+        if (rangeTier >= ControllerUpgrades.MAX_RANGE_TIER) {
+            return false;
+        }
+        rangeTier++;
+        setChanged();
+        return true;
     }
 
     public boolean inRange(BlockPos pos) {
-        return pos.distSqr(worldPosition) <= (double) range() * range();
+        return ControllerUpgrades.isUnlimited(rangeTier) || pos.distSqr(worldPosition) <= (double) range() * range();
     }
 
     public int distanceTo(BlockPos pos) {
         return (int) Math.round(Math.sqrt(pos.distSqr(worldPosition)));
     }
+
+    // ---- links ------------------------------------------------------------------------------------------------
 
     public boolean isLinked(BlockPos pos) {
         return links.contains(pos);
@@ -52,6 +78,11 @@ public class StorageControllerBlockEntity extends BlockEntity {
 
     public int linkCount() {
         return links.size();
+    }
+
+    /** Every linked position, including chests that are currently offline (unloaded). */
+    public List<BlockPos> linkedPositions() {
+        return List.copyOf(links);
     }
 
     /** Links a chest, taking it away from any other controller it belonged to. */
@@ -109,6 +140,8 @@ public class StorageControllerBlockEntity extends BlockEntity {
         return new StorageNetwork(chests);
     }
 
+    // ---- persistence ------------------------------------------------------------------------------------------
+
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
@@ -116,11 +149,36 @@ public class StorageControllerBlockEntity extends BlockEntity {
         for (long packed : tag.getLongArray("Links")) {
             links.add(BlockPos.of(packed));
         }
+        rangeTier = Math.max(0, Math.min(tag.getInt("RangeTier"), ControllerUpgrades.MAX_RANGE_TIER));
     }
 
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.putLongArray("Links", links.stream().mapToLong(BlockPos::asLong).toArray());
+        tag.putInt("RangeTier", rangeTier);
+    }
+
+    /** Upgrades travel with the controller item (links don't: a re-placed controller starts unlinked). */
+    @Override
+    protected void applyImplicitComponents(DataComponentInput input) {
+        super.applyImplicitComponents(input);
+        rangeTier = input.getOrDefault(ModRegistry.CONTROLLER_UPGRADES, ControllerUpgrades.DEFAULT).rangeTier();
+    }
+
+    @Override
+    protected void collectImplicitComponents(DataComponentMap.Builder builder) {
+        super.collectImplicitComponents(builder);
+        ControllerUpgrades upgrades = new ControllerUpgrades(rangeTier);
+        if (!upgrades.isDefault()) {
+            builder.set(ModRegistry.CONTROLLER_UPGRADES, upgrades);
+        }
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void removeComponentsFromTag(CompoundTag tag) {
+        super.removeComponentsFromTag(tag);
+        tag.remove("RangeTier");
     }
 }

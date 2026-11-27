@@ -43,5 +43,13 @@
   "lazystorage.gui.search.summary": "%s item types in %s chests",
   "lazystorage.gui.search.help": "Type to filter. @mod for a mod, #tag for a tag. Right-click to clear.",
   "lazystorage.gui.search_mode.typing": "Typing mode: the search box is selected when the terminal opens, so you can type straight away (Esc closes).\nClick for inventory-key mode.",
-  "lazystorage.gui.search_mode.inventory_key": "Inventory-key mode: E closes the terminal; click the search box to type.\nClick for typing mode."
+  "lazystorage.gui.search_mode.inventory_key": "Inventory-key mode: E closes the terminal; click the search box to type.\nClick for typing mode.",
+  "item.lazystorage.range_upgrade": "Range Upgrade",
+  "item.lazystorage.range_upgrade.tooltip": "Controller link range: 64 → %s → %s → %s",
+  "item.lazystorage.range_upgrade.howto": "Sneak + right-click a Storage Controller to apply",
+  "lazystorage.range.blocks": "%s blocks",
+  "lazystorage.range.unlimited": "whole dimension",
+  "lazystorage.tooltip.range": "Link range: %s",
+  "lazystorage.message.range_upgraded": "Link range is now %s",
+  "lazystorage.message.range_max": "Already at max range (%s)"
 }

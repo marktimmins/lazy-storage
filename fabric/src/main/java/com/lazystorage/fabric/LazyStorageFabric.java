@@ -3,6 +3,7 @@ package com.lazystorage.fabric;
 import com.lazystorage.LazyStorage;
 import com.lazystorage.chest.LazyChestInteractions;
 import com.lazystorage.network.ControllerActionPayload;
+import com.lazystorage.network.LinkHighlightPayload;
 import com.lazystorage.network.NetworkContentsPayload;
 import com.lazystorage.network.RenameChestPayload;
 import com.lazystorage.registry.ModRegistry;
@@ -32,6 +33,7 @@ public class LazyStorageFabric implements ModInitializer {
         PayloadTypeRegistry.playC2S().register(ControllerActionPayload.TYPE, ControllerActionPayload.STREAM_CODEC);
         ServerPlayNetworking.registerGlobalReceiver(ControllerActionPayload.TYPE, (payload, context) -> ControllerActionPayload.handle(payload, context.player()));
         PayloadTypeRegistry.playS2C().register(NetworkContentsPayload.TYPE, NetworkContentsPayload.STREAM_CODEC);
+        PayloadTypeRegistry.playS2C().register(LinkHighlightPayload.TYPE, LinkHighlightPayload.STREAM_CODEC);
 
         // Sneak + right-click applies items to Lazy Chests (vanilla never gives the block that click).
         UseBlockCallback.EVENT.register(LazyChestInteractions::onUseBlock);
