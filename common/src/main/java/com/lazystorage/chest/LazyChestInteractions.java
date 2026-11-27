@@ -11,6 +11,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import com.lazystorage.item.StackUpgradeItem;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -20,6 +21,7 @@ import net.minecraft.world.phys.BlockHitResult;
  * Applying items to a Lazy Chest: <b>sneak + right-click</b> (SPEC.md 3.3).
  * <ul>
  *     <li>ender pearl: +9 slots (one row)</li>
+ *     <li>stack upgrade: x2 to x16 per slot (a higher tier replaces a lower one)</li>
  *     <li>any dye (vanilla or {@code c:dyes/*}): recolour; a sponge removes the colour</li>
  *     <li>named name tag: label (shown on the front)</li>
  * </ul>
@@ -54,7 +56,8 @@ public final class LazyChestInteractions {
     }
 
     private static boolean isApplicable(ItemStack stack, BlockState state) {
-        if (stack.is(Items.ENDER_PEARL) || (stack.is(Items.NAME_TAG) && stack.has(DataComponents.CUSTOM_NAME))) {
+        if (stack.is(Items.ENDER_PEARL) || stack.getItem() instanceof StackUpgradeItem
+                || (stack.is(Items.NAME_TAG) && stack.has(DataComponents.CUSTOM_NAME))) {
             return true;
         }
         ChestColor dye = stack.is(Items.SPONGE) ? ChestColor.NONE : ChestColor.fromDye(stack);
@@ -69,6 +72,16 @@ public final class LazyChestInteractions {
                 player.displayClientMessage(Component.translatable("lazystorage.message.capacity", chest.visibleSlots()), true);
             } else {
                 player.displayClientMessage(Component.translatable("lazystorage.message.max_capacity", chest.visibleSlots()), true);
+            }
+            return;
+        }
+        if (stack.getItem() instanceof StackUpgradeItem upgrade) {
+            if (chest.applyStackTier(upgrade.tier())) {
+                stack.consume(1, player);
+                level.playSound(null, pos, SoundEvents.SMITHING_TABLE_USE, SoundSource.BLOCKS, 0.8f, 1.2f);
+                player.displayClientMessage(Component.translatable("lazystorage.message.stack_upgraded", chest.multiplier()), true);
+            } else {
+                player.displayClientMessage(Component.translatable("lazystorage.message.stack_upgrade_lower", chest.multiplier()), true);
             }
             return;
         }

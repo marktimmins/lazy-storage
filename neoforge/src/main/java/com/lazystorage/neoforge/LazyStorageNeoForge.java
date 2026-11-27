@@ -23,7 +23,6 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import com.lazystorage.routing.Categories;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
-import net.neoforged.neoforge.items.wrapper.InvWrapper;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.registries.RegisterEvent;
 
@@ -83,6 +82,6 @@ public class LazyStorageNeoForge {
 
     // Expose Lazy Chests to pipes and other mods via the item handler capability (SPEC.md 7.1).
     private static void onRegisterCapabilities(RegisterCapabilitiesEvent event) {
-        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, ModRegistry.LAZY_CHEST_BE, (chest, side) -> new InvWrapper(chest));
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, ModRegistry.LAZY_CHEST_BE, (chest, side) -> new LazyChestItemHandler(chest));
     }
 }

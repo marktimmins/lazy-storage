@@ -33,7 +33,8 @@
       "com.lazystorage.fabric.FabricLazyChestTests",
       "com.lazystorage.fabric.FabricNetworkTests",
       "com.lazystorage.fabric.FabricRoutingTests",
-      "com.lazystorage.fabric.FabricSortAllTests"
+      "com.lazystorage.fabric.FabricSortAllTests",
+      "com.lazystorage.fabric.FabricStackUpgradeTests"
     ]
   },
   "depends": {

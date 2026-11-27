@@ -32,12 +32,21 @@ import java.util.List;
  * <b>Virtual stacks (SPEC.md 3.4):</b> the chest has {@code visibleSlots} slots the player sees, each backed by
  * {@code multiplier} ordinary, vanilla-sized real slots. The {@link net.minecraft.world.Container} view exposed to
  * hoppers, pipes and other mods is the <i>real</i> slot list, so all interop and saving stays vanilla. Every real
- * slot in a group must hold the same item, which {@link #canPlaceItem} enforces. Until stack upgrades land (M7)
- * the multiplier is always 1, so real and visible slots coincide.
+ * slot in a group must hold the same item, which {@link #canPlaceItem} enforces. Visible slot {@code g} is backed by
+ * real slots {@code [g * multiplier, (g + 1) * multiplier)}.
+ * <p>
+ * <b>Counted stacks:</b> items that don't stack (max stack size 1: tools, armour, potions) are an exception. If
+ * they are undamaged, one real slot holds up to {@link #COUNTED_STACK} identical copies as a single stack with a
+ * count ({@link #getMaxStackSize(ItemStack)}). Anything that takes them out gets one at a time
+ * ({@link #removeItem}), and breaking the chest drops them singly ({@link #spillContents}).
  */
 public class LazyChestBlockEntity extends BaseContainerBlockEntity implements NetworkMember {
 
     private static final String ITEMS_TAG = "Items";
+    private static final String BIG_COUNT_TAG = "LazyCount";
+    private static final int MAX_CODEC_COUNT = 99;
+    /** How many identical undamaged unstackable items one real slot holds (SPEC.md 3.4, decision 48). */
+    public static final int COUNTED_STACK = 16;
 
     private NonNullList<ItemStack> items;
     private int pearls;
@@ -103,6 +112,35 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
         markUpdated();
     }
 
+    public int stackTier() {
+        return stackTier;
+    }
+
+    /**
+     * Applies a stack upgrade tier. Only an upgrade to a higher tier works. The contents are moved so every
+     * visible slot keeps its items: visible slot g's real slots move from {@code g * old} to {@code g * new}.
+     */
+    public boolean applyStackTier(int tier) {
+        if (tier <= stackTier || tier >= ChestUpgrades.STACK_MULTIPLIERS.length) {
+            return false;
+        }
+        int oldMultiplier = multiplier();
+        stackTier = tier;
+        int newMultiplier = multiplier();
+        NonNullList<ItemStack> relaid = NonNullList.withSize(realSlots(), ItemStack.EMPTY);
+        for (int g = 0; g < visibleSlots(); g++) {
+            for (int k = 0; k < oldMultiplier; k++) {
+                int from = g * oldMultiplier + k;
+                if (from < items.size()) {
+                    relaid.set(g * newMultiplier + k, items.get(from));
+                }
+            }
+        }
+        items = relaid;
+        markUpdated();
+        return true;
+    }
+
     /** Grows the real slot list to match the current upgrades, keeping existing contents in place. */
     private void resize() {
         int size = realSlots();
@@ -133,6 +171,165 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
 
     public ChestUpgrades upgrades() {
         return new ChestUpgrades(pearls, stackTier, sortRule.ordinal());
+    }
+
+    // ---- visible slots (slot groups) ---------------------------------------------------------------------------
+
+    /** True for items that get {@link #COUNTED_STACK} per real slot: unstackable and undamaged. */
+    public static boolean isCounted(ItemStack stack) {
+        return !stack.isEmpty() && stack.getMaxStackSize() == 1 && !stack.isDamaged();
+    }
+
+    /** How many of this item one real slot holds. */
+    @Override
+    public int getMaxStackSize(ItemStack stack) {
+        return isCounted(stack) ? COUNTED_STACK : Math.min(getMaxStackSize(), stack.getMaxStackSize());
+    }
+
+    /** How many of this item one visible slot holds. */
+    public int groupCapacity(ItemStack stack) {
+        return multiplier() * getMaxStackSize(stack);
+    }
+
+    /** The visible slot's contents as one stack (the count may exceed the item's max stack size), or empty. */
+    public ItemStack groupDisplay(int group) {
+        int m = multiplier();
+        ItemStack first = ItemStack.EMPTY;
+        long total = 0;
+        for (int i = group * m; i < (group + 1) * m && i < items.size(); i++) {
+            ItemStack stack = items.get(i);
+            if (!stack.isEmpty()) {
+                if (first.isEmpty()) {
+                    first = stack;
+                }
+                total += stack.getCount();
+            }
+        }
+        return first.isEmpty() ? ItemStack.EMPTY : first.copyWithCount((int) Math.min(total, Integer.MAX_VALUE));
+    }
+
+    /** How many of {@code stack} fit into a visible slot (0 if it holds something else). */
+    public int groupRoom(int group, ItemStack stack) {
+        int m = multiplier();
+        int cap = getMaxStackSize(stack);
+        int room = 0;
+        for (int i = group * m; i < (group + 1) * m && i < items.size(); i++) {
+            ItemStack existing = items.get(i);
+            if (existing.isEmpty()) {
+                room += cap;
+            } else if (ItemStack.isSameItemSameComponents(existing, stack)) {
+                room += Math.max(0, cap - existing.getCount());
+            } else {
+                return 0;
+            }
+        }
+        return room;
+    }
+
+    /** Puts as much of {@code stack} as fits into a visible slot and returns the rest. {@code stack} is consumed. */
+    public ItemStack insertIntoGroup(int group, ItemStack stack) {
+        if (stack.isEmpty() || groupRoom(group, stack) <= 0) {
+            return stack;
+        }
+        int m = multiplier();
+        int cap = getMaxStackSize(stack);
+        for (int pass = 0; pass < 2 && !stack.isEmpty(); pass++) {
+            for (int i = group * m; i < (group + 1) * m && i < items.size() && !stack.isEmpty(); i++) {
+                ItemStack existing = items.get(i);
+                if (pass == 0 && !existing.isEmpty() && existing.getCount() < cap) {
+                    int moved = Math.min(stack.getCount(), cap - existing.getCount());
+                    existing.grow(moved);
+                    stack.shrink(moved);
+                } else if (pass == 1 && existing.isEmpty()) {
+                    items.set(i, stack.split(Math.min(stack.getCount(), cap)));
+                }
+            }
+        }
+        setChanged();
+        return stack;
+    }
+
+    /** Takes up to {@code amount} out of a visible slot, from its last real slot backwards. */
+    public ItemStack removeFromGroup(int group, int amount) {
+        int m = multiplier();
+        ItemStack result = ItemStack.EMPTY;
+        for (int i = Math.min((group + 1) * m, items.size()) - 1; i >= group * m && amount > 0; i--) {
+            ItemStack stack = items.get(i);
+            if (stack.isEmpty()) {
+                continue;
+            }
+            ItemStack taken = stack.split(Math.min(amount, stack.getCount()));
+            amount -= taken.getCount();
+            if (result.isEmpty()) {
+                result = taken;
+            } else {
+                result.grow(taken.getCount());
+            }
+        }
+        if (!result.isEmpty()) {
+            setChanged();
+        }
+        return result;
+    }
+
+    /** Replaces a visible slot's contents (used by vanilla's drag-to-distribute). */
+    public void setGroup(int group, ItemStack stack) {
+        int m = multiplier();
+        for (int i = group * m; i < (group + 1) * m && i < items.size(); i++) {
+            items.set(i, ItemStack.EMPTY);
+        }
+        insertIntoGroup(group, stack.copy());
+    }
+
+    /** Whether real slot {@code slot}'s group already holds this item (inserts prefer those groups). */
+    public boolean groupHolds(int slot, ItemStack stack) {
+        int m = multiplier();
+        int start = (slot / m) * m;
+        for (int i = start; i < start + m && i < items.size(); i++) {
+            if (ItemStack.isSameItemSameComponents(items.get(i), stack)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Visible slots holding anything. */
+    public int usedGroups() {
+        int used = 0;
+        for (int g = 0; g < visibleSlots(); g++) {
+            if (!groupDisplay(g).isEmpty()) {
+                used++;
+            }
+        }
+        return used;
+    }
+
+    /**
+     * Breaking the chest: drops every stack in pieces no bigger than the item's normal stack size, so counted
+     * stacks of swords come out as single swords. Empties the chest.
+     */
+    public void spillContents() {
+        if (level == null) {
+            return;
+        }
+        for (int i = 0; i < items.size(); i++) {
+            ItemStack stack = items.get(i);
+            while (!stack.isEmpty()) {
+                net.minecraft.world.Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(),
+                        stack.split(Math.min(stack.getCount(), stack.getMaxStackSize())));
+            }
+            items.set(i, ItemStack.EMPTY);
+        }
+    }
+
+    /** Counted stacks hand out one item at a time, whatever amount is asked for. */
+    @Override
+    public ItemStack removeItem(int slot, int amount) {
+        ItemStack stack = slot >= 0 && slot < items.size() ? items.get(slot) : ItemStack.EMPTY;
+        if (stack.getCount() > stack.getMaxStackSize()) {
+            amount = Math.min(amount, stack.getMaxStackSize());
+        }
+        return super.removeItem(slot, amount);
     }
 
     private void applyUpgrades(ChestUpgrades upgrades) {
@@ -276,7 +473,7 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
                         return false; // would not fit: leave everything untouched
                     }
                 }
-                int amount = Math.min(remaining, stack.getMaxStackSize());
+                int amount = Math.min(remaining, chests.get(chestIndex).getMaxStackSize(stack));
                 sorted.get(chestIndex).set(index++, stack.copyWithCount(amount));
                 remaining -= amount;
             }
@@ -388,7 +585,11 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
             CompoundTag entry = list.getCompound(i);
             int slot = slotOf(entry);
             if (slot >= 0 && slot < items.size()) {
-                items.set(slot, ItemStack.parse(registries, entry).orElse(ItemStack.EMPTY));
+                ItemStack stack = ItemStack.parse(registries, entry).orElse(ItemStack.EMPTY);
+                if (!stack.isEmpty() && entry.contains(BIG_COUNT_TAG, Tag.TAG_INT)) {
+                    stack.setCount(entry.getInt(BIG_COUNT_TAG));
+                }
+                items.set(slot, stack);
             }
         }
     }
@@ -405,6 +606,11 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
             if (!stack.isEmpty()) {
                 CompoundTag entry = new CompoundTag();
                 entry.putInt("Slot", slot);
+                if (stack.getCount() > MAX_CODEC_COUNT) {
+                    // Vanilla's item codec only allows 1-99 (mods can raise stack sizes beyond that).
+                    entry.putInt(BIG_COUNT_TAG, stack.getCount());
+                    stack = stack.copyWithCount(MAX_CODEC_COUNT);
+                }
                 list.add(stack.save(registries, entry));
             }
         }

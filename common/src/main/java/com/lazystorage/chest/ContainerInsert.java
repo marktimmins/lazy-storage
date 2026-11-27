@@ -20,14 +20,21 @@ public final class ContainerInsert {
     public static ItemStack insert(Container container, ItemStack stack, int limit) {
         int end = Math.min(limit, container.getContainerSize());
         boolean changed = false;
-        for (int pass = 0; pass < 2 && !stack.isEmpty(); pass++) {
+        // Pass 0 tops up existing stacks, pass 1 fills empty slots in Lazy Chest slot groups that already hold the
+        // item, pass 2 fills any empty slot.
+        LazyChestBlockEntity chest = container instanceof LazyChestBlockEntity c ? c : null;
+        for (int pass = 0; pass < 3 && !stack.isEmpty(); pass++) {
             boolean merging = pass == 0;
+            if (pass == 1 && chest == null) {
+                continue;
+            }
             for (int i = 0; i < end && !stack.isEmpty(); i++) {
                 ItemStack existing = container.getItem(i);
-                if (merging != !existing.isEmpty() || !container.canPlaceItem(i, stack)) {
+                if (merging != !existing.isEmpty() || !container.canPlaceItem(i, stack)
+                        || (pass == 1 && !chest.groupHolds(i, stack))) {
                     continue;
                 }
-                int max = Math.min(container.getMaxStackSize(), stack.getMaxStackSize());
+                int max = container.getMaxStackSize(stack);
                 if (merging) {
                     if (!ItemStack.isSameItemSameComponents(existing, stack) || existing.getCount() >= max) {
                         continue;
@@ -53,7 +60,7 @@ public final class ContainerInsert {
             return 0;
         }
         int end = Math.min(limit, container.getContainerSize());
-        int max = Math.min(container.getMaxStackSize(), stack.getMaxStackSize());
+        int max = container.getMaxStackSize(stack);
         long room = 0;
         for (int i = 0; i < end && room < stack.getCount(); i++) {
             ItemStack existing = container.getItem(i);

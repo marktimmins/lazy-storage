@@ -11,6 +11,7 @@ import com.lazystorage.item.ChestUpgradeKitItem;
 import com.lazystorage.item.LazyChestItem;
 import com.lazystorage.item.LinkingWandItem;
 import com.lazystorage.item.RangeUpgradeItem;
+import com.lazystorage.item.StackUpgradeItem;
 import com.lazystorage.item.StorageControllerItem;
 import com.lazystorage.routing.StorageRules;
 import com.lazystorage.routing.StorageRulesMenu;
@@ -59,6 +60,8 @@ public final class ModRegistry {
     public static Item LINKING_WAND;
     public static Item CHEST_UPGRADE_KIT;
     public static Item RANGE_UPGRADE;
+    /** Stack upgrades by tier: index 1 = iron ... 4 = netherite (index 0 unused). */
+    public static final Item[] STACK_UPGRADES = new Item[ChestUpgrades.STACK_MULTIPLIERS.length];
 
     public static BlockEntityType<LazyChestBlockEntity> LAZY_CHEST_BE;
     public static BlockEntityType<StorageControllerBlockEntity> STORAGE_CONTROLLER_BE;
@@ -113,6 +116,14 @@ public final class ModRegistry {
         blockItem(registrar, "storage_connector", STORAGE_CONNECTOR);
         LINKING_WAND = item(registrar, "linking_wand", new LinkingWandItem(new Item.Properties().stacksTo(1)));
         RANGE_UPGRADE = item(registrar, "range_upgrade", new RangeUpgradeItem(new Item.Properties()));
+        String[] tiers = {null, "iron", "gold", "diamond", "netherite"};
+        for (int tier = 1; tier < tiers.length; tier++) {
+            Item.Properties properties = new Item.Properties();
+            if (tier == 4) {
+                properties = properties.fireResistant();
+            }
+            STACK_UPGRADES[tier] = item(registrar, tiers[tier] + "_stack_upgrade", new StackUpgradeItem(tier, properties));
+        }
     }
 
     public static void registerBlockEntities(BiConsumer<ResourceLocation, BlockEntityType<?>> registrar) {

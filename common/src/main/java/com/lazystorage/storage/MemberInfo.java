@@ -59,13 +59,8 @@ public record MemberInfo(BlockPos pos, ItemStack icon, Component name, StorageRu
                 icon.set(DataComponents.BLOCK_STATE, BlockItemStateProperties.EMPTY
                         .with(LazyChestBlock.COLOR, chest.getBlockState().getValue(LazyChestBlock.COLOR)));
             }
-            int used = 0;
-            for (int slot = 0; slot < chest.getContainerSize(); slot++) {
-                if (!chest.getItem(slot).isEmpty()) {
-                    used++;
-                }
-            }
-            return new MemberInfo(pos, icon, chest.displayLabel(), chest.rules(), used, chest.getContainerSize(), true);
+            // Visible slots, as the player sees them (with stack upgrades, several real slots make one).
+            return new MemberInfo(pos, icon, chest.displayLabel(), chest.rules(), chest.usedGroups(), chest.visibleSlots(), true);
         }
         if (be instanceof StorageConnectorBlockEntity connector) {
             Item target = level.getBlockState(connector.targetPos()).getBlock().asItem();

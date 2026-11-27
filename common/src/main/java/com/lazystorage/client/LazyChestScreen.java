@@ -5,6 +5,7 @@ import com.lazystorage.network.RenameChestPayload;
 import com.lazystorage.platform.Services;
 import com.lazystorage.registry.ModRegistry;
 import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -19,7 +20,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.Nullable;
 
+import java.text.NumberFormat;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -100,6 +104,37 @@ public class LazyChestScreen extends AbstractContainerScreen<LazyChestMenu> {
         if (renameBox == null && isOverTitle(mouseX, mouseY)) {
             graphics.renderTooltip(font, Component.translatable("lazystorage.gui.rename.tooltip"), mouseX, mouseY);
         }
+    }
+
+    /**
+     * Slots with stack upgrades can hold more than 99, which vanilla's count text can't fit: those counts are drawn
+     * smaller so they fit the slot (exact up to 9,999, which covers every Lazy Chest slot).
+     */
+    @Override
+    protected void renderSlot(GuiGraphics graphics, Slot slot) {
+        ItemStack stack = slot.getItem();
+        if (slot.index >= menu.viewSlots() || stack.getCount() <= 99) {
+            super.renderSlot(graphics, slot);
+            return;
+        }
+        graphics.pose().pushPose();
+        graphics.pose().translate(0.0F, 0.0F, 100.0F);
+        graphics.renderItem(stack, slot.x, slot.y, slot.x + slot.y * imageWidth);
+        graphics.renderItemDecorations(font, stack, slot.x, slot.y, ""); // durability bar etc., no count
+        StackCounts.render(graphics, font, StackCounts.compact(stack.getCount()), slot.x, slot.y);
+        graphics.pose().popPose();
+    }
+
+    /** A visible slot holding more than one normal stack says how many it holds. */
+    @Override
+    protected List<Component> getTooltipFromContainerItem(ItemStack stack) {
+        List<Component> lines = super.getTooltipFromContainerItem(stack);
+        if (stack.getCount() > stack.getMaxStackSize()) {
+            lines = new ArrayList<>(lines);
+            lines.add(Component.translatable("lazystorage.gui.stored", NumberFormat.getIntegerInstance().format(stack.getCount()))
+                    .withStyle(ChatFormatting.GOLD));
+        }
+        return lines;
     }
 
     @Override

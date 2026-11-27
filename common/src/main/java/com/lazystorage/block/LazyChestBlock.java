@@ -11,7 +11,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.Containers;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -118,7 +117,10 @@ public class LazyChestBlock extends HorizontalDirectionalBlock implements Entity
     /** Contents spill (SPEC.md 3.3); upgrades, colour and label stay on the dropped item via the loot table. */
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-        Containers.dropContentsOnDestroy(state, newState, level, pos);
+        if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof LazyChestBlockEntity chest) {
+            chest.spillContents(); // counted stacks drop as single items
+            level.updateNeighbourForOutputSignal(pos, state.getBlock());
+        }
         super.onRemove(state, level, pos, newState, movedByPiston);
     }
 

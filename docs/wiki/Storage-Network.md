@@ -68,8 +68,8 @@ removes it from the network.
 At the top are the search box and a sort button, then the merged item grid, then your inventory with a
 **Deposit** button.
 
-Every item type appears **once**, with the **total** across all linked chests. Large totals are shortened: 1.2k is
-about 1,200 and 3.4M is about 3,400,000. Hover over an item to see the exact amount.
+Every item type appears **once**, with the **total** across all linked chests. Totals up to 9,999 are shown exactly, in
+smaller digits so they fit. Bigger ones are shortened: 12k is about 12,000 and 3.4M is about 3,400,000. Hover over an item to see the exact amount.
 
 ### Taking items
 

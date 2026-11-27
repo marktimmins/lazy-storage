@@ -6,6 +6,7 @@
 |---|---|---|
 | Right-click (holding anything) | Lazy Chest | Open it |
 | **Sneak +** right-click with ender pearl | Lazy Chest | +1 row (9 slots) |
+| **Sneak +** right-click with a Stack Upgrade | Lazy Chest | Bigger slots (x2 to x16) |
 | **Sneak +** right-click with dye / sponge | Lazy Chest | Colour / remove colour |
 | **Sneak +** right-click with named name tag | Lazy Chest | Label it |
 | **Sneak +** right-click with Chest Upgrade Kit | Vanilla chest | Convert it to a Lazy Chest, keeping its contents (a double chest needs 2 kits) |
@@ -26,6 +27,7 @@
 | Shift + click | Quick-move a stack |
 | Shift + click and drag | Quick-move every stack you drag over |
 | Mouse wheel / drag scrollbar | Scroll a chest with more than 6 rows |
+| Click a slot holding more than a stack | See [Bigger slots](Lazy-Chest.md#bigger-slots) |
 
 **Shift + drag and Mouse Tweaks:** Lazy Storage screens have shift + drag built in, so you don't need another mod.
 If [Mouse Tweaks](https://modrinth.com/mod/mouse-tweaks) is installed, Lazy Storage turns its own version off and

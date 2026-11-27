@@ -7,8 +7,8 @@ See [SPEC.md](SPEC.md) for the full design and milestone plan.
 
 ## Status
 
-**M6: Crafting** done: every terminal has a 3x3 grid that fills recipes from storage through the vanilla recipe book,
-JEI, EMI or REI. Next is M7: stack upgrades.
+**M7: Stack upgrades** done: Iron to Netherite upgrades make each Lazy Chest slot hold up to 1,024 items, and tools
+and armour stack to 16 per slot. Next is M8: polish and integrations.
 
 **Player documentation:** see the [wiki](docs/wiki/Home.md). It covers recipes, every Lazy Chest mechanic and the
 controls, and it's kept up to date as features land.

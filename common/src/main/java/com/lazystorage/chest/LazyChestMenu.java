@@ -10,6 +10,7 @@ import com.lazystorage.routing.StorageRulesMenu;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
@@ -25,6 +26,11 @@ import org.jetbrains.annotations.Nullable;
  * reachable by scrolling. The live slot count and sort rule are synced through {@link ContainerData}.
  * <p>
  * Simple actions use vanilla menu buttons ({@link #clickMenuButton}); renaming uses {@link RenameChestPayload}.
+ * <p>
+ * <b>Stack upgrades (SPEC.md 3.4):</b> each view slot is a <i>visible</i> slot, backed by a group of real chest
+ * slots. On the server it shows the group's total as one stack (the count can exceed 64, which vanilla's slot sync
+ * carries fine), and clicks on it are handled here ({@link #clickView}) rather than by vanilla, since the cursor
+ * can only ever hold one normal stack. The client doesn't predict those clicks; it waits for the server's sync.
  */
 public class LazyChestMenu extends AbstractContainerMenu {
 
@@ -39,7 +45,8 @@ public class LazyChestMenu extends AbstractContainerMenu {
 
     private static final int DATA_VISIBLE_SLOTS = 0;
     private static final int DATA_SORT_RULE = 1;
-    private static final int DATA_COUNT = 2;
+    private static final int DATA_MULTIPLIER = 2;
+    private static final int DATA_COUNT = 3;
 
     private final Container container;
     private final ContainerData data;
@@ -51,7 +58,7 @@ public class LazyChestMenu extends AbstractContainerMenu {
 
     /** Client constructor. */
     public LazyChestMenu(int containerId, Inventory inventory, int viewRows) {
-        this(containerId, inventory, new SimpleContainer(2 * ChestUpgrades.MAX_VISIBLE_SLOTS),
+        this(containerId, inventory, new DisplayContainer(2 * ChestUpgrades.MAX_VISIBLE_SLOTS),
                 new SimpleContainerData(DATA_COUNT), null, viewRows);
     }
 
@@ -98,6 +105,7 @@ public class LazyChestMenu extends AbstractContainerMenu {
                 return switch (index) {
                     case DATA_VISIBLE_SLOTS -> chest.visibleSlots();
                     case DATA_SORT_RULE -> chest.sortRule().ordinal();
+                    case DATA_MULTIPLIER -> chest.multiplier();
                     default -> 0;
                 };
             }
@@ -130,6 +138,11 @@ public class LazyChestMenu extends AbstractContainerMenu {
 
     public SortRule sortRule() {
         return SortRule.byId(data.get(DATA_SORT_RULE));
+    }
+
+    /** Real slots per visible slot (the stack upgrade's multiplier). */
+    public int multiplier() {
+        return Math.max(1, data.get(DATA_MULTIPLIER));
     }
 
     public int totalRows() {
@@ -187,33 +200,111 @@ public class LazyChestMenu extends AbstractContainerMenu {
         chest.rename(label);
     }
 
+    // ---- clicks -------------------------------------------------------------------------------------------------
+
+    @Override
+    public void clicked(int slotId, int button, ClickType clickType, Player player) {
+        boolean viewSlot = slotId >= 0 && slotId < viewSlots();
+        boolean handled = clickType == ClickType.PICKUP || clickType == ClickType.QUICK_MOVE
+                || clickType == ClickType.SWAP || clickType == ClickType.THROW;
+        if (viewSlot && handled) {
+            ViewSlot slot = (ViewSlot) slots.get(slotId);
+            if (chest != null && slot.isActive()) {
+                clickView(slot.group(), button, clickType, player);
+            }
+            return; // the client waits for the server
+        }
+        super.clicked(slotId, button, clickType, player);
+    }
+
+    /**
+     * A click on a visible slot (SPEC.md 3.4):
+     * <ul>
+     *     <li>left-click takes up to one normal stack, right-click half of that</li>
+     *     <li>holding an item: left-click stores all of it, right-click stores one; a different item is swapped
+     *     only if the slot's contents fit on the cursor</li>
+     *     <li>shift-click moves as much as fits into the inventory</li>
+     *     <li>number keys swap with the hotbar, Q drops one (Ctrl + Q a stack)</li>
+     * </ul>
+     */
+    private void clickView(int group, int button, ClickType clickType, Player player) {
+        ItemStack shown = chest.groupDisplay(group);
+        int stack = shown.isEmpty() ? 0 : Math.min(shown.getCount(), shown.getMaxStackSize());
+        ItemStack carried = getCarried();
+        switch (clickType) {
+            case PICKUP -> {
+                if (carried.isEmpty()) {
+                    if (!shown.isEmpty()) {
+                        setCarried(chest.removeFromGroup(group, button == 1 ? (stack + 1) / 2 : stack));
+                    }
+                } else if (shown.isEmpty() || ItemStack.isSameItemSameComponents(shown, carried)) {
+                    int amount = button == 1 ? 1 : carried.getCount();
+                    ItemStack rest = chest.insertIntoGroup(group, carried.split(amount));
+                    carried.grow(rest.getCount());
+                    setCarried(carried);
+                } else if (shown.getCount() <= shown.getMaxStackSize() && carried.getCount() <= chest.groupCapacity(carried)) {
+                    ItemStack taken = chest.removeFromGroup(group, shown.getCount());
+                    chest.insertIntoGroup(group, carried);
+                    setCarried(taken);
+                }
+            }
+            case QUICK_MOVE -> {
+                while (true) {
+                    ItemStack now = chest.groupDisplay(group);
+                    if (now.isEmpty()) {
+                        break;
+                    }
+                    ItemStack taken = chest.removeFromGroup(group, Math.min(now.getCount(), now.getMaxStackSize()));
+                    int before = taken.getCount();
+                    moveItemStackTo(taken, viewSlots(), slots.size(), true);
+                    if (!taken.isEmpty()) {
+                        chest.insertIntoGroup(group, taken); // inventory full: put the rest back
+                    }
+                    if (!taken.isEmpty() || taken.getCount() == before) {
+                        break;
+                    }
+                }
+            }
+            case SWAP -> {
+                Inventory inventory = player.getInventory();
+                ItemStack held = inventory.getItem(button);
+                if (held.isEmpty()) {
+                    if (!shown.isEmpty()) {
+                        inventory.setItem(button, chest.removeFromGroup(group, stack));
+                    }
+                } else if (shown.isEmpty() || ItemStack.isSameItemSameComponents(shown, held)) {
+                    inventory.setItem(button, chest.insertIntoGroup(group, held.copy()));
+                } else if (shown.getCount() <= shown.getMaxStackSize() && held.getCount() <= chest.groupCapacity(held)) {
+                    ItemStack taken = chest.removeFromGroup(group, shown.getCount());
+                    chest.insertIntoGroup(group, held.copy());
+                    inventory.setItem(button, taken);
+                }
+            }
+            case THROW -> {
+                if (carried.isEmpty() && !shown.isEmpty()) {
+                    player.drop(chest.removeFromGroup(group, button == 1 ? stack : 1), true);
+                }
+            }
+            default -> {
+            }
+        }
+    }
+
+    /** Shift-click in the inventory stores the stack in the whole chest, not just the rows in view. */
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
         Slot slot = slots.get(index);
-        if (!slot.hasItem()) {
-            return ItemStack.EMPTY;
+        if (index < viewSlots() || !slot.hasItem() || chest == null) {
+            return ItemStack.EMPTY; // view slots are handled by clickView; the client waits for the server
         }
         ItemStack stack = slot.getItem();
-        ItemStack original = stack.copy();
-        if (index < viewSlots()) {
-            if (!moveItemStackTo(stack, viewSlots(), slots.size(), true)) {
-                return ItemStack.EMPTY;
-            }
-        } else {
-            // Insert into the whole chest, not just the rows in view.
-            int before = stack.getCount();
-            ItemStack remainder = ContainerInsert.insert(container, stack.copy(), visibleSlots());
-            if (remainder.getCount() == before) {
-                return ItemStack.EMPTY;
-            }
-            stack.setCount(remainder.getCount());
+        int before = stack.getCount();
+        ItemStack remainder = ContainerInsert.insert(chest, stack.copy(), chest.getContainerSize());
+        if (remainder.getCount() == before) {
+            return ItemStack.EMPTY;
         }
-        if (stack.isEmpty()) {
-            slot.setByPlayer(ItemStack.EMPTY);
-        } else {
-            slot.setChanged();
-        }
-        return original;
+        slot.setByPlayer(remainder);
+        return ItemStack.EMPTY;
     }
 
     @Override
@@ -227,7 +318,31 @@ public class LazyChestMenu extends AbstractContainerMenu {
         container.stopOpen(player);
     }
 
-    /** A viewport slot whose backing container index follows the scroll position. */
+    /**
+     * The client's copy of the visible slots. Vanilla's {@link SimpleContainer} trims every stack it's given to 64
+     * (or 99), which would cut a 1,024-item slot from the server's sync down to 64, so this one keeps the count.
+     */
+    private static final class DisplayContainer extends SimpleContainer {
+
+        DisplayContainer(int size) {
+            super(size);
+        }
+
+        @Override
+        public int getMaxStackSize(ItemStack stack) {
+            return Integer.MAX_VALUE;
+        }
+
+        @Override
+        public int getMaxStackSize() {
+            return Integer.MAX_VALUE;
+        }
+    }
+
+    /**
+     * A viewport slot showing one visible slot, which follows the scroll position. On the server it reads and
+     * writes the chest's slot group; on the client it holds whatever the server synced.
+     */
     private final class ViewSlot extends Slot {
 
         private final int viewIndex;
@@ -239,6 +354,11 @@ public class LazyChestMenu extends AbstractContainerMenu {
 
         private int backingIndex() {
             return scrollRow * COLUMNS + viewIndex;
+        }
+
+        /** The visible slot this shows. */
+        int group() {
+            return backingIndex();
         }
 
         @Override
@@ -259,12 +379,19 @@ public class LazyChestMenu extends AbstractContainerMenu {
 
         @Override
         public ItemStack getItem() {
+            if (chest != null) {
+                return isActive() ? chest.groupDisplay(group()) : ItemStack.EMPTY;
+            }
             return inBounds() ? container.getItem(backingIndex()) : ItemStack.EMPTY;
         }
 
         @Override
         public void set(ItemStack stack) {
-            if (inBounds()) {
+            if (chest != null) {
+                if (isActive()) {
+                    chest.setGroup(group(), stack);
+                }
+            } else if (inBounds()) {
                 container.setItem(backingIndex(), stack);
                 setChanged();
             }
@@ -272,12 +399,25 @@ public class LazyChestMenu extends AbstractContainerMenu {
 
         @Override
         public ItemStack remove(int amount) {
+            if (chest != null) {
+                ItemStack shown = getItem();
+                return shown.isEmpty() ? ItemStack.EMPTY : chest.removeFromGroup(group(), Math.min(amount, shown.getMaxStackSize()));
+            }
             return inBounds() ? container.removeItem(backingIndex(), amount) : ItemStack.EMPTY;
         }
 
         @Override
         public boolean mayPlace(ItemStack stack) {
-            return isActive() && container.canPlaceItem(backingIndex(), stack);
+            if (!isActive()) {
+                return false;
+            }
+            return chest == null || chest.groupRoom(group(), stack) > 0;
+        }
+
+        @Override
+        public int getMaxStackSize(ItemStack stack) {
+            int perSlot = LazyChestBlockEntity.isCounted(stack) ? LazyChestBlockEntity.COUNTED_STACK : stack.getMaxStackSize();
+            return multiplier() * perSlot;
         }
 
         @Override

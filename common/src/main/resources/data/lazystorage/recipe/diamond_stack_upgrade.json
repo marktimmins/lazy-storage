@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "RMR",
+    "MCM",
+    "RMR"
+  ],
+  "key": {
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "M": {
+      "item": "minecraft:diamond"
+    },
+    "C": {
+      "item": "lazystorage:gold_stack_upgrade"
+    }
+  },
+  "result": {
+    "id": "lazystorage:diamond_stack_upgrade",
+    "count": 1
+  }
+}

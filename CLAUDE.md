@@ -132,8 +132,12 @@ python scripts/gen_test_holders.py       # regenerate both loaders' GameTest hol
   Items that should work on a plain click (the wand) return `SKIP_DEFAULT_BLOCK_INTERACTION` from `useItemOn`, so
   their `Item.useOn` runs.
 - **Virtual stacks (SPEC 3.4):** the `Container` view exposes *real*, vanilla-sized slots. A visible slot is a
-  group of `multiplier` real slots that must hold one item type (`canPlaceItem`). The multiplier is 1 until stack
-  upgrades land (M7).
+  group of `multiplier` real slots that must hold one item type (`canPlaceItem`); use the chest's group helpers
+  (`groupDisplay`, `insertIntoGroup`, `removeFromGroup`) rather than real indices when you mean what the player sees.
+- **Counted stacks:** an undamaged unstackable item (max stack 1) can sit in a real slot with a count up to 16. Use
+  `container.getMaxStackSize(stack)`, never `stack.getMaxStackSize()`, for how much a Lazy Chest slot holds, and
+  never hand such a stack out whole: `removeItem`, the NeoForge handler and network extraction cap at the item's
+  own max.
 
 - **Mod jars built with a newer Fabric Loom fail the Fabric build** ("Mod was built with a newer version of Loom").
   Check a dependency's `Fabric-Loom-Version` manifest entry before bumping it (that's why JEI is pinned, SPEC decision 47).

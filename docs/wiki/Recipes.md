@@ -68,6 +68,26 @@ Shows in the recipe book after you've held a **Storage Controller**.
 The Lazy Chest pattern with a **hopper** in the middle. Place it against any inventory to add that inventory to
 the network. Shows in the recipe book after you've held a **Storage Controller**.
 
+## Stack Upgrades
+
+Each tier is made from the one before, so you never lose an upgrade by replacing it.
+
+**Iron Stack Upgrade** (x2)
+```
+ Redstone Dust | Iron Ingot   | Redstone Dust
+ Iron Ingot    | Chest        | Iron Ingot
+ Redstone Dust | Iron Ingot   | Redstone Dust
+```
+
+**Gold Stack Upgrade** (x4) and **Diamond Stack Upgrade** (x8): the same ring with **gold ingots** or **diamonds**
+around the previous upgrade (Iron for Gold, Gold for Diamond).
+
+**Netherite Stack Upgrade** (x16): **smithing table** with a Netherite Upgrade template, the Diamond Stack Upgrade
+and a netherite ingot, like netherite gear.
+
+Sneak + right-click a Lazy Chest to apply. Each recipe shows in the recipe book once you've held the item before it
+(a Lazy Chest for Iron). See [Lazy Chest](Lazy-Chest.md#bigger-slots).
+
 ## Upgrades that aren't crafted
 
 | Upgrade | How |

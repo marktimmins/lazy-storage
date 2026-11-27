@@ -27,6 +27,11 @@ Lazy Chests expose their inventory through:
 
 That covers most pipe and conveyor mods.
 
+**Stacked tools and armour:** a Lazy Chest slot can hold 16 identical swords as one stack. Hoppers and pipes
+always take them out one at a time, and pipes can put them back into the stack. **Mods that make tools or armour
+stackable** work too: once an item stacks by itself, Lazy Storage treats it like any other stackable item and uses
+the mod's stack size.
+
 ## Recipe viewers
 
 **JEI, EMI and REI** are supported, on both loaders:

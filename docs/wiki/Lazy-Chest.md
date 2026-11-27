@@ -22,6 +22,7 @@ whatever you're holding, so pearls, dyes and name tags are never used up by acci
 | Hold | Sneak + right-click does | Item used up? |
 |---|---|---|
 | Ender pearl | +1 row (9 slots), up to 243 slots (27 rows) | Yes |
+| Stack Upgrade | Each slot holds more: x2 (iron), x4 (gold), x8 (diamond), x16 (netherite). A higher tier replaces a lower one; a lower or equal tier is refused. | Yes |
 | Any dye | Colours the chest | Yes |
 | Sponge | Removes the colour | No |
 | Named name tag | Labels the chest | Yes |
@@ -58,6 +59,35 @@ then scrolls. Every pearl adds a full row, so there are never part-filled rows.
 
 Sorting also **compacts** the chest: partial stacks of the same item are merged.
 
+## Bigger slots
+
+**Tools, armour and other things that don't stack** stack anyway in a Lazy Chest: one slot holds **16 identical
+copies**, even without upgrades. They must be identical in every way, including enchantments and names, and
+**damaged** items never share a slot. You still take them out one at a time.
+
+**Stack Upgrades** multiply every slot (see [Recipes](Recipes.md#stack-upgrades)):
+
+| Upgrade | Most items | Ender pearls, eggs (stack to 16) | Tools, armour (don't stack) |
+|---|---|---|---|
+| None | 64 | 16 | 16 |
+| Iron (x2) | 128 | 32 | 32 |
+| Gold (x4) | 256 | 64 | 64 |
+| Diamond (x8) | 512 | 128 | 128 |
+| Netherite (x16) | 1,024 | 256 | 256 |
+
+A slot shows its total in smaller digits so it fits (e.g. 1024); hover for the exact number. One slot always holds one kind
+of item. Clicking a big slot:
+
+| Input | Action |
+|---|---|
+| Left-click | Take one normal stack (e.g. 64) |
+| Right-click | Take half of that |
+| Left-click holding items | Store all of them |
+| Right-click holding items | Store one |
+| Shift + click | Move as much as fits into your inventory |
+| Number keys | Swap with that hotbar slot |
+| Q / Ctrl + Q | Drop one / a stack |
+
 To keep a chest sorted all the time, tick **Keep sorted** in its [rules tab](Filters-and-Routing.md). It then sorts
 itself whenever its contents change.
 
@@ -73,17 +103,17 @@ itself whenever its contents change.
 ## Breaking a Lazy Chest
 
 - **Contents spill** on the ground, like a vanilla chest.
-- The dropped chest **keeps** its slot upgrades, colour, label, sort rule and [rules](Filters-and-Routing.md)
+- Stacked tools and armour come out **one per item**, like they went in.
+- The dropped chest **keeps** its slot and stack upgrades, colour, label, sort rule and [rules](Filters-and-Routing.md)
   (role, filters, priority). Its tooltip shows the slot count.
 
 ## Redstone and automation
 
 - **Comparators** read how full the chest is, like vanilla.
-- **Hoppers** insert and extract.
+- **Hoppers** insert and extract. They take stacked tools and armour out one at a time.
 - **Modded pipes and conveyors** connect through the standard item APIs: NeoForge item handler capability and
   Fabric Transfer API.
 
 ## Coming later 🚧
 
-- Stack-size upgrades (iron, gold, diamond, netherite): one slot shows 128 to 1024 items
 - An item icon display on the chest front
