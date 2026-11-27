@@ -35,7 +35,12 @@ That covers most pipe and conveyor mods.
 - **Inventory sorting mods** (e.g. Inventory Profiles Next): may also react to middle-click. If both sort at
   once, use the **Sort** button instead. A config option to turn off middle-click sorting is planned.
 
-## Modded storage 🚧
+## Modded storage
 
-Other mods' chests, barrels and drawers will join the storage network through the **Storage Connector**. See
-[Storage Network](Storage-Network.md).
+Other mods' chests, barrels, drawers, crates and so on join the storage network through the **Storage Connector**
+(see [Storage Network](Storage-Network.md#other-storage-the-storage-connector)). It uses the standard item APIs
+(NeoForge item handler capability / Fabric Transfer API), so any storage that hoppers and pipes can use works,
+with no per-mod code.
+
+**Modpack makers:** add blocks to the block tag `lazystorage:connector_blacklist` to stop connectors attaching to
+them (e.g. another storage mod's network interface, if it causes trouble).

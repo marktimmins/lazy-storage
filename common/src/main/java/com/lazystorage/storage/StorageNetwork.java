@@ -1,6 +1,5 @@
 package com.lazystorage.storage;
 
-import com.lazystorage.chest.ContainerInsert;
 import com.lazystorage.chest.LazyChestBlockEntity;
 import net.minecraft.world.item.ItemStack;
 
@@ -10,34 +9,44 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * A snapshot view over the chests a controller can currently reach (linked, loaded and still pointing at it).
- * Cheap to create; build a fresh one per operation rather than holding on to it.
+ * A snapshot view over the storages a controller can currently reach: linked Lazy Chests, plus the inventories
+ * that linked Storage Connectors face. Cheap to create; build a fresh one per operation rather than holding on to it.
  * <p>
- * Routing is deliberately simple until filters, roles and priorities arrive (M4): inserts go first to chests that
- * already hold the item, then to any chest with space, in link order.
+ * Routing is deliberately simple until filters, roles and priorities arrive (M4):
+ * <ol>
+ *     <li>storages that already hold the item (in link order)</li>
+ *     <li>then empty space: Lazy Chests first, then connected inventories</li>
+ * </ol>
  */
 public final class StorageNetwork {
 
-    private final List<LazyChestBlockEntity> chests;
+    private final List<NetworkStorage> storages;
 
-    StorageNetwork(List<LazyChestBlockEntity> chests) {
-        this.chests = chests;
+    StorageNetwork(List<NetworkStorage> storages) {
+        this.storages = storages;
     }
 
+    /** Every reachable storage, in link order. */
+    public List<NetworkStorage> storages() {
+        return storages;
+    }
+
+    /** Just the Lazy Chests (for chest-specific features such as sorting). */
     public List<LazyChestBlockEntity> chests() {
+        List<LazyChestBlockEntity> chests = new ArrayList<>();
+        for (NetworkStorage storage : storages) {
+            if (storage instanceof LazyChestStorage lazy) {
+                chests.add(lazy.chest());
+            }
+        }
         return chests;
     }
 
-    /** Every stored item type with its total, merging identical stacks across all chests. */
+    /** Every stored item type with its total, merging identical stacks across all storages. */
     public List<NetworkEntry> contents() {
         Map<ItemKey, long[]> totals = new LinkedHashMap<>();
-        for (LazyChestBlockEntity chest : chests) {
-            for (int slot = 0; slot < chest.getContainerSize(); slot++) {
-                ItemStack stack = chest.getItem(slot);
-                if (!stack.isEmpty()) {
-                    totals.computeIfAbsent(new ItemKey(stack), k -> new long[1])[0] += stack.getCount();
-                }
-            }
+        for (NetworkStorage storage : storages) {
+            storage.forEachStack(stack -> totals.computeIfAbsent(new ItemKey(stack), k -> new long[1])[0] += stack.getCount());
         }
         List<NetworkEntry> entries = new ArrayList<>(totals.size());
         totals.forEach((key, total) -> entries.add(new NetworkEntry(key.prototype(), total[0])));
@@ -46,16 +55,15 @@ public final class StorageNetwork {
 
     /** Total stored of the given item type. */
     public long count(ItemStack prototype) {
-        long total = 0;
-        for (LazyChestBlockEntity chest : chests) {
-            for (int slot = 0; slot < chest.getContainerSize(); slot++) {
-                ItemStack stack = chest.getItem(slot);
+        long[] total = {0};
+        for (NetworkStorage storage : storages) {
+            storage.forEachStack(stack -> {
                 if (ItemStack.isSameItemSameComponents(stack, prototype)) {
-                    total += stack.getCount();
+                    total[0] += stack.getCount();
                 }
-            }
+            });
         }
-        return total;
+        return total[0];
     }
 
     /**
@@ -65,22 +73,19 @@ public final class StorageNetwork {
     public ItemStack extract(ItemStack prototype, int amount) {
         int wanted = Math.min(amount, prototype.getMaxStackSize());
         ItemStack result = ItemStack.EMPTY;
-        for (LazyChestBlockEntity chest : chests) {
-            // Take from the end of each chest so sorted chests keep their front tidy.
-            for (int slot = chest.getContainerSize() - 1; slot >= 0 && wanted > 0; slot--) {
-                ItemStack stack = chest.getItem(slot);
-                if (!stack.isEmpty() && ItemStack.isSameItemSameComponents(stack, prototype)) {
-                    ItemStack taken = chest.removeItem(slot, Math.min(wanted, stack.getCount()));
-                    wanted -= taken.getCount();
-                    if (result.isEmpty()) {
-                        result = taken;
-                    } else {
-                        result.grow(taken.getCount());
-                    }
-                }
-            }
+        for (NetworkStorage storage : storages) {
             if (wanted <= 0) {
                 break;
+            }
+            ItemStack taken = storage.extract(prototype, wanted);
+            if (taken.isEmpty()) {
+                continue;
+            }
+            wanted -= taken.getCount();
+            if (result.isEmpty()) {
+                result = taken;
+            } else {
+                result.grow(taken.getCount());
             }
         }
         return result;
@@ -91,23 +96,28 @@ public final class StorageNetwork {
      * pass a copy if the caller still needs it.
      */
     public ItemStack insert(ItemStack stack) {
-        // Pass 1: chests that already hold this item, so like items stay together.
-        for (LazyChestBlockEntity chest : chests) {
-            if (stack.isEmpty()) {
-                return stack;
+        ItemStack remaining = stack;
+        // Pass 1: storages that already hold this item, so like items stay together.
+        for (NetworkStorage storage : storages) {
+            if (remaining.isEmpty()) {
+                return remaining;
             }
-            if (chest.hasAnyMatching(s -> ItemStack.isSameItemSameComponents(s, stack))) {
-                ContainerInsert.insert(chest, stack, chest.getContainerSize());
+            if (storage.contains(remaining)) {
+                remaining = storage.insert(remaining);
             }
         }
-        // Pass 2: anywhere with space.
-        for (LazyChestBlockEntity chest : chests) {
-            if (stack.isEmpty()) {
-                return stack;
+        // Pass 2: empty space, Lazy Chests before connected inventories.
+        for (boolean lazyChests : new boolean[]{true, false}) {
+            for (NetworkStorage storage : storages) {
+                if (remaining.isEmpty()) {
+                    return remaining;
+                }
+                if (storage.isLazyChest() == lazyChests) {
+                    remaining = storage.insert(remaining);
+                }
             }
-            ContainerInsert.insert(chest, stack, chest.getContainerSize());
         }
-        return stack;
+        return remaining;
     }
 
     /** Hash key treating stacks with the same item and components as equal (count ignored). */

@@ -57,6 +57,17 @@ Shows in the recipe book after you've held a **Storage Controller**.
 Sneak + right-click a Storage Controller with it. Up to 3 per controller: 64 → 128 → 256 blocks → whole dimension.
 Shows in the recipe book after you've held a **Storage Controller**.
 
+## Storage Connector
+
+```
+ Redstone Dust | Iron Nugget | Redstone Dust
+ Iron Nugget   | Hopper      | Iron Nugget
+ Redstone Dust | Iron Nugget | Redstone Dust
+```
+
+The Lazy Chest pattern with a **hopper** in the middle. Place it against any inventory to add that inventory to
+the network. Shows in the recipe book after you've held a **Storage Controller**.
+
 ## Upgrades that aren't crafted
 
 | Upgrade | How |
@@ -64,10 +75,6 @@ Shows in the recipe book after you've held a **Storage Controller**.
 | +9 chest slots (one row) | Sneak + right-click a Lazy Chest with an **ender pearl** |
 | Colour | Sneak + right-click with a **dye**. A **sponge** removes it. |
 | Label | Click the chest's name (✏️ pencil) in its screen, or sneak + right-click with a **named name tag** |
-
-## Not craftable yet 🚧
-
-The **Storage Connector** is in the creative tab as a placeholder. It doesn't work yet, so it has no recipe.
 
 ---
 *Exact ingredient balance may change before release. If a recipe looks expensive or cheap during play, say so.*

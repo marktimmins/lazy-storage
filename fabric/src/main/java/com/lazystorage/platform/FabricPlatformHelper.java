@@ -1,6 +1,14 @@
 package com.lazystorage.platform;
 
+import com.lazystorage.fabric.FabricItemStorage;
 import com.lazystorage.platform.services.IPlatformHelper;
+import com.lazystorage.storage.NetworkStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -81,6 +89,13 @@ public class FabricPlatformHelper implements IPlatformHelper {
     @Override
     public void sendToPlayer(ServerPlayer player, CustomPacketPayload payload) {
         ServerPlayNetworking.send(player, payload);
+    }
+
+    @Override
+    @Nullable
+    public NetworkStorage findItemStorage(Level level, BlockPos pos, Direction side) {
+        Storage<ItemVariant> storage = ItemStorage.SIDED.find(level, pos, side);
+        return storage == null ? null : new FabricItemStorage(storage, pos.immutable());
     }
 
     @Override

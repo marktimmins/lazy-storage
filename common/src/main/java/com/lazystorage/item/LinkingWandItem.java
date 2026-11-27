@@ -1,9 +1,9 @@
 package com.lazystorage.item;
 
-import com.lazystorage.chest.LazyChestBlockEntity;
 import com.lazystorage.network.LinkHighlightPayload;
 import com.lazystorage.platform.Services;
 import com.lazystorage.registry.ModRegistry;
+import com.lazystorage.storage.NetworkMember;
 import com.lazystorage.storage.StorageControllerBlockEntity;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -30,7 +30,7 @@ import java.util.List;
  * Links chests to a Storage Controller wirelessly (SPEC.md 3.1).
  * <ol>
  *     <li>Right-click a controller: the wand remembers it (and glows).</li>
- *     <li>Right-click Lazy Chests: each click links or unlinks that chest.</li>
+ *     <li>Right-click Lazy Chests or Storage Connectors: each click links or unlinks it.</li>
  *     <li>Sneak + right-click the air: forget the controller.</li>
  * </ol>
  * While held, the selected controller and its linked chests are outlined through walls.
@@ -54,22 +54,22 @@ public class LinkingWandItem extends Item {
         if (target instanceof StorageControllerBlockEntity controller) {
             if (!level.isClientSide) {
                 wand.set(ModRegistry.LINKED_CONTROLLER, GlobalPos.of(level.dimension(), pos.immutable()));
-                message(player, Component.translatable("lazystorage.wand.selected", controller.network().chests().size(), controller.rangeLabel()));
+                message(player, Component.translatable("lazystorage.wand.selected", controller.network().storages().size(), controller.rangeLabel()));
                 level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0f, 1.2f);
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
 
-        if (target instanceof LazyChestBlockEntity chest) {
+        if (target instanceof NetworkMember member) {
             if (!level.isClientSide) {
-                linkOrUnlink(level, pos, player, wand, chest);
+                linkOrUnlink(level, pos, player, wand, member);
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
         return InteractionResult.PASS;
     }
 
-    private static void linkOrUnlink(Level level, BlockPos pos, Player player, ItemStack wand, LazyChestBlockEntity chest) {
+    private static void linkOrUnlink(Level level, BlockPos pos, Player player, ItemStack wand, NetworkMember member) {
         GlobalPos selected = wand.get(ModRegistry.LINKED_CONTROLLER);
         if (selected == null) {
             message(player, Component.translatable("lazystorage.wand.no_controller"));
@@ -83,17 +83,17 @@ public class LinkingWandItem extends Item {
             message(player, Component.translatable("lazystorage.wand.controller_missing"));
             return;
         }
-        if (controller.isLinked(pos) && selected.pos().equals(chest.controllerPos())) {
+        if (controller.isLinked(pos) && selected.pos().equals(member.controllerPos())) {
             controller.unlink(pos);
-            message(player, Component.translatable("lazystorage.wand.unlinked", controller.network().chests().size()));
+            message(player, Component.translatable("lazystorage.wand.unlinked", controller.network().storages().size()));
             level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_BREAK, SoundSource.PLAYERS, 1.0f, 0.8f);
             return;
         }
-        if (controller.link(chest) == StorageControllerBlockEntity.LinkResult.OUT_OF_RANGE) {
+        if (controller.link(member) == StorageControllerBlockEntity.LinkResult.OUT_OF_RANGE) {
             message(player, Component.translatable("lazystorage.wand.out_of_range", controller.distanceTo(pos), controller.rangeLabel()));
             return;
         }
-        message(player, Component.translatable("lazystorage.wand.linked", controller.network().chests().size()));
+        message(player, Component.translatable("lazystorage.wand.linked", controller.network().storages().size()));
         level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0f, 1.6f);
     }
 

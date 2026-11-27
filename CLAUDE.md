@@ -44,7 +44,7 @@ Guidance for Claude (and other contributors) working on **Lazy Storage**, a Mine
 | `common/.../platform/services/IPlatformHelper.java` | Loader abstraction (menu types with open data, opening menus, sending packets, BE types, creative tabs). Implemented per loader and loaded via `META-INF/services`. |
 | `common/.../registry/ModRegistry.java` | All registration, called from each loader in this order: data components → blocks → items → block entities → menus → creative tabs |
 | `common/.../chest/` | Lazy Chest logic: block entity, menu, upgrades component, sort rules, colours |
-| `common/.../storage/` | Storage network: controller block entity (links), `StorageNetwork` (merged view, insert/extract, built fresh per operation), terminal menu |
+| `common/.../storage/` | Storage network: controller (links), `NetworkMember` (anything linkable: Lazy Chest, Connector), `NetworkStorage` (any inventory: `LazyChestStorage`, loader `FabricItemStorage` / `NeoForgeItemStorage` via `IPlatformHelper.findItemStorage`), `StorageNetwork` (merged view, routing, built fresh per operation), terminal menu |
 | `common/.../client/` | Screens, renderers, colour providers (registered by each loader's client entry point) |
 | `common/.../network/` | Custom payloads (registered in both loader entry points). S2C payload handlers live in `client/ClientPayloadHandlers`. |
 | `common/.../test/` | GameTest bodies, shared by both loaders |

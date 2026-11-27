@@ -11,7 +11,9 @@
 | **Sneak +** right-click with Chest Upgrade Kit | Vanilla chest | Convert it to a Lazy Chest, keeping its contents (a double chest needs 2 kits) |
 | Right-click | Storage Controller | Open the terminal |
 | **Sneak +** right-click with Range Upgrade | Storage Controller | Extend link range (up to 3) |
-| Place a Lazy Chest touching a controller or linked chest | | Auto-link it to that network |
+| Place a Lazy Chest or Connector touching a controller or linked block | | Auto-link it to that network |
+| Place a Storage Connector against a block | Any inventory | The connector faces that block |
+| Right-click | Storage Connector | Show what it's attached to and whether it's linked |
 
 ## In the Lazy Chest screen
 
@@ -33,9 +35,9 @@ lets Mouse Tweaks handle it, in our screens and everywhere else.
 | Input | Action |
 |---|---|
 | Right-click a Storage Controller | Select it (the wand glows). Sneaking works too. |
-| Right-click a Lazy Chest | Link it, or unlink it if it's already linked. Sneaking works too. |
+| Right-click a Lazy Chest or Storage Connector | Link it, or unlink it if it's already linked. Sneaking works too. |
 | Sneak + right-click the air | Clear the wand |
-| Hold it | Outline the selected controller (gold) and its linked chests (cyan) through walls |
+| Hold it | Outline the selected controller (gold) and its linked chests and connectors (cyan) through walls |
 
 ## Storage Controller terminal
 

@@ -7,9 +7,8 @@ See [SPEC.md](SPEC.md) for the full design and milestone plan.
 
 ## Status
 
-**M2: Storage Network** done: controller terminal, Linking Wand with visible links, auto-linking and Range Upgrades.
-Next is M3: the Storage Connector, for other mods' storage.
-The Storage Connector is still a placeholder.
+**M3: Storage Connector** done: other mods' storage joins the network. Next is M4: routing (filters, roles,
+priorities, categories) and the Chest Manager.
 
 **Player documentation:** see the [wiki](docs/wiki/Home.md). It covers recipes, every Lazy Chest mechanic and the
 controls, and it's kept up to date as features land.

@@ -1,6 +1,13 @@
 package com.lazystorage.platform;
 
+import com.lazystorage.neoforge.NeoForgeItemStorage;
 import com.lazystorage.platform.services.IPlatformHelper;
+import com.lazystorage.storage.NetworkStorage;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.items.IItemHandler;
+import org.jetbrains.annotations.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
@@ -61,6 +68,13 @@ public class NeoForgePlatformHelper implements IPlatformHelper {
     @Override
     public void sendToPlayer(ServerPlayer player, CustomPacketPayload payload) {
         PacketDistributor.sendToPlayer(player, payload);
+    }
+
+    @Override
+    @Nullable
+    public NetworkStorage findItemStorage(Level level, BlockPos pos, Direction side) {
+        IItemHandler handler = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, side);
+        return handler == null ? null : new NeoForgeItemStorage(handler, pos.immutable());
     }
 
     @Override

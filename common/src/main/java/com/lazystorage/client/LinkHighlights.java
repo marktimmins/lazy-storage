@@ -1,6 +1,8 @@
 package com.lazystorage.client;
 
 import com.lazystorage.block.LazyChestBlock;
+import com.lazystorage.block.StorageConnectorBlock;
+import net.minecraft.world.level.block.Block;
 import com.lazystorage.item.LinkingWandItem;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.lazystorage.network.LinkHighlightPayload;
@@ -18,7 +20,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /**
- * Outlines the selected controller (gold) and its linked chests (cyan) through walls while the player holds a
+ * Outlines the selected controller (gold) and its linked chests and connectors (cyan) through walls while the player holds a
  * Linking Wand, so the otherwise invisible wireless links can be seen (SPEC.md 3.1).
  * <p>
  * Data comes from {@link LinkHighlightPayload}, refreshed by the server every 10 ticks; the outlines disappear
@@ -57,7 +59,8 @@ public final class LinkHighlights {
         PoseStack pose = new PoseStack();
         for (BlockPos pos : links) {
             // The server prunes broken chests every refresh; this hides them immediately in the meantime.
-            if (!minecraft.level.isLoaded(pos) || minecraft.level.getBlockState(pos).getBlock() instanceof LazyChestBlock) {
+            Block block = minecraft.level.getBlockState(pos).getBlock();
+            if (!minecraft.level.isLoaded(pos) || block instanceof LazyChestBlock || block instanceof StorageConnectorBlock) {
                 box(pose, lines, pos, camera, 0.35f, 0.85f, 1.0f);
             }
         }

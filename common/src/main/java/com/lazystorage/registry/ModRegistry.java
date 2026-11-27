@@ -15,6 +15,7 @@ import com.lazystorage.item.StorageControllerItem;
 import com.lazystorage.storage.ControllerUpgrades;
 import com.lazystorage.platform.Services;
 import com.lazystorage.storage.ControllerMenu;
+import com.lazystorage.storage.StorageConnectorBlockEntity;
 import com.lazystorage.storage.StorageControllerBlockEntity;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponentType;
@@ -58,6 +59,7 @@ public final class ModRegistry {
 
     public static BlockEntityType<LazyChestBlockEntity> LAZY_CHEST_BE;
     public static BlockEntityType<StorageControllerBlockEntity> STORAGE_CONTROLLER_BE;
+    public static BlockEntityType<StorageConnectorBlockEntity> STORAGE_CONNECTOR_BE;
 
     public static MenuType<LazyChestMenu> LAZY_CHEST_MENU;
     public static MenuType<ControllerMenu> CONTROLLER_MENU;
@@ -109,6 +111,8 @@ public final class ModRegistry {
         registrar.accept(LazyStorage.id("lazy_chest"), LAZY_CHEST_BE);
         STORAGE_CONTROLLER_BE = Services.PLATFORM.createBlockEntityType(StorageControllerBlockEntity::new, STORAGE_CONTROLLER);
         registrar.accept(LazyStorage.id("storage_controller"), STORAGE_CONTROLLER_BE);
+        STORAGE_CONNECTOR_BE = Services.PLATFORM.createBlockEntityType(StorageConnectorBlockEntity::new, STORAGE_CONNECTOR);
+        registrar.accept(LazyStorage.id("storage_connector"), STORAGE_CONNECTOR_BE);
     }
 
     public static void registerMenus(BiConsumer<ResourceLocation, MenuType<?>> registrar) {

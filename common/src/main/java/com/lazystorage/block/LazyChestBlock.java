@@ -15,7 +15,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.SimpleMenuProvider;
-import com.lazystorage.storage.StorageControllerBlockEntity;
+import com.lazystorage.storage.NetworkLinking;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -70,40 +70,11 @@ public class LazyChestBlock extends HorizontalDirectionalBlock implements Entity
         return new LazyChestBlockEntity(pos, state);
     }
 
-    /**
-     * Lazy auto-linking (SPEC.md 3.1): a chest placed touching a controller, or touching a chest that is already
-     * linked, joins that controller (if it's in range).
-     */
+    /** Auto-links to a touching controller or linked network member (see {@link NetworkLinking}). */
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        if (level.isClientSide || !(level.getBlockEntity(pos) instanceof LazyChestBlockEntity chest)) {
-            return;
-        }
-        StorageControllerBlockEntity controller = findNeighbourController(level, pos);
-        if (controller != null && controller.link(chest) == StorageControllerBlockEntity.LinkResult.LINKED
-                && placer instanceof Player player) {
-            player.displayClientMessage(Component.translatable("lazystorage.message.auto_linked", controller.network().chests().size()), true);
-        }
-    }
-
-    @Nullable
-    private static StorageControllerBlockEntity findNeighbourController(Level level, BlockPos pos) {
-        for (Direction direction : Direction.values()) {
-            BlockEntity neighbour = level.getBlockEntity(pos.relative(direction));
-            if (neighbour instanceof StorageControllerBlockEntity controller) {
-                return controller;
-            }
-        }
-        for (Direction direction : Direction.values()) {
-            if (level.getBlockEntity(pos.relative(direction)) instanceof LazyChestBlockEntity other && other.controllerPos() != null
-                    && level.isLoaded(other.controllerPos())
-                    && level.getBlockEntity(other.controllerPos()) instanceof StorageControllerBlockEntity controller
-                    && controller.isLinked(other.getBlockPos())) {
-                return controller;
-            }
-        }
-        return null;
+        NetworkLinking.autoLink(level, pos, placer);
     }
 
     // ---- interaction ------------------------------------------------------------------------------------------

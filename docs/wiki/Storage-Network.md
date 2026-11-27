@@ -3,8 +3,8 @@
 Place a **Storage Controller**, link your Lazy Chests to it, and every item in every linked chest shows up in one
 searchable screen. Take items out and put items in from there, and they go into the right chest automatically.
 
-> **Status:** the network works: controller, linking (with visible links and Range Upgrades), merged view,
-> taking and storing. Filters, priorities and Sort All are still to come 🚧.
+> **Status:** the network works: controller, linking (with visible links and Range Upgrades), Storage Connectors
+> for other mods' storage, merged view, taking and storing. Filters, priorities and Sort All are still to come 🚧.
 
 ## Setting up
 
@@ -18,10 +18,26 @@ searchable screen. Take items out and put items in from there, and they go into 
      wand.
 3. **Right-click the controller** to open the terminal.
 
+### Other storage: the Storage Connector
+
+Want a barrel, a shulker box, or another mod's chest or drawers in the network? Place a **Storage Connector**
+against it. The connector faces the block you placed it on. Then link the connector like a chest (wand, or
+auto-link by placing it touching the controller or a linked chest/connector).
+
+- Works with any block that offers an inventory to other mods: vanilla barrels, chests, shulker boxes, hoppers,
+  and most modded storage. No per-mod support needed.
+- **Right-click a connector** to see what it's attached to and whether it's linked.
+- Two connectors on the same inventory are fine: it's only counted once. That includes one connector on each half
+  of a vanilla double chest.
+- If the inventory is removed, the connector stays linked and just shows nothing until something is there again.
+- New items fill **Lazy Chests first**. A connected inventory only gets new items when it already holds that item
+  or the Lazy Chests are full. So a connector on a furnace won't swallow random items. Filters and roles 🚧 will
+  give full control.
+
 ### Seeing your links
 
 While you hold a Linking Wand that has a controller selected, that controller is **outlined in gold** and every
-chest linked to it is **outlined in cyan**, even through walls. Chests that aren't outlined aren't linked.
+chest and connector linked to it is **outlined in cyan**, even through walls. Anything not outlined isn't linked.
 
 ### Range
 
@@ -94,7 +110,6 @@ it doesn't move anything in your chests.
 | Feature | What it does |
 |---|---|
 | Locate button | Find any chest from the terminal (with the Chest Manager) |
-| Storage Connector | Add other mods' storage (barrels, drawers, modded chests) to the network |
 | Chest roles | **Filtered** (only matching items), **General** (items nobody asks for), **Overflow** (when filtered chests are full; put a comparator on it as a "storage needs attention" alarm), **Manual** |
 | Filters & priorities | Exact item, tag (`#c:ores`), mod or category. More specific filters win: a "Diamonds" chest beats a "Minerals" chest. |
 | Sort All | One button reorganises the whole network to match your rules |

@@ -11,16 +11,17 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
 /**
- * The core of a storage network (SPEC.md 3.1). Holds the positions of the chests linked to it, in link order
- * (which is also the fill order until priorities arrive in M4), and its Range Upgrade tier.
+ * The core of a storage network (SPEC.md 3.1). Holds the positions of the chests and connectors linked to it, in
+ * link order (which is also the fill order until priorities arrive in M4), and its Range Upgrade tier.
  * <p>
- * Each chest also remembers its controller ({@link LazyChestBlockEntity#controllerPos()}); a link only counts when
- * both sides agree, so a chest re-linked to another controller drops out of this one automatically, even if this
+ * Each member also remembers its controller ({@link NetworkMember#controllerPos()}); a link only counts when both
+ * sides agree, so a member re-linked to another controller drops out of this one automatically, even if this
  * controller was unloaded at the time.
  */
 public class StorageControllerBlockEntity extends BlockEntity {
@@ -85,20 +86,20 @@ public class StorageControllerBlockEntity extends BlockEntity {
         return List.copyOf(links);
     }
 
-    /** Links a chest, taking it away from any other controller it belonged to. */
-    public LinkResult link(LazyChestBlockEntity chest) {
-        BlockPos pos = chest.getBlockPos();
+    /** Links a chest or connector, taking it away from any other controller it belonged to. */
+    public LinkResult link(NetworkMember member) {
+        BlockPos pos = member.getBlockPos();
         if (!inRange(pos)) {
             return LinkResult.OUT_OF_RANGE;
         }
-        BlockPos previous = chest.controllerPos();
+        BlockPos previous = member.controllerPos();
         if (previous != null && !previous.equals(worldPosition) && level != null && level.isLoaded(previous)
                 && level.getBlockEntity(previous) instanceof StorageControllerBlockEntity old) {
             old.links.remove(pos);
             old.setChanged();
         }
         links.add(pos.immutable());
-        chest.setControllerPos(worldPosition);
+        member.setControllerPos(worldPosition);
         setChanged();
         return LinkResult.LINKED;
     }
@@ -107,29 +108,39 @@ public class StorageControllerBlockEntity extends BlockEntity {
         if (links.remove(pos)) {
             setChanged();
         }
-        if (level != null && level.isLoaded(pos) && level.getBlockEntity(pos) instanceof LazyChestBlockEntity chest
-                && worldPosition.equals(chest.controllerPos())) {
-            chest.setControllerPos(null);
+        if (level != null && level.isLoaded(pos) && level.getBlockEntity(pos) instanceof NetworkMember member
+                && worldPosition.equals(member.controllerPos())) {
+            member.setControllerPos(null);
         }
     }
 
     /**
-     * The chests reachable right now. Links whose chunk is loaded but no longer hold a chest belonging to this
-     * controller (broken, replaced, or re-linked elsewhere) are pruned. Links in unloaded chunks are kept but
-     * skipped: the chest is simply offline until its chunk loads.
+     * The storages reachable right now: linked Lazy Chests, and the inventories linked connectors face.
+     * <ul>
+     *     <li>Links whose chunk is loaded but no longer hold a member belonging to this controller (broken,
+     *     replaced, or re-linked elsewhere) are pruned.</li>
+     *     <li>Links in unloaded chunks, and connectors facing no inventory, are kept but skipped: offline, not lost.</li>
+     *     <li>Each inventory is counted once, even if several links reach it.</li>
+     * </ul>
      */
     public StorageNetwork network() {
-        List<LazyChestBlockEntity> chests = new ArrayList<>();
+        List<NetworkStorage> storages = new ArrayList<>();
+        Set<BlockPos> seen = new HashSet<>();
         List<BlockPos> stale = new ArrayList<>();
         if (level != null) {
             for (BlockPos pos : links) {
                 if (!level.isLoaded(pos)) {
                     continue;
                 }
-                if (level.getBlockEntity(pos) instanceof LazyChestBlockEntity chest && worldPosition.equals(chest.controllerPos())) {
-                    chests.add(chest);
-                } else {
+                BlockEntity be = level.getBlockEntity(pos);
+                if (!(be instanceof NetworkMember member) || !worldPosition.equals(member.controllerPos())) {
                     stale.add(pos);
+                    continue;
+                }
+                NetworkStorage storage = be instanceof LazyChestBlockEntity chest ? new LazyChestStorage(chest)
+                        : be instanceof StorageConnectorBlockEntity connector ? connector.storage() : null;
+                if (storage != null && seen.add(storage.pos())) {
+                    storages.add(storage);
                 }
             }
         }
@@ -137,7 +148,7 @@ public class StorageControllerBlockEntity extends BlockEntity {
             stale.forEach(links::remove);
             setChanged();
         }
-        return new StorageNetwork(chests);
+        return new StorageNetwork(storages);
     }
 
     // ---- persistence ------------------------------------------------------------------------------------------

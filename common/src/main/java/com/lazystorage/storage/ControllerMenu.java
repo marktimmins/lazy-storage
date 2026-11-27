@@ -109,7 +109,7 @@ public class ControllerMenu extends AbstractContainerMenu {
         if (lastSent == null || !NetworkEntry.sameContents(contents, lastSent)) {
             lastSent = contents;
             Services.PLATFORM.sendToPlayer(serverPlayer,
-                    new NetworkContentsPayload(containerId, network.chests().size(), contents));
+                    new NetworkContentsPayload(containerId, network.storages().size(), contents));
         }
     }
 

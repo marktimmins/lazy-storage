@@ -1,6 +1,10 @@
 package com.lazystorage.platform.services;
 
+import com.lazystorage.storage.NetworkStorage;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.MenuProvider;
@@ -76,6 +80,13 @@ public interface IPlatformHelper {
 
     /** Server only: sends a payload to one player. */
     void sendToPlayer(ServerPlayer player, CustomPacketPayload payload);
+
+    /**
+     * The item inventory of the block at {@code pos}, accessed from {@code side}, through the loader's item API
+     * (NeoForge item handler capability / Fabric Transfer API). Null if the block has none. Server side only.
+     */
+    @Nullable
+    NetworkStorage findItemStorage(Level level, BlockPos pos, Direction side);
 
     /** The game's config directory ({@code .minecraft/config}). */
     Path configDir();

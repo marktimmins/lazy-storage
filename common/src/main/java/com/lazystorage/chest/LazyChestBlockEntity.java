@@ -1,6 +1,7 @@
 package com.lazystorage.chest;
 
 import com.lazystorage.registry.ModRegistry;
+import com.lazystorage.storage.NetworkMember;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
@@ -32,7 +33,7 @@ import java.util.List;
  * slot in a group must hold the same item, which {@link #canPlaceItem} enforces. Until stack upgrades land (M7)
  * the multiplier is always 1, so real and visible slots coincide.
  */
-public class LazyChestBlockEntity extends BaseContainerBlockEntity {
+public class LazyChestBlockEntity extends BaseContainerBlockEntity implements NetworkMember {
 
     private static final String ITEMS_TAG = "Items";
 
@@ -160,10 +161,12 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity {
     // ---- network link -----------------------------------------------------------------------------------------
 
     @Nullable
+    @Override
     public BlockPos controllerPos() {
         return controllerPos;
     }
 
+    @Override
     public void setControllerPos(@Nullable BlockPos pos) {
         controllerPos = pos == null ? null : pos.immutable();
         setChanged();
