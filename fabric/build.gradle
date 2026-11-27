@@ -33,5 +33,14 @@ loom {
             ideConfigGenerated(true)
             runDir('runs/server')
         }
+        // Headless GameTest server: ./gradlew :fabric:runGametest (exits non-zero if a test fails)
+        gametest {
+            server()
+            setConfigName('Fabric Game Test')
+            ideConfigGenerated(true)
+            vmArg('-Dfabric-api.gametest')
+            vmArg("-Dfabric-api.gametest.report-file=${project.layout.buildDirectory.file('gametest/junit.xml').get().asFile}")
+            runDir('build/gametest')
+        }
     }
 }

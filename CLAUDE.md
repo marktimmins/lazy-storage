@@ -1,0 +1,110 @@
+# CLAUDE.md
+
+Guidance for Claude (and other contributors) working on **Lazy Storage**, a Minecraft Java storage mod.
+
+## Start here
+
+- **[SPEC.md](SPEC.md) is the source of truth.** It holds the design, the milestone plan (M0–M10) and a
+  **decision log** (section 11). Read the relevant section before changing behaviour. Never re-decide something
+  the log already settles: ask the user instead.
+- **[docs/wiki/](docs/wiki/Home.md) is the player documentation.** Player-facing docs must always match the code.
+- The user playtests in the dev client and reports feedback, often with screenshots. Their feedback has changed
+  decisions before (e.g. double chests were built, playtested, then removed). Expect iteration and keep changes
+  small and testable.
+
+## Definition of done (every change)
+
+1. Code builds for **both** loaders: `./gradlew build`.
+2. GameTests pass on **both** loaders (see Testing). Add or adjust tests for new behaviour.
+3. **Wiki updated** for anything a player could notice: recipes → `Recipes.md`, shortcuts → `Controls.md`,
+   mechanics → the feature's page, and remove 🚧 when a planned feature lands. This is a standing request from the
+   user.
+4. **SPEC.md updated**: the decision log for any new or changed decision, and the milestone status line.
+5. README status line, if the milestone changed.
+6. Commit **only when the user asks**. End commit messages with the co-author line from the session's
+   instructions.
+
+## Project facts
+
+| | |
+|---|---|
+| Mod id / package | `lazystorage` / `com.lazystorage` |
+| Minecraft | 1.21.1 (Mojang mappings + Parchment). Later: port up to latest, backport 1.20.1 only on demand. |
+| Loaders | NeoForge 21.1 and Fabric (Loader 0.16 + Fabric API). No Forge. |
+| Java | 21 (Temurin). If `./gradlew` can't find Java, set `JAVA_HOME` to `C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot`. |
+| Template | [MultiLoader-Template](https://github.com/jaredlll08/MultiLoader-Template), 1.21.1 branch |
+| Licence | MIT |
+
+## Layout
+
+| Path | Contents |
+|---|---|
+| `common/` | ~all code, all assets and data. Vanilla code only: **no loader imports**. |
+| `fabric/`, `neoforge/` | Entry points, platform-service implementations, client hooks, GameTest holders |
+| `common/.../platform/services/IPlatformHelper.java` | Loader abstraction (menu types with open data, opening menus, sending packets, BE types, creative tabs). Implemented per loader and loaded via `META-INF/services`. |
+| `common/.../registry/ModRegistry.java` | All registration, called from each loader in this order: data components → blocks → items → block entities → menus → creative tabs |
+| `common/.../chest/` | Lazy Chest logic: block entity, menu, upgrades component, sort rules, colours |
+| `common/.../client/` | Screens, renderers, colour providers (registered by each loader's client entry point) |
+| `common/.../network/` | Custom payloads (registered in both loader entry points) |
+| `common/.../test/` | GameTest bodies, shared by both loaders |
+| `docs/wiki/` | Player wiki (GitHub-wiki file names, so it can be pushed to a GitHub wiki unchanged) |
+| `scripts/` | Dev helper scripts |
+
+## Commands
+
+```powershell
+./gradlew build                          # both loaders
+./gradlew :fabric:runClient              # dev client (offline, no login needed)
+./gradlew :neoforge:runClient
+./gradlew :neoforge:runGameTestServer    # headless GameTests, non-zero exit on failure
+./gradlew :fabric:runGametest
+python scripts/gen_test_holders.py       # regenerate both loaders' GameTest holders
+```
+
+- Don't run `runServer` without asking. It needs the Mojang EULA accepted (`eula=true`), which is the user's
+  decision. GameTest servers don't need it.
+- Dev clients keep running until closed. When you launch one for a check, close it afterwards (stop the Gradle
+  task, then kill the leftover `java.exe` whose command line contains the repo path).
+
+## Testing
+
+- Test bodies live in `common/.../test/LazyChestTests.java` as `public static void name(GameTestHelper)` methods,
+  using the empty 3x3x3 structure `data/lazystorage/structure/empty.nbt`.
+- Each loader needs an annotated holder: NeoForge uses `@GameTestHolder` + `@PrefixGameTestTemplate(false)`, and
+  Fabric uses `FabricGameTest` + the `fabric-gametest` entrypoint. **Don't edit the holders by hand.** Run
+  `python scripts/gen_test_holders.py` after adding, removing or renaming a test.
+- Run both loaders' GameTests before saying something works. The user's playtests cover visuals; GameTests cover
+  logic.
+
+## Gotchas learned the hard way
+
+- **Construct blocks/items inside the register callbacks**, never in static initialisers. NeoForge freezes
+  registries outside `RegisterEvent`.
+- Vanilla `MenuType`'s constructor, `BlockEntityType.BlockEntitySupplier`, `MenuScreens.register` and
+  `BlockEntityRenderers.register` are **not accessible from `common`**. Go through `IPlatformHelper` or the loader
+  modules.
+- **Never use `ContainerHelper.saveAllItems`/`loadAllItems` for big inventories.** It stores slot indices as a
+  byte (max 255). `LazyChestBlockEntity` has its own int-slot format and reads old byte-slot saves.
+- **`minecraft:container` item component caps at 256 slots.** Lazy Chest contents never go on the item; they
+  spill on break. Upgrades, colour and label ride along via the loot table's `copy_components` / `copy_state`.
+- On load, a chest grows (adds pearls) to fit any saved item beyond its capacity, so balance changes never delete
+  items. Keep that guarantee.
+- `BaseContainerBlockEntity` has no name setter. `LazyChestBlockEntity` keeps its own `customName` and overrides
+  the name methods.
+- Inside a `Slot` subclass, `container` means `Slot.container`. Use `Outer.this.container` when you mean the menu's.
+- Client menus: slot contents can arrive **before** synced `ContainerData`. Viewport slots only bounds-check in
+  `getItem`/`set` and use the synced size for `isActive`.
+- Simple GUI actions use vanilla `clickMenuButton` ids (no packet needed). Anything carrying data (e.g. rename)
+  needs a `CustomPacketPayload` registered on **both** loaders.
+- To check a vanilla signature, unzip from
+  `common/build/moddev/artifacts/vanilla-1.21.1-*-minecraft-sources.jar` (NeoForge sources live in the Gradle
+  cache). Do this before guessing.
+- **Virtual stacks (SPEC 3.4):** the `Container` view exposes *real*, vanilla-sized slots. A visible slot is a
+  group of `multiplier` real slots that must hold one item type (`canPlaceItem`). The multiplier is 1 until stack
+  upgrades land (M7).
+
+## Conventions
+
+- Player text goes in `assets/lazystorage/lang/en_us.json`. No hard-coded English in code.
+- Placeholder art reuses vanilla textures until real art exists.
+- Keep public behaviour identical on both loaders. Loader differences belong only in the platform layer.

@@ -3,5 +3,21 @@
   "block.lazystorage.storage_controller": "Storage Controller",
   "block.lazystorage.lazy_chest": "Lazy Chest",
   "block.lazystorage.storage_connector": "Storage Connector",
-  "item.lazystorage.linking_wand": "Linking Wand"
+  "item.lazystorage.linking_wand": "Linking Wand",
+  "item.lazystorage.chest_upgrade_kit": "Chest Upgrade Kit",
+  "item.lazystorage.chest_upgrade_kit.tooltip": "Use on a placed chest to turn it into a Lazy Chest, keeping its contents",
+  "container.lazystorage.lazy_chest": "Lazy Chest",
+  "lazystorage.gui.sort": "Sort",
+  "lazystorage.gui.sort.tooltip": "Sort this chest (or middle-click inside it)",
+  "lazystorage.gui.sort_rule.tooltip": "Sort rule for this chest. Click to change.",
+  "lazystorage.sort_rule.name": "Name",
+  "lazystorage.sort_rule.mod": "Mod",
+  "lazystorage.sort_rule.count": "Count",
+  "lazystorage.sort_rule.type": "Type",
+  "lazystorage.message.capacity": "Capacity: %s slots",
+  "lazystorage.message.max_capacity": "Already at max capacity (%s slots)",
+  "lazystorage.tooltip.slots": "Slots: %s / %s",
+  "lazystorage.gui.rename": "Chest name",
+  "lazystorage.gui.rename.tooltip": "Click to rename (Enter to save, empty to clear)",
+  "lazystorage.message.kit_needs_two": "A double chest needs 2 Chest Upgrade Kits (one per half)"
 }

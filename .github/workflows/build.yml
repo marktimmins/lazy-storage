@@ -16,6 +16,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - run: chmod +x gradlew
       - run: ./gradlew build --console=plain
+      - name: GameTests (NeoForge)
+        run: ./gradlew :neoforge:runGameTestServer --console=plain
+      - name: GameTests (Fabric)
+        run: ./gradlew :fabric:runGametest --console=plain
       - uses: actions/upload-artifact@v4
         with:
           name: lazystorage-jars

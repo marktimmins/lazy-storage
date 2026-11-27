@@ -7,7 +7,24 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "lazystorage:lazy_chest"
+          "name": "lazystorage:lazy_chest",
+          "functions": [
+            {
+              "function": "minecraft:copy_components",
+              "source": "block_entity",
+              "include": [
+                "minecraft:custom_name",
+                "lazystorage:chest_upgrades"
+              ]
+            },
+            {
+              "function": "minecraft:copy_state",
+              "block": "lazystorage:lazy_chest",
+              "properties": [
+                "color"
+              ]
+            }
+          ]
         }
       ],
       "conditions": [

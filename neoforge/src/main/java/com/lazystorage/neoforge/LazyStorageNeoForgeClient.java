@@ -1,0 +1,40 @@
+package com.lazystorage.neoforge;
+
+import com.lazystorage.LazyStorage;
+import com.lazystorage.client.LazyChestRenderer;
+import com.lazystorage.client.LazyChestScreen;
+import com.lazystorage.client.LazyStorageClient;
+import com.lazystorage.registry.ModRegistry;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
+import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+
+@EventBusSubscriber(modid = LazyStorage.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+public final class LazyStorageNeoForgeClient {
+
+    private LazyStorageNeoForgeClient() {
+    }
+
+    @SubscribeEvent
+    static void onRegisterScreens(RegisterMenuScreensEvent event) {
+        event.register(ModRegistry.LAZY_CHEST_MENU, LazyChestScreen::new);
+    }
+
+    @SubscribeEvent
+    static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerBlockEntityRenderer(ModRegistry.LAZY_CHEST_BE, LazyChestRenderer::new);
+    }
+
+    @SubscribeEvent
+    static void onBlockColors(RegisterColorHandlersEvent.Block event) {
+        event.register(LazyStorageClient.LAZY_CHEST_BLOCK_COLOR, ModRegistry.LAZY_CHEST);
+    }
+
+    @SubscribeEvent
+    static void onItemColors(RegisterColorHandlersEvent.Item event) {
+        event.register(LazyStorageClient.LAZY_CHEST_ITEM_COLOR, ModRegistry.LAZY_CHEST);
+    }
+}

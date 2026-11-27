@@ -7,7 +7,10 @@ See [SPEC.md](SPEC.md) for the full design and milestone plan.
 
 ## Status
 
-**M0: project skeleton.** Placeholder blocks only (Storage Controller, Lazy Chest, Storage Connector, Linking Wand).
+**M1: Lazy Chest** (mostly done). The Storage Controller, Storage Connector and Linking Wand are still placeholders.
+
+**Player documentation:** see the [wiki](docs/wiki/Home.md). It covers recipes, every Lazy Chest mechanic and the
+controls, and it's kept up to date as features land.
 
 ## Layout
 
@@ -39,6 +42,16 @@ Jars land in `fabric/build/libs` and `neoforge/build/libs`.
 ./gradlew :neoforge:runClient
 ./gradlew :fabric:runServer
 ./gradlew :neoforge:runServer
+```
+
+## Tests
+
+Headless in-game GameTests. They share test bodies in `common/.../test`, with a thin holder per loader.
+Each command exits non-zero if a test fails:
+
+```powershell
+./gradlew :neoforge:runGameTestServer
+./gradlew :fabric:runGametest
 ```
 
 ## Target versions

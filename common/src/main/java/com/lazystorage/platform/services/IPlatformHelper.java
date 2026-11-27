@@ -1,6 +1,19 @@
 package com.lazystorage.platform.services;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+
+import java.util.function.BiFunction;
 
 public interface IPlatformHelper {
 
@@ -40,4 +53,26 @@ public interface IPlatformHelper {
      * Creates a creative tab builder appropriate for the current loader.
      */
     CreativeModeTab.Builder creativeTabBuilder();
+
+    /** Builds a menu on the client from the extra int sent when it was opened. */
+    @FunctionalInterface
+    interface MenuFactory<T extends AbstractContainerMenu> {
+        T create(int containerId, Inventory inventory, int openData);
+    }
+
+    /**
+     * Creates a menu type whose client side receives one int when opened (e.g. the number of visible rows).
+     * Vanilla's MenuType constructor is private and has no open-data support, so each loader provides its own.
+     * Open such menus with {@link #openMenu}.
+     */
+    <T extends AbstractContainerMenu> MenuType<T> createMenuType(MenuFactory<T> factory);
+
+    /** Opens a menu created by {@link #createMenuType}, sending {@code openData} to the client. */
+    void openMenu(ServerPlayer player, MenuProvider provider, int openData);
+
+    /** Client only: sends a payload to the server. Payloads are registered by each loader's entry point. */
+    void sendToServer(CustomPacketPayload payload);
+
+    /** Creates a block entity type (vanilla's factory interface is package-private; loaders widen it). */
+    <T extends BlockEntity> BlockEntityType<T> createBlockEntityType(BiFunction<BlockPos, BlockState, T> factory, Block... blocks);
 }

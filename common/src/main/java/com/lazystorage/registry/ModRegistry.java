@@ -4,16 +4,24 @@ import com.lazystorage.LazyStorage;
 import com.lazystorage.block.LazyChestBlock;
 import com.lazystorage.block.StorageConnectorBlock;
 import com.lazystorage.block.StorageControllerBlock;
+import com.lazystorage.chest.ChestUpgrades;
+import com.lazystorage.chest.LazyChestBlockEntity;
+import com.lazystorage.chest.LazyChestMenu;
+import com.lazystorage.item.ChestUpgradeKitItem;
+import com.lazystorage.item.LazyChestItem;
 import com.lazystorage.item.LinkingWandItem;
 import com.lazystorage.platform.Services;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 
@@ -25,19 +33,34 @@ import java.util.function.BiConsumer;
  * Loader-agnostic registration. Objects are created inside the register callbacks (not in static
  * initialisers) because NeoForge only allows block/item construction while its registries are unfrozen.
  * <p>
- * Order matters: blocks, then items, then creative tabs.
+ * Loaders must call these in order: data components, blocks, items, block entities, menus, creative tabs.
  */
 public final class ModRegistry {
+
+    public static DataComponentType<ChestUpgrades> CHEST_UPGRADES;
 
     public static Block STORAGE_CONTROLLER;
     public static Block LAZY_CHEST;
     public static Block STORAGE_CONNECTOR;
 
     public static Item LINKING_WAND;
+    public static Item CHEST_UPGRADE_KIT;
+
+    public static BlockEntityType<LazyChestBlockEntity> LAZY_CHEST_BE;
+
+    public static MenuType<LazyChestMenu> LAZY_CHEST_MENU;
 
     private static final List<Item> TAB_ITEMS = new ArrayList<>();
 
     private ModRegistry() {
+    }
+
+    public static void registerDataComponents(BiConsumer<ResourceLocation, DataComponentType<?>> registrar) {
+        CHEST_UPGRADES = DataComponentType.<ChestUpgrades>builder()
+                .persistent(ChestUpgrades.CODEC)
+                .networkSynchronized(ChestUpgrades.STREAM_CODEC)
+                .build();
+        registrar.accept(LazyStorage.id("chest_upgrades"), CHEST_UPGRADES);
     }
 
     public static void registerBlocks(BiConsumer<ResourceLocation, Block> registrar) {
@@ -51,10 +74,21 @@ public final class ModRegistry {
     }
 
     public static void registerItems(BiConsumer<ResourceLocation, Item> registrar) {
+        item(registrar, "lazy_chest", new LazyChestItem(LAZY_CHEST, new Item.Properties()));
+        CHEST_UPGRADE_KIT = item(registrar, "chest_upgrade_kit", new ChestUpgradeKitItem(new Item.Properties()));
         blockItem(registrar, "storage_controller", STORAGE_CONTROLLER);
-        blockItem(registrar, "lazy_chest", LAZY_CHEST);
         blockItem(registrar, "storage_connector", STORAGE_CONNECTOR);
         LINKING_WAND = item(registrar, "linking_wand", new LinkingWandItem(new Item.Properties().stacksTo(1)));
+    }
+
+    public static void registerBlockEntities(BiConsumer<ResourceLocation, BlockEntityType<?>> registrar) {
+        LAZY_CHEST_BE = Services.PLATFORM.createBlockEntityType(LazyChestBlockEntity::new, LAZY_CHEST);
+        registrar.accept(LazyStorage.id("lazy_chest"), LAZY_CHEST_BE);
+    }
+
+    public static void registerMenus(BiConsumer<ResourceLocation, MenuType<?>> registrar) {
+        LAZY_CHEST_MENU = Services.PLATFORM.createMenuType(LazyChestMenu::new);
+        registrar.accept(LazyStorage.id("lazy_chest"), LAZY_CHEST_MENU);
     }
 
     public static void registerCreativeTabs(BiConsumer<ResourceLocation, CreativeModeTab> registrar) {

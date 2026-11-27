@@ -1,0 +1,298 @@
+package com.lazystorage.client;
+
+import com.lazystorage.chest.LazyChestMenu;
+import com.lazystorage.network.RenameChestPayload;
+import com.lazystorage.platform.Services;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.Slot;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.HashSet;
+import java.util.Set;
+
+/**
+ * Lazy Chest GUI: vanilla chest look, only as tall as the chest needs (up to 6 rows, then a scrollbar).
+ * <ul>
+ *     <li>Sort button, or middle-click anywhere in the chest area (SPEC.md 6.1)</li>
+ *     <li>Sort-rule button</li>
+ *     <li>Click the title (marked with a pencil) to rename: Enter saves, Esc cancels, empty clears the label</li>
+ *     <li>Shift + drag across slots quick-moves every slot you pass over (left to Mouse Tweaks when installed)</li>
+ * </ul>
+ */
+public class LazyChestScreen extends AbstractContainerScreen<LazyChestMenu> {
+
+    private static final ResourceLocation CHEST_BG = ResourceLocation.withDefaultNamespace("textures/gui/container/generic_54.png");
+    private static final int PANEL_COLOR = 0xFFC6C6C6;
+    private static final int GRID_TOP = 18;
+    private static final int SCROLLBAR_X = 176 + 2;
+    private static final int SCROLLBAR_WIDTH = 8;
+    private static final int THUMB_HEIGHT = 15;
+    private static final int TITLE_WIDTH = 78;
+    private static final int PENCIL_SIZE = 7;
+    /** Mouse Tweaks does shift-drag (and more) in every screen; when present, let it own the gesture. */
+    private static final boolean MOUSE_TWEAKS = Services.PLATFORM.isModLoaded("mousetweaks");
+
+    private final int gridHeight;
+    private Button sortRuleButton;
+    private boolean draggingScrollbar;
+    private Component displayTitle;
+    @Nullable
+    private EditBox renameBox;
+    /** Slots already quick-moved during the current shift-drag. */
+    private final Set<Slot> shiftDragged = new HashSet<>();
+
+    public LazyChestScreen(LazyChestMenu menu, Inventory inventory, Component title) {
+        super(menu, inventory, title);
+        this.gridHeight = menu.viewRows() * 18;
+        this.imageHeight = 114 + gridHeight;
+        this.inventoryLabelY = this.imageHeight - 94;
+        this.displayTitle = title;
+    }
+
+    @Override
+    protected void init() {
+        super.init();
+        sortRuleButton = addRenderableWidget(Button.builder(menu.sortRule().label(),
+                        b -> sendButton(LazyChestMenu.BUTTON_CYCLE_SORT_RULE))
+                .bounds(leftPos + 96, topPos + 3, 44, 12)
+                .tooltip(Tooltip.create(Component.translatable("lazystorage.gui.sort_rule.tooltip")))
+                .build());
+        addRenderableWidget(Button.builder(Component.translatable("lazystorage.gui.sort"),
+                        b -> sendButton(LazyChestMenu.BUTTON_SORT))
+                .bounds(leftPos + 142, topPos + 3, 30, 12)
+                .tooltip(Tooltip.create(Component.translatable("lazystorage.gui.sort.tooltip")))
+                .build());
+        renameBox = null;
+    }
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        sortRuleButton.setMessage(menu.sortRule().label());
+        super.render(graphics, mouseX, mouseY, partialTick);
+        renderTooltip(graphics, mouseX, mouseY);
+        if (renameBox == null && isOverTitle(mouseX, mouseY)) {
+            graphics.renderTooltip(font, Component.translatable("lazystorage.gui.rename.tooltip"), mouseX, mouseY);
+        }
+    }
+
+    @Override
+    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
+        // Same two-part blit as vanilla's chest screens, cut to this chest's row count.
+        int topHeight = gridHeight + 17;
+        graphics.blit(CHEST_BG, leftPos, topPos, 0, 0, imageWidth, topHeight);
+        graphics.blit(CHEST_BG, leftPos, topPos + topHeight, 0, 126, imageWidth, 96);
+
+        // Cells past the chest's capacity (a partly used last row) blend into the panel.
+        int firstIndex = menu.scrollRow() * LazyChestMenu.COLUMNS;
+        for (int i = 0; i < menu.viewSlots(); i++) {
+            if (firstIndex + i >= menu.visibleSlots()) {
+                int x = leftPos + 7 + (i % LazyChestMenu.COLUMNS) * 18;
+                int y = topPos + GRID_TOP - 1 + (i / LazyChestMenu.COLUMNS) * 18;
+                graphics.fill(x, y, x + 18, y + 18, PANEL_COLOR);
+            }
+        }
+
+        if (canScroll()) {
+            int trackX = leftPos + SCROLLBAR_X;
+            int trackY = topPos + GRID_TOP;
+            graphics.fill(trackX - 1, trackY - 1, trackX + SCROLLBAR_WIDTH + 1, trackY + gridHeight + 1, 0xFF373737);
+            graphics.fill(trackX, trackY, trackX + SCROLLBAR_WIDTH, trackY + gridHeight, 0xFF8B8B8B);
+            int thumbY = trackY + Math.round((gridHeight - THUMB_HEIGHT) * (menu.scrollRow() / (float) menu.maxScrollRow()));
+            graphics.fill(trackX, thumbY, trackX + SCROLLBAR_WIDTH, thumbY + THUMB_HEIGHT, PANEL_COLOR);
+            graphics.fill(trackX + SCROLLBAR_WIDTH - 1, thumbY, trackX + SCROLLBAR_WIDTH, thumbY + THUMB_HEIGHT, 0xFF555555);
+            graphics.fill(trackX, thumbY + THUMB_HEIGHT - 1, trackX + SCROLLBAR_WIDTH, thumbY + THUMB_HEIGHT, 0xFF555555);
+        }
+    }
+
+    @Override
+    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+        if (renameBox == null) {
+            String shown = font.plainSubstrByWidth(displayTitle.getString(), TITLE_WIDTH);
+            graphics.drawString(font, shown, titleLabelX, titleLabelY, 0x404040, false);
+            drawPencil(graphics, titleLabelX + font.width(shown) + 3, titleLabelY,
+                    isOverTitle(mouseX, mouseY));
+        }
+        graphics.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, 0x404040, false);
+        if (canScroll()) {
+            Component rows = Component.literal((menu.scrollRow() + 1) + "/" + (menu.maxScrollRow() + 1));
+            graphics.drawString(font, rows, imageWidth - 8 - font.width(rows), inventoryLabelY, 0x707070, false);
+        }
+    }
+
+    /** A 7x7 pixel pencil marking the title as editable. Brighter while hovered. */
+    private static void drawPencil(GuiGraphics graphics, int x, int y, boolean hovered) {
+        int body = hovered ? 0xFFFFD34D : 0xFFD9A62E;
+        int eraser = hovered ? 0xFFFF9C9C : 0xFFD97878;
+        int wood = 0xFFE7C99A;
+        int tip = 0xFF3A3A3A;
+        for (int k = 1; k <= 4; k++) {          // diagonal body, two pixels thick
+            pixel(graphics, x + k, y + 6 - k, body);
+            pixel(graphics, x + k + 1, y + 6 - k, body);
+        }
+        pixel(graphics, x, y + 6, tip);
+        pixel(graphics, x + 1, y + 6, wood);
+        pixel(graphics, x, y + 5, wood);
+        pixel(graphics, x + 5, y, eraser);
+        pixel(graphics, x + 6, y, eraser);
+        pixel(graphics, x + 6, y + 1, eraser);
+    }
+
+    private static void pixel(GuiGraphics graphics, int x, int y, int color) {
+        graphics.fill(x, y, x + 1, y + 1, color);
+    }
+
+    // ---- rename -----------------------------------------------------------------------------------------------
+
+    private void startRename() {
+        renameBox = new EditBox(font, leftPos + titleLabelX - 1, topPos + titleLabelY - 2, TITLE_WIDTH, 12,
+                Component.translatable("lazystorage.gui.rename"));
+        renameBox.setMaxLength(RenameChestPayload.MAX_LENGTH);
+        // Start from the current label; the default "Lazy Chest" title starts empty.
+        renameBox.setValue(displayTitle.equals(title) && title.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents
+                ? "" : displayTitle.getString());
+        addRenderableWidget(renameBox);
+        setFocused(renameBox);
+        renameBox.setFocused(true);
+    }
+
+    private void finishRename(boolean save) {
+        if (renameBox == null) {
+            return;
+        }
+        if (save) {
+            String name = renameBox.getValue().strip();
+            Services.PLATFORM.sendToServer(new RenameChestPayload(name));
+            displayTitle = name.isEmpty() ? Component.translatable("container.lazystorage.lazy_chest") : Component.literal(name);
+        }
+        removeWidget(renameBox);
+        renameBox = null;
+        setFocused(null);
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (renameBox != null) {
+            if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER) {
+                finishRename(true);
+            } else if (keyCode == InputConstants.KEY_ESCAPE) {
+                finishRename(false);
+            } else {
+                renameBox.keyPressed(keyCode, scanCode, modifiers);
+            }
+            return true; // swallow everything else so e.g. "E" doesn't close the screen while typing
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    // ---- mouse ------------------------------------------------------------------------------------------------
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (renameBox != null && !renameBox.isMouseOver(mouseX, mouseY)) {
+            finishRename(true); // clicking elsewhere saves, like most text fields
+        }
+        if (button == 0 && renameBox == null && isOverTitle(mouseX, mouseY)) {
+            startRename();
+            return true;
+        }
+        if (button == 2 && isOverGrid(mouseX, mouseY) && !(minecraft.player.isCreative() && hoveredSlot != null && hoveredSlot.hasItem())) {
+            sendButton(LazyChestMenu.BUTTON_SORT);
+            return true;
+        }
+        if (button == 0 && isOverScrollbar(mouseX, mouseY)) {
+            draggingScrollbar = true;
+            scrollToMouse(mouseY);
+            return true;
+        }
+        shiftDragged.clear();
+        if (button == 0 && hasShiftDown() && hoveredSlot != null) {
+            shiftDragged.add(hoveredSlot); // vanilla quick-moves this one; the drag handles the rest
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (draggingScrollbar) {
+            scrollToMouse(mouseY);
+            return true;
+        }
+        if (!MOUSE_TWEAKS && button == 0 && hasShiftDown() && menu.getCarried().isEmpty()) {
+            Slot slot = hoveredSlot;
+            if (slot != null && slot.hasItem() && shiftDragged.add(slot)) {
+                slotClicked(slot, slot.index, 0, ClickType.QUICK_MOVE);
+            }
+            return true;
+        }
+        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        draggingScrollbar = false;
+        shiftDragged.clear();
+        return super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (canScroll() && (isOverGrid(mouseX, mouseY) || isOverScrollbar(mouseX, mouseY))) {
+            scrollTo(menu.scrollRow() - (int) Math.signum(scrollY));
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+    }
+
+    @Override
+    protected boolean hasClickedOutside(double mouseX, double mouseY, int guiLeft, int guiTop, int mouseButton) {
+        return super.hasClickedOutside(mouseX, mouseY, guiLeft, guiTop, mouseButton) && !isOverScrollbar(mouseX, mouseY);
+    }
+
+    private void scrollToMouse(double mouseY) {
+        float fraction = (float) (mouseY - topPos - GRID_TOP - THUMB_HEIGHT / 2.0) / (gridHeight - THUMB_HEIGHT);
+        scrollTo(Math.round(Math.max(0, Math.min(1, fraction)) * menu.maxScrollRow()));
+    }
+
+    /** Scrolls locally and tells the server, so both sides map viewport slots to the same chest slots. */
+    private void scrollTo(int row) {
+        int before = menu.scrollRow();
+        menu.setScrollRow(row);
+        if (menu.scrollRow() != before) {
+            sendButton(LazyChestMenu.BUTTON_SCROLL_BASE + menu.scrollRow());
+        }
+    }
+
+    private void sendButton(int id) {
+        minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id);
+    }
+
+    private boolean canScroll() {
+        return menu.maxScrollRow() > 0;
+    }
+
+    /** The title text plus its pencil icon (screen coordinates). */
+    private boolean isOverTitle(double mouseX, double mouseY) {
+        int width = font.width(font.plainSubstrByWidth(displayTitle.getString(), TITLE_WIDTH)) + 3 + PENCIL_SIZE;
+        return mouseX >= leftPos + titleLabelX - 1 && mouseX < leftPos + titleLabelX + width + 1
+                && mouseY >= topPos + titleLabelY - 2 && mouseY < topPos + titleLabelY + 10;
+    }
+
+    private boolean isOverGrid(double mouseX, double mouseY) {
+        return mouseX >= leftPos + 7 && mouseX < leftPos + 7 + LazyChestMenu.COLUMNS * 18
+                && mouseY >= topPos + GRID_TOP - 1 && mouseY < topPos + GRID_TOP - 1 + gridHeight;
+    }
+
+    private boolean isOverScrollbar(double mouseX, double mouseY) {
+        return canScroll() && mouseX >= leftPos + SCROLLBAR_X - 1 && mouseX < leftPos + SCROLLBAR_X + SCROLLBAR_WIDTH + 1
+                && mouseY >= topPos + GRID_TOP && mouseY < topPos + GRID_TOP + gridHeight;
+    }
+}

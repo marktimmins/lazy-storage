@@ -1,0 +1,279 @@
+package com.lazystorage.test;
+
+import com.lazystorage.block.LazyChestBlock;
+import com.lazystorage.chest.ChestColor;
+import com.lazystorage.chest.ChestUpgrades;
+import com.lazystorage.chest.LazyChestBlockEntity;
+import com.lazystorage.chest.LazyChestMenu;
+import com.lazystorage.chest.SortRule;
+import com.lazystorage.registry.ModRegistry;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.BlockItemStateProperties;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.HopperBlock;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.ChestType;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.List;
+
+/**
+ * Loader-independent GameTest bodies for the Lazy Chest. Each loader has a thin annotated holder that delegates
+ * here, because NeoForge and Fabric discover and name GameTests differently. The holders are generated: after
+ * adding or renaming a test, re-run {@code python scripts/gen_test_holders.py}.
+ * <p>
+ * All tests use the empty 3x3x3 {@code lazystorage:empty} structure.
+ */
+public final class LazyChestTests {
+
+    public static final String EMPTY_TEMPLATE = "empty";
+    private static final BlockPos CHEST = new BlockPos(1, 1, 1);
+
+    private LazyChestTests() {
+    }
+
+    // ---- capacity -----------------------------------------------------------------------------------------------
+
+    /** Ender pearls add one row (9 slots) each, existing items stay in place, and the cap holds. */
+    public static void pearlUpgradesAddSlots(GameTestHelper helper) {
+        LazyChestBlockEntity chest = placeChest(helper);
+        chest.setItem(26, new ItemStack(Items.DIAMOND, 5));
+        helper.assertValueEqual(chest.getContainerSize(), 27, "base slots");
+
+        helper.assertTrue(chest.addPearl(), "first pearl applies");
+        helper.assertValueEqual(chest.getContainerSize(), 36, "slots after one pearl");
+        helper.assertValueEqual(chest.getItem(26).getCount(), 5, "existing items kept");
+
+        for (int i = 1; i < ChestUpgrades.MAX_PEARLS; i++) {
+            chest.addPearl();
+        }
+        helper.assertValueEqual(chest.getContainerSize(), 243, "slots at cap");
+        helper.assertFalse(chest.addPearl(), "pearl past the cap is refused");
+        helper.succeed();
+    }
+
+    /** The screen is only as tall as the chest needs: 27 slots = 3 rows, 36 = 4, big chests cap at 6 and scroll. */
+    public static void menuRowsFitChest(GameTestHelper helper) {
+        LazyChestBlockEntity chest = placeChest(helper);
+        helper.assertValueEqual(LazyChestMenu.viewRowsFor(chest), 3, "27 slots");
+        chest.addPearl();
+        helper.assertValueEqual(LazyChestMenu.viewRowsFor(chest), 4, "36 slots");
+        for (int i = 0; i < 5; i++) {
+            chest.addPearl();
+        }
+        helper.assertValueEqual(LazyChestMenu.viewRowsFor(chest), 6, "81 slots");
+        LazyChestMenu menu = new LazyChestMenu(0, helper.makeMockPlayer(GameType.SURVIVAL).getInventory(), chest);
+        helper.assertValueEqual(menu.maxScrollRow(), 9 - 6, "scrolls the remaining rows");
+        helper.succeed();
+    }
+
+    // ---- persistence ------------------------------------------------------------------------------------------
+
+    /** Items in every slot survive save/load, and contents never ride along on the item form. */
+    public static void saveLoadKeepsEverySlot(GameTestHelper helper) {
+        LazyChestBlockEntity chest = placeChest(helper);
+        for (int i = 0; i < ChestUpgrades.MAX_PEARLS; i++) {
+            chest.addPearl();
+        }
+        int last = chest.getContainerSize() - 1;
+        chest.setItem(0, new ItemStack(Items.APPLE, 1));
+        chest.setItem(200, new ItemStack(Items.GOLD_INGOT, 7));
+        chest.setItem(last, new ItemStack(Items.EMERALD, 3));
+        CompoundTag saved = chest.saveWithoutMetadata(helper.getLevel().registryAccess());
+
+        LazyChestBlockEntity copy = new LazyChestBlockEntity(chest.getBlockPos(), chest.getBlockState());
+        copy.loadWithComponents(saved, helper.getLevel().registryAccess());
+        helper.assertValueEqual(copy.getContainerSize(), chest.getContainerSize(), "capacity restored");
+        assertSlot(helper, copy, 0, Items.APPLE, 1);
+        assertSlot(helper, copy, 200, Items.GOLD_INGOT, 7);
+        assertSlot(helper, copy, last, Items.EMERALD, 3);
+
+        DataComponentMap components = chest.collectComponents();
+        helper.assertFalse(components.has(DataComponents.CONTAINER), "no container component");
+        helper.succeed();
+    }
+
+    /** A save with items beyond the current capacity (e.g. the per-pearl size changed) grows to fit, never deletes. */
+    public static void loadGrowsToFitOldSaves(GameTestHelper helper) {
+        LazyChestBlockEntity chest = placeChest(helper);
+        CompoundTag saved = chest.saveWithoutMetadata(helper.getLevel().registryAccess());
+        // Old-format save: 2 pearls (were 10 slots each) with an item in slot 46, stored as vanilla's byte slot.
+        saved.putInt("Pearls", 2);
+        ListTag items = new ListTag();
+        CompoundTag entry = new CompoundTag();
+        entry.putByte("Slot", (byte) 46);
+        items.add(new ItemStack(Items.DIAMOND, 9).save(helper.getLevel().registryAccess(), entry));
+        saved.put("Items", items);
+
+        chest.loadWithComponents(saved, helper.getLevel().registryAccess());
+        helper.assertTrue(chest.getContainerSize() > 46, "grew to fit slot 46");
+        assertSlot(helper, chest, 46, Items.DIAMOND, 9);
+        helper.succeed();
+    }
+
+    // ---- sorting & GUI actions --------------------------------------------------------------------------------
+
+    /** Sorting merges partial stacks and orders by the chest's rule. */
+    public static void sortCompactsAndOrders(GameTestHelper helper) {
+        LazyChestBlockEntity chest = placeChest(helper);
+        chest.setItem(0, new ItemStack(Items.STONE, 10));
+        chest.setItem(5, new ItemStack(Items.APPLE, 3));
+        chest.setItem(9, new ItemStack(Items.STONE, 60));
+        chest.setItem(20, new ItemStack(Items.DIRT, 1));
+
+        helper.assertValueEqual(chest.sortRule(), SortRule.NAME, "default rule");
+        chest.sortContents();
+        // Name order: Apple, Dirt, Stone (70 = 64 + 6).
+        assertSlot(helper, chest, 0, Items.APPLE, 3);
+        assertSlot(helper, chest, 1, Items.DIRT, 1);
+        assertSlot(helper, chest, 2, Items.STONE, 64);
+        assertSlot(helper, chest, 3, Items.STONE, 6);
+        helper.assertTrue(chest.getItem(4).isEmpty(), "rest of chest empty after compaction");
+
+        chest.cycleSortRule(); // MOD (all minecraft) then name: same order
+        chest.cycleSortRule(); // COUNT: Stone (70) first
+        helper.assertValueEqual(chest.sortRule(), SortRule.COUNT, "rule after cycling");
+        chest.sortContents();
+        assertSlot(helper, chest, 0, Items.STONE, 64);
+        assertSlot(helper, chest, 2, Items.APPLE, 3);
+        helper.succeed();
+    }
+
+    /** Renaming from the chest screen trims, labels the chest, and a blank name clears the label. */
+    public static void renameFromMenu(GameTestHelper helper) {
+        LazyChestBlockEntity chest = placeChest(helper);
+        LazyChestMenu menu = new LazyChestMenu(0, helper.makeMockPlayer(GameType.SURVIVAL).getInventory(), chest);
+        menu.rename("  Building blocks  ");
+        helper.assertValueEqual(chest.getCustomName().getString(), "Building blocks", "label set");
+        menu.rename("x".repeat(80));
+        helper.assertValueEqual(chest.getCustomName().getString().length(), 50, "label capped at anvil length");
+        menu.rename("   ");
+        helper.assertTrue(chest.getCustomName() == null, "blank name clears the label");
+        helper.succeed();
+    }
+
+    // ---- world interaction ------------------------------------------------------------------------------------
+
+    /** Vanilla hoppers can insert into the chest (proves the Container view works for automation). */
+    public static void hopperInsertsIntoChest(GameTestHelper helper) {
+        LazyChestBlockEntity chest = placeChest(helper);
+        BlockPos hopperPos = CHEST.above();
+        helper.setBlock(hopperPos, Blocks.HOPPER.defaultBlockState().setValue(HopperBlock.FACING, Direction.DOWN));
+        HopperBlockEntity hopper = helper.getBlockEntity(hopperPos);
+        hopper.setItem(0, new ItemStack(Items.IRON_INGOT, 3));
+        helper.succeedWhen(() -> helper.assertValueEqual(chest.countItem(Items.IRON_INGOT), 3, "iron moved by hopper"));
+    }
+
+    /** Breaking spills contents; the dropped chest keeps upgrades, label and colour. */
+    public static void breakingKeepsUpgradesAndSpillsContents(GameTestHelper helper) {
+        LazyChestBlockEntity chest = placeChest(helper);
+        chest.addPearl();
+        chest.addPearl();
+        chest.rename(Component.literal("Ores"));
+        chest.setItem(30, new ItemStack(Items.COBBLESTONE, 32));
+        BlockPos abs = helper.absolutePos(CHEST);
+        helper.getLevel().setBlock(abs, helper.getLevel().getBlockState(abs).setValue(LazyChestBlock.COLOR, ChestColor.RED), 3);
+
+        helper.getLevel().destroyBlock(abs, true);
+
+        List<ItemEntity> drops = helper.getEntities(EntityType.ITEM, CHEST, 2);
+        ItemStack chestDrop = drops.stream().map(ItemEntity::getItem).filter(s -> s.is(ModRegistry.LAZY_CHEST.asItem()))
+                .findFirst().orElse(ItemStack.EMPTY);
+        helper.assertFalse(chestDrop.isEmpty(), "chest item dropped");
+        helper.assertValueEqual(chestDrop.getOrDefault(ModRegistry.CHEST_UPGRADES, ChestUpgrades.DEFAULT).pearls(), 2, "pearls kept");
+        helper.assertValueEqual(chestDrop.getHoverName().getString(), "Ores", "label kept");
+        helper.assertValueEqual(chestDrop.getOrDefault(DataComponents.BLOCK_STATE, BlockItemStateProperties.EMPTY)
+                .get(LazyChestBlock.COLOR), ChestColor.RED, "colour kept");
+        helper.assertFalse(chestDrop.has(DataComponents.CONTAINER), "contents not stored in the item");
+        // Vanilla spills containers in random-sized clumps, so sum them.
+        int spilled = drops.stream().map(ItemEntity::getItem).filter(s -> s.is(Items.COBBLESTONE)).mapToInt(ItemStack::getCount).sum();
+        helper.assertValueEqual(spilled, 32, "cobblestone spilled");
+        helper.succeed();
+    }
+
+    /** A vanilla double chest needs two kits and becomes two separate single Lazy Chests, contents kept. */
+    public static void upgradeKitConvertsDoubleChest(GameTestHelper helper) {
+        BlockPos left = CHEST;
+        BlockPos right = CHEST.east();
+        placeVanillaDoubleChest(helper, left, right);
+
+        // One kit is not enough: nothing changes.
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        ItemStack kits = new ItemStack(ModRegistry.CHEST_UPGRADE_KIT, 1);
+        useKit(helper, player, kits, left);
+        helper.assertBlockPresent(Blocks.CHEST, left);
+        helper.assertBlockPresent(Blocks.CHEST, right);
+        helper.assertValueEqual(kits.getCount(), 1, "kit not used");
+
+        // Two kits convert both halves.
+        kits.setCount(2);
+        useKit(helper, player, kits, left);
+        helper.assertBlockPresent(ModRegistry.LAZY_CHEST, left);
+        helper.assertBlockPresent(ModRegistry.LAZY_CHEST, right);
+        helper.assertValueEqual(stateAt(helper, left).getValue(LazyChestBlock.FACING), Direction.NORTH, "facing kept");
+        LazyChestBlockEntity lazyLeft = helper.getBlockEntity(left);
+        LazyChestBlockEntity lazyRight = helper.getBlockEntity(right);
+        helper.assertValueEqual(lazyLeft.getContainerSize(), 27, "left is a plain single chest");
+        helper.assertValueEqual(lazyLeft.countItem(Items.OAK_LOG), 27, "left half contents");
+        helper.assertValueEqual(lazyRight.countItem(Items.BIRCH_LOG), 27, "right half contents");
+        helper.assertTrue(helper.getEntities(EntityType.ITEM).isEmpty(), "nothing dropped");
+        helper.assertTrue(kits.isEmpty(), "two kits consumed");
+        helper.succeed();
+    }
+
+    // ---- helpers ----------------------------------------------------------------------------------------------
+
+    private static LazyChestBlockEntity placeChest(GameTestHelper helper) {
+        helper.setBlock(CHEST, ModRegistry.LAZY_CHEST);
+        return helper.getBlockEntity(CHEST);
+    }
+
+    /** Facing north, a LEFT half connects clockwise (east) and a RIGHT half counter-clockwise (west). */
+    private static void placeVanillaDoubleChest(GameTestHelper helper, BlockPos left, BlockPos right) {
+        helper.setBlock(left, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.NORTH).setValue(ChestBlock.TYPE, ChestType.LEFT));
+        helper.setBlock(right, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.NORTH).setValue(ChestBlock.TYPE, ChestType.RIGHT));
+        ChestBlockEntity leftChest = helper.getBlockEntity(left);
+        ChestBlockEntity rightChest = helper.getBlockEntity(right);
+        for (int i = 0; i < 27; i++) {
+            leftChest.setItem(i, new ItemStack(Items.OAK_LOG, 1));
+            rightChest.setItem(i, new ItemStack(Items.BIRCH_LOG, 1));
+        }
+    }
+
+    private static void useKit(GameTestHelper helper, Player player, ItemStack kits, BlockPos target) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, kits);
+        BlockPos abs = helper.absolutePos(target);
+        kits.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(abs), Direction.NORTH, abs, false)));
+    }
+
+    private static BlockState stateAt(GameTestHelper helper, BlockPos pos) {
+        return helper.getLevel().getBlockState(helper.absolutePos(pos));
+    }
+
+    private static void assertSlot(GameTestHelper helper, LazyChestBlockEntity chest, int slot, Item item, int count) {
+        ItemStack stack = chest.getItem(slot);
+        helper.assertTrue(stack.is(item) && stack.getCount() == count,
+                "slot " + slot + ": expected " + count + "x " + item + " but was " + stack);
+    }
+}

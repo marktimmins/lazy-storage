@@ -70,7 +70,7 @@ The network has to handle:
 | **Storage Connector** | Placed facing any block that exposes an item inventory (a modded chest, barrel, drawer...). Linked like a Lazy Chest. Can be labelled and given filters/roles/priorities like a Lazy Chest. |
 | **Linking Wand** | Links chests/connectors to a controller. See 3.1. |
 | **Range Upgrade** (tiers) | Goes in the controller and extends the link range. |
-| **Chest Upgrade Kit** | Sneak-use it on a placed vanilla chest (single or double) to convert it into Lazy Chest(s) in place, keeping the contents. |
+| **Chest Upgrade Kit** | Use it on a placed vanilla chest to convert it into a Lazy Chest in place, keeping the contents. A double chest takes 2 kits and becomes 2 single Lazy Chests. |
 | **Capacity Upgrade** | Ender pearl. Applied directly to the chest, no item crafting needed. |
 | **Stack Upgrades** | Iron (x2), Gold (x4), Diamond (x8), Netherite (x16). Tiered, crafted items. |
 | **Label** | Name tag or GUI rename. Renders on the chest front. See 3.3. |
@@ -79,8 +79,8 @@ The network has to handle:
 ### 3.3 Lazy Chest
 
 **Getting one (decided):**
-- **Recipe:** vanilla chest + something cheap. Draft: chest in the centre, 4 iron nuggets + 1 redstone dust. Exact recipe still **[OPEN]**, to be balanced during playtesting.
-- **In-place conversion:** a **Chest Upgrade Kit** used on a placed vanilla chest turns it into a Lazy Chest *with its contents kept*. A double chest becomes two linked-up single Lazy Chests, or one chest with 54 slots. Default: one Lazy Chest with 54 slots, and the other half's block becomes a decorative "chest extension". **[OPEN]**: simpler alternative is to just refuse double chests.
+- **Recipe (decided):** shaped. Redstone dust in the corners, iron nuggets on the edges, vanilla chest in the centre. The Upgrade Kit uses the same shape with paper in the centre.
+- **In-place conversion:** a **Chest Upgrade Kit** used on a placed vanilla chest turns it into a Lazy Chest *with its contents kept*. A vanilla double chest needs **2 kits** and becomes **two separate single Lazy Chests**. With only 1 kit, nothing happens and the player is told 2 are needed.
 
 **Base capacity:** 27 slots, same as a single chest.
 
@@ -88,7 +88,7 @@ The network has to handle:
 
 | Upgrade | Mechanic | Notes |
 |---|---|---|
-| **Slots** | +10 slots per ender pearl | Configurable max. **[OPEN]** Default: 267 slots (27 + 24 pearls). The GUI scrolls once there are more than 54 slots. |
+| **Slots** | **+9 slots (one row) per ender pearl** | Configurable max, default 243 slots (27 + 24 pearls = 27 rows). The GUI is only as tall as the chest (3 to 6 rows) and scrolls beyond 6 rows. |
 | **Stack size** | **Tiered stack upgrades:** Iron x2 → Gold x4 → Diamond x8 → Netherite x16 | Each tier is crafted from the previous one plus the material, and replaces it in the chest's upgrade slot. Only one stack upgrade is active per chest. The multiplier applies to the item's normal max (64 → 1024 at netherite; ender pearls 16 → 256). Unstackable items (tools, armour) stay at 1. Multipliers are configurable. **Implemented as "virtual stacks"; see 3.4.** |
 | **Colour** | Craft chest + dye (shapeless), or right-click the chest with a dye | Supports all 16 vanilla dyes plus anything tagged `c:dyes/*` (modded dyes). Water bottle or sponge resets the colour. |
 | **Label** | Rename in the GUI, rename via the controller, or use a **name tag / anvil** | The name renders as text on the chest front. |
@@ -100,7 +100,9 @@ The network has to handle:
 
 **Redstone:** comparator output = fill level (vanilla-style, based on slots used vs. total, counting the stack multiplier). That's what makes the **Overflow chest alert** idea work (5.1).
 
-**Double chests:** **[OPEN]** Should two adjacent Lazy Chests merge? Recommendation: **no**. Upgrades make merging unnecessary, and it keeps the code much simpler.
+**Double chests (decided):** **no double Lazy Chests.** A double chest only adds 3 rows, while pearls grow one chest to 27 rows, so adjacent Lazy Chests stay separate. (Double chests were built and playtested, then removed at your request.)
+
+**Item storage format:** items are saved with an int slot index, because vanilla's `ContainerHelper` stores slots as a byte (max 255). Vanilla's `minecraft:container` item component is also capped at 256 slots, so it is never used for chest contents. If a save holds items beyond the current capacity (e.g. after a balance change), the chest grows to fit on load, so items are never deleted.
 
 ### 3.4 Virtual stacks (how stack upgrades work)
 
@@ -118,7 +120,7 @@ The network has to handle:
   - Hoppers, pipes and the NeoForge/Fabric transfer APIs see the real slots: normal-sized stacks, no special handling.
   - Menu sync sends the real slots, and the client aggregates them for display.
   - Removing or downgrading a stack upgrade is just "the group is smaller". Items in the real slots that no longer fit spill or are refused, depending on config. Default: the upgrade can't be removed while the extra real slots are in use.
-- **Space cost:** with netherite (x16), 267 visible slots = 4,272 real stacks. Fine for memory and saves. The only cost is menu sync, which is why only *changed* slots are sent (vanilla already does this).
+- **Space cost:** with netherite (x16), 243 visible slots = 3,888 real stacks. Fine for memory and saves. The only cost is menu sync, which is why only *changed* slots are sent (vanilla already does this).
 
 ---
 
@@ -303,7 +305,7 @@ All v1 work targets **MC 1.21.1** (NeoForge + Fabric).
 | # | Milestone | Contents |
 |---|---|---|
 | **M0** | Project skeleton | Multi-loader Gradle setup (MultiLoader-Template), git repo, CI build (GitHub Actions), dev runs for both loaders, placeholder blocks |
-| **M1** | Lazy Chest | Block + BE + GUI with scrolling, slot upgrades (ender pearl), colour, label, front display, local sort + middle-click, comparator output, Chest Upgrade Kit, transfer-API exposure |
+| **M1** | Lazy Chest | Block + BE + GUI with scrolling, slot upgrades (ender pearl), colour, label, front display, local sort + middle-click, comparator output, Chest Upgrade Kit, transfer-API exposure. **Status (2026-11-27):** done except the front item-icon display. Added after playtests: rename by clicking the title (marked with a pencil icon), a screen sized to the chest, shift+drag quick-move (handed to Mouse Tweaks when installed), +9 slots per pearl, shaped recipes with recipe-book unlocks, the 2-kit double chest conversion, and an int-slot save format. Covered by 9 GameTests on both loaders. |
 | **M2** | Network + Controller | Linking Wand, range + Range Upgrades, link visualisation, index, terminal GUI with merged view, search, extract/insert interactions, multiplayer sync |
 | **M3** | Connector | Modded-storage support through capabilities / Transfer API |
 | **M4** | Routing | Filters, roles (Filtered/General/Overflow/Manual), categories (datapack), priorities, insertion algorithm, Chest Manager tab |
@@ -356,14 +358,18 @@ Decisions from the interview are recorded here.
 | 12 | Licence | **MIT** |
 | 13 | Name | **Lazy Storage** (`lazystorage`) |
 | 14 | Stack upgrades internally | **Virtual stacks:** the player sees 128+ in one slot, but storage stays as normal-sized stacks (3.4) |
+| 15 | Double chests | **None.** Lazy Chests are always single. A vanilla double chest takes 2 kits and becomes 2 Lazy Chests (decided after playtesting a double-chest version). |
+| 16 | Docs | A player wiki in `docs/wiki/`, kept current as features land |
+| 17 | Pearl size | +9 slots (one row) per pearl, max 243 |
+| 18 | Shift+drag | Built in. Turns itself off when Mouse Tweaks is installed and lets that mod handle it. |
 
 ### 11.2 Still open (recommended defaults will be used unless changed)
 
 | # | Question | Default |
 |---|---|---|
-| A | Max slots per Lazy Chest | 267 (27 + 24 pearls), configurable |
-| B | Exact Lazy Chest recipe | Chest + 4 iron nuggets + 1 redstone |
-| C | Converting double chests with the Upgrade Kit | One Lazy Chest with 54 slots |
+| A | Max slots per Lazy Chest | **Decided:** 243 (27 + 24 pearls × 9). Configurable later. |
+| B | Exact Lazy Chest recipe | **Decided:** shaped. Redstone in the corners, nuggets on the edges, chest in the centre. |
+| C | Converting double chests with the Upgrade Kit | **Decided:** 2 kits make 2 single Lazy Chests (see decision 15) |
 | D | Auto-link chests placed next to a linked chest/controller | On |
 | E | Crafting: separate block or controller upgrade | Controller upgrade item |
 | F | Right-click in the controller grid | Half stack to cursor |

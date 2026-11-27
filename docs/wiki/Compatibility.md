@@ -1,0 +1,40 @@
+# Compatibility
+
+## Installing
+
+- Install on **both the server and all clients**. The mod adds blocks and screens, so it isn't server-only or
+  client-only.
+- Fabric needs **Fabric API**.
+
+## AutoModpack
+
+No special setup. Put Lazy Storage in the server's mods folder and AutoModpack syncs it to clients like any other
+mod.
+
+## Modded items
+
+Lazy Chests store any item, including items with custom data (enchantments, named items, modded tools, filled
+backpacks). Items are never changed by being stored or sorted.
+
+## Automation mods
+
+Lazy Chests expose their inventory through:
+
+- vanilla `Container`, for hoppers and droppers
+- the NeoForge item handler capability
+- the Fabric Transfer API
+
+That covers most pipe and conveyor mods.
+
+## Inventory-tweak mods
+
+- **Mouse Tweaks:** supported. Lazy Chest screens have shift + drag built in. When Mouse Tweaks is installed,
+  Lazy Storage switches its own version off so the two never both act. *Still to be checked in play:* Mouse
+  Tweaks' scroll-wheel item moving might take over the mouse wheel, which the chest screen uses to scroll.
+- **Inventory sorting mods** (e.g. Inventory Profiles Next): may also react to middle-click. If both sort at
+  once, use the **Sort** button instead. A config option to turn off middle-click sorting is planned.
+
+## Modded storage 🚧
+
+Other mods' chests, barrels and drawers will join the storage network through the **Storage Connector**. See
+[Storage Network](Storage-Network.md).

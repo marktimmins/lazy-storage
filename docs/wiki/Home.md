@@ -1,0 +1,26 @@
+# Lazy Storage Wiki
+
+Lazy Storage makes storage management as lazy as possible. You get upgradeable chests, one place to see
+everything you own, and storage that organises itself by rules you set once.
+
+> **Status:** early development (v0.1). Pages marked 🚧 describe planned features that aren't in the mod yet.
+> The full design is in [SPEC.md](../../SPEC.md).
+
+## Pages
+
+| Page | What's in it |
+|---|---|
+| [Getting Started](Getting-Started.md) | Your first Lazy Chest, in five minutes |
+| [Lazy Chest](Lazy-Chest.md) | Everything the chest does: upgrades, colours, labels, sorting, automation |
+| [Recipes](Recipes.md) | Every crafting recipe |
+| [Controls](Controls.md) | Every mouse and keyboard shortcut |
+| [Storage Network](Storage-Network.md) 🚧 | Controller, wireless linking, the merged item view, Sort All |
+| [Compatibility](Compatibility.md) | Other mods, modded items, AutoModpack |
+
+## Supported versions
+
+| Minecraft | Loaders |
+|---|---|
+| 1.21.1 | NeoForge, Fabric (requires Fabric API) |
+
+The mod must be installed on **both the server and every client**.
