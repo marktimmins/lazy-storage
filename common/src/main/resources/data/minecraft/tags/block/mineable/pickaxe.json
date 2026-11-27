@@ -1,0 +1,6 @@
+{
+  "values": [
+    "lazystorage:storage_controller",
+    "lazystorage:storage_connector"
+  ]
+}

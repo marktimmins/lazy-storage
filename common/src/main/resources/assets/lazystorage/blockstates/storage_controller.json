@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "lazystorage:block/storage_controller"
+    }
+  }
+}

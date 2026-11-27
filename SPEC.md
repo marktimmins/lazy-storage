@@ -1,0 +1,371 @@
+# Lazy Storage: Mod Spec and Plan
+
+> Status: **Draft v0.2**. Updated after the first interview round (2026-11-27). Anything still marked **[OPEN]** has a recommended default, which we'll use unless you change it.
+> Name: **Lazy Storage**. Mod id `lazystorage`. Licence: **MIT**.
+
+---
+
+## 1. Vision
+
+A storage mod that keeps storage management as lazy as possible:
+
+- **Cheap to start.** You can build a useful setup from vanilla-tier materials early in the game.
+- **One place to see everything.** A controller shows every item across every connected chest, merged into one list.
+- **Self-organising.** Chests have filters, categories and priorities. Inserts go to the right place automatically, and a "Sort All" button reorganises the whole network to match the rules.
+- **Plays nicely with other mods.** Modded chests and modded items (including items with NBT or data components) work like vanilla ones.
+
+### 1.1 How it differs from existing mods
+
+| Mod | What it does well | Where we want to be different |
+|---|---|---|
+| Refined Storage / AE2 | Very powerful, with autocrafting | Expensive, complex, abstract "disk" storage. Items aren't in real chests you can open. |
+| Tom's Simple Storage | Simple terminal over real chests | No upgradeable chest, no filters or priorities, no network-wide sort |
+| Sophisticated Storage | Upgradeable chests | No central terminal or network-wide view |
+| Storage Drawers | Bulk storage with front labels | Limited to a few item types per block; no general terminal |
+
+**Our angle:** real, openable chests (like Tom's) + upgradeable chests (like Sophisticated) + labels and frames on the front (like Drawers) + **rule-driven, network-wide auto-sorting**. None of these mods does that last part, so it's our main selling point.
+
+---
+
+## 2. Platform and distribution
+
+| Topic | Decision / recommendation |
+|---|---|
+| Edition | **Java only.** Bedrock add-ons are a completely different platform: JSON behaviour packs plus a JavaScript Script API, with no shared code. Supporting Bedrock would mean writing a second mod from scratch. Geyser (Bedrock clients on Java servers) can't show custom GUIs or block entities properly. **Out of scope.** Maybe revisit as a separate project later. |
+| Loaders | **NeoForge + Fabric** from one codebase. Forge (Lex/MinecraftForge) is optional, depending on the target MC version. Since 1.20.2 most of the modding community has moved to NeoForge. |
+| Multi-loader setup | A **MultiLoader-Template** style (common / fabric / neoforge Gradle subprojects) + a small platform-services layer. It avoids a runtime dependency on the Architectury API. About 90% of the code lives in `common`. |
+| MC version | **Start on 1.21.1**, then **port up to the latest release**, and **backport to 1.20.1** later if there's demand. Why: 1.21.1 has a huge modpack userbase *and* uses the modern data-component item format, so porting up to newer versions is mostly small API churn. 1.20.1 uses NBT and the old Forge, which makes it the most expensive port, so we only do it if players ask for it. |
+| Multi-version strategy | One git branch per MC version (`1.21.1`, `1.21.x-latest`...), with fixes cherry-picked between them. Version-sensitive code (item serialisation, networking, capabilities, GUI rendering) goes behind small internal interfaces, which keeps ports cheap. We could consider **Stonecutter** (multi-version in a single branch) once there are three or more versions. |
+| Language | Java 21. Mojang mappings + Parchment. |
+| AutoModpack | No special integration needed. AutoModpack syncs whatever jars the server has. Requirements: the mod must be installed on **both client and server** (correct `environment` / side metadata), it must not crash when the server and client configs differ, and it should be published on **Modrinth and CurseForge** so AutoModpack can resolve it by hash. We'll test it in a real AutoModpack setup before release. |
+| Licence | **MIT**. |
+| Forge (Lex) | Not for 1.21.1+. Only relevant if we do the 1.20.1 backport. |
+
+---
+
+## 3. Core concepts and blocks
+
+### 3.1 Storage network
+
+A **network** is a controller plus everything linked to it. **Decision: wireless linking.**
+
+- **Linking Wand:** right-click a controller to select it, then right-click Lazy Chests or Storage Connectors to link or unlink them. Sneak-right-click air to clear the selection. A Lazy Chest placed *right next to* a controller or a linked chest can auto-link. This one is a small quality-of-life feature, **[OPEN]**, default on.
+- **Range:** **configurable**. Default is 64 blocks from the controller, in the same dimension only. **Range Upgrades** in the controller extend it, e.g. 64 → 128 → 256 → whole dimension. Server config sets the base range, the max range, and whether cross-dimension is allowed (default off).
+- **Visibility:** links have to be easy to see because they aren't physical. While you're holding the wand, linked chests are outlined and faint particle lines run to the controller. The Chest Manager has a "Locate" button.
+- Each chest/connector belongs to **one** controller at a time. Linking it to a new one moves it.
+- Link data is stored on the controller (a list of positions) and validated whenever something loads.
+
+The network has to handle:
+- Chunks being unloaded. Chests in unloaded chunks are hidden or greyed out, and we never force-load by default.
+- Blocks being broken or added. The cached index updates incrementally.
+- Several players viewing the same network at once.
+
+### 3.2 Blocks and items (draft)
+
+| Block / item | Purpose |
+|---|---|
+| **Storage Controller** | Core block. Opens the terminal GUI. One per network, and it holds the Range Upgrades. |
+| **Crafting Terminal** | Controller variant, or an add-on block placed next to it, that adds a 3x3 crafting grid. See 4.5. **[OPEN]**: separate block vs. upgrade in the controller. Default: a craftable **Crafting Upgrade** item for the controller, which makes the GUI show the grid. |
+| **Lazy Chest** | Our upgradeable chest. Links to the network natively. |
+| **Storage Connector** | Placed facing any block that exposes an item inventory (a modded chest, barrel, drawer...). Linked like a Lazy Chest. Can be labelled and given filters/roles/priorities like a Lazy Chest. |
+| **Linking Wand** | Links chests/connectors to a controller. See 3.1. |
+| **Range Upgrade** (tiers) | Goes in the controller and extends the link range. |
+| **Chest Upgrade Kit** | Sneak-use it on a placed vanilla chest (single or double) to convert it into Lazy Chest(s) in place, keeping the contents. |
+| **Capacity Upgrade** | Ender pearl. Applied directly to the chest, no item crafting needed. |
+| **Stack Upgrades** | Iron (x2), Gold (x4), Diamond (x8), Netherite (x16). Tiered, crafted items. |
+| **Label** | Name tag or GUI rename. Renders on the chest front. See 3.3. |
+| *Later (post-v1)* | Handheld Wireless Terminal, Import (hopper/pipe) routing, access control. See 9.1. |
+
+### 3.3 Lazy Chest
+
+**Getting one (decided):**
+- **Recipe:** vanilla chest + something cheap. Draft: chest in the centre, 4 iron nuggets + 1 redstone dust. Exact recipe still **[OPEN]**, to be balanced during playtesting.
+- **In-place conversion:** a **Chest Upgrade Kit** used on a placed vanilla chest turns it into a Lazy Chest *with its contents kept*. A double chest becomes two linked-up single Lazy Chests, or one chest with 54 slots. Default: one Lazy Chest with 54 slots, and the other half's block becomes a decorative "chest extension". **[OPEN]**: simpler alternative is to just refuse double chests.
+
+**Base capacity:** 27 slots, same as a single chest.
+
+**Upgrades (applied at any time, in the world or through the GUI):**
+
+| Upgrade | Mechanic | Notes |
+|---|---|---|
+| **Slots** | +10 slots per ender pearl | Configurable max. **[OPEN]** Default: 267 slots (27 + 24 pearls). The GUI scrolls once there are more than 54 slots. |
+| **Stack size** | **Tiered stack upgrades:** Iron x2 → Gold x4 → Diamond x8 → Netherite x16 | Each tier is crafted from the previous one plus the material, and replaces it in the chest's upgrade slot. Only one stack upgrade is active per chest. The multiplier applies to the item's normal max (64 → 1024 at netherite; ender pearls 16 → 256). Unstackable items (tools, armour) stay at 1. Multipliers are configurable. **Implemented as "virtual stacks"; see 3.4.** |
+| **Colour** | Craft chest + dye (shapeless), or right-click the chest with a dye | Supports all 16 vanilla dyes plus anything tagged `c:dyes/*` (modded dyes). Water bottle or sponge resets the colour. |
+| **Label** | Rename in the GUI, rename via the controller, or use a **name tag / anvil** | The name renders as text on the chest front. |
+| **Front display** | An "icon slot" on the front, like an item frame | Shows one item, either auto-picked (the most common item inside) or set manually. Rendered by the block-entity renderer. |
+| **Filters** | Whitelist / blacklist / category | See section 5. |
+| **Sort rule** | Per-chest sort mode | See section 6. |
+
+**Breaking a Lazy Chest (decided):** the **contents spill** like a vanilla chest. The dropped chest item **keeps** its upgrades (slot count, stack tier), colour, label, icon, filters, role and sort rule. Its network link is dropped, so the player re-links it after placing. This avoids the huge-NBT problem. Ender pearls used for capacity aren't refunded, because they're already "inside" the chest item.
+
+**Redstone:** comparator output = fill level (vanilla-style, based on slots used vs. total, counting the stack multiplier). That's what makes the **Overflow chest alert** idea work (5.1).
+
+**Double chests:** **[OPEN]** Should two adjacent Lazy Chests merge? Recommendation: **no**. Upgrades make merging unnecessary, and it keeps the code much simpler.
+
+### 3.4 Virtual stacks (how stack upgrades work)
+
+**Decision (2026-11-27):** the stack upgrade is about *visible space*. The player should **see** one slot holding 128, 256 or 1024 items. Behind the scenes, everything stays as normal vanilla-sized stacks.
+
+- **Storage:** a chest with `V` visible slots and multiplier `m` really holds `V × m` ordinary `ItemStack`s, each at its normal max (≤ 64). Visible slot *i* is backed by real slots `[i·m, (i+1)·m)`.
+- **One item type per visible slot:** every real slot in a group must be empty or hold the same item + components. Inserts that would mix types in a group are rejected.
+- **What the player sees:** the visible slot shows the item with the **summed count**, using a custom count renderer that switches to compact text above 999 ("1.2k").
+- **Clicking a visible slot:**
+  - Left-click takes up to one normal stack (64) onto the cursor, since the cursor can't hold more than that.
+  - Shift-click moves as much as fits into the player's inventory.
+  - Clicking with an item on the cursor deposits it into the group.
+- **Why this removes most of the risk:**
+  - Saving uses vanilla `ItemStack` serialisation, so the 99-count codec cap doesn't matter.
+  - Hoppers, pipes and the NeoForge/Fabric transfer APIs see the real slots: normal-sized stacks, no special handling.
+  - Menu sync sends the real slots, and the client aggregates them for display.
+  - Removing or downgrading a stack upgrade is just "the group is smaller". Items in the real slots that no longer fit spill or are refused, depending on config. Default: the upgrade can't be removed while the extra real slots are in use.
+- **Space cost:** with netherite (x16), 267 visible slots = 4,272 real stacks. Fine for memory and saves. The only cost is menu sync, which is why only *changed* slots are sent (vanilla already does this).
+
+---
+
+## 4. Controller / terminal GUI
+
+### 4.1 Main item view
+
+- A grid of **unique item types**, with stacks of the same item merged and a **total count** shown (formatted like 1.2k or 3.4M).
+- "Same item" means **same item + same components/NBT**. Enchanted books with different enchantments, damaged tools and named items stay separate entries. Optional toggle: group items that differ only by NBT under a single expandable parent.
+- **Search bar** with prefix syntax, matching JEI/EMI conventions:
+  - `@mod`: by mod name
+  - `#tag`: by item tag (e.g. `#c:ores`)
+  - `$tooltip`: by tooltip text
+  - `-term`: excludes matches
+- **Sort the view by:** name, count, mod, or recently added. Ascending or descending.
+- **Search sync with JEI / REI / EMI** (optional toggle).
+
+### 4.2 Extract interactions (as requested)
+
+| Input | Action |
+|---|---|
+| Left-click | Take **1** item **onto the cursor**. Repeated clicks add 1 more each, up to a full stack on the cursor. |
+| Shift + left-click | Take **one full stack** (normally 64) **straight into the player's inventory** |
+| Ctrl + left-click | Take **as many as fit** in the player's inventory |
+| Right-click | Take **half a stack** onto the cursor (vanilla-like). **[OPEN]**, default on. |
+| Middle-click (creative) | Vanilla clone behaviour, left alone |
+
+All modifier keys can be rebound in the controls menu (Mac users don't have a convenient Ctrl).
+
+### 4.3 Insert interactions
+
+- Click the grid while holding an item on the cursor → insert it into the network.
+- Shift-click an item in the player's inventory → insert it.
+- **"Deposit all"** button → insert the whole inventory except the hotbar (configurable). Optional "deposit only items already stored in the network" mode.
+- Insertion uses the **routing rules** (section 5).
+
+### 4.4 Alternative views / tabs
+
+1. **All Items** (default, merged)
+2. **By Category**: grouped under headers (Ores & Minerals, Wood, Food, Tools, Redstone...). Category definitions in section 5.3.
+3. **By Chest**: one collapsible section per chest, showing its label, colour and icon. Lets you take items from a specific chest.
+4. **Chest Manager**: a list of every chest on the network, where you can:
+   - rename, recolour (if it's a Lazy Chest) and set the icon
+   - edit filters and categories
+   - set the sort rule
+   - **drag to reorder priority**
+   - "Sort this chest" / "Sort ALL" buttons
+   - "Locate" button: highlights the chest in the world through walls for a few seconds. Very lazy-friendly.
+
+### 4.5 Crafting
+
+**Decided: in scope for v1.** A 3x3 crafting grid in the controller GUI, enabled by a Crafting Upgrade (3.2).
+
+- **Auto-fill from storage:**
+  - **JEI / REI / EMI "+" transfer:** click "+" on a recipe and the grid fills from the network. Tag/alternative ingredients are resolved by picking whichever variant the network has most of. Shift-+ fills enough for a full stack of crafts.
+  - **Vanilla recipe book** support: clicking a recipe in the vanilla recipe book also fills from the network, so it works without any recipe-viewer mod.
+- **Auto-refill:** after taking the output, the grid refills from the network so you can keep crafting. Shift-click the output to craft as many as possible, pulling ingredients continuously. The results go to the player's inventory, or back into the network if the inventory is full.
+- **Clear grid** button sends the grid contents back into the network.
+- Remaining items (empty buckets, etc.) go back to the network.
+- *Not in scope:* autocrafting, i.e. crafting intermediate ingredients automatically (AE2/RS-style). Possibly a far-future feature.
+
+---
+
+## 5. Routing: filters, categories, priorities
+
+### 5.1 Per-chest rules
+
+Each storage (Lazy Chest or Connector) has:
+
+- **Role:**
+  - `Filtered` (default when filters are set): accepts only what its filters allow.
+  - `General`: catch-all for items that **no** filtered chest asks for.
+  - `Overflow`: receives items that **do** have a matching filtered chest, but where all of those chests are full. Combined with comparator output (3.3), players can wire a lamp or alarm to know "my storage needs attention".
+  - `None/Manual`: never receives routed items. Contents are still visible and extractable. Good for chests you want to fill by hand.
+- **Mode** (for Filtered): `Whitelist` | `Blacklist`
+- **Filter entries.** Each one is one of:
+  - an exact item (optionally matching NBT/components)
+  - an item **tag** (`#c:ores`, `#minecraft:logs`)
+  - a **mod** (`@create`)
+  - a **category** (section 5.3)
+- **Priority:** an integer. Set it by dragging in the Chest Manager, or type it directly.
+- **"Only accept items already present"** toggle. Handy for overflow-free organisation.
+- **"Locked / Exclude from Sort All"** toggle, for chests the user wants left alone.
+
+### 5.2 Insertion algorithm
+
+When an item enters the network (through the controller, an import, or Sort All):
+
+1. Find the **Filtered** storages whose filter accepts the item.
+2. **If there are any matches** ("requested" item):
+   1. Order them by **specificity first** (decided): an exact-item whitelist beats a tag, which beats a mod, which beats a category. So a "Diamonds" chest beats a "Minerals" chest.
+   2. Then by **priority** (higher first).
+   3. Within each chest, **stack onto existing stacks** before using empty slots.
+   4. Fill in that order. Whatever doesn't fit goes to the **Overflow** chests (by priority), then to the **General** chests.
+3. **If there are no matches** ("unrequested" item): it goes to the **General** chests (by priority).
+4. Whatever still doesn't fit stays where it came from (the player's cursor/inventory, or the source slot during Sort All), and the player gets a "Storage full" message.
+
+Note: blacklist-mode chests count as matches at the lowest specificity ("anything except X"), which puts them just above General.
+
+### 5.3 Categories
+
+Categories are **named groups of item tags + item IDs**, defined in a **datapack/config JSON**. That means modpack makers can extend them, and modded items get categorised automatically through common tags (`c:ores`, `c:ingots`, `c:foods`...).
+
+Default categories (draft): Ores & Raw, Ingots & Gems, Building Blocks, Wood & Logs, Stone, Plants & Seeds, Food, Mob Drops, Redstone, Tools, Weapons, Armour, Enchanting & Potions, Nether, End, Misc.
+
+Fallback for untagged items: we use the **creative tab** the item belongs to as a weak category hint.
+
+---
+
+## 6. Sorting
+
+### 6.1 Sort a single chest (local)
+
+- Triggers: **middle-click** inside the chest GUI (configurable keybind), or the **Sort button** in the GUI.
+- Compacts partial stacks, then orders them by the chest's **sort rule**:
+  - Name (A→Z)
+  - Mod, then name
+  - Category, then name
+  - Count (most first)
+  - Item ID / registry order ("by type")
+- Compatibility: middle-click conflicts with Inventory Profiles Next, Mouse Tweaks, and creative-mode clone. We'll detect those and defer to them, and make the keybind configurable.
+
+### 6.2 Sort a chest remotely
+
+From the Chest Manager: "Sort" runs the same local sort on the chosen chest. Its contents stay in that chest.
+
+### 6.3 Sort ALL (network-wide reorganisation)
+
+This is the headline feature:
+
+1. **Plan:** take a snapshot of every item in every non-locked storage, then work out the ideal placement using the routing rules (5.2), so each item ends up in its best-matching chest.
+2. **Execute:** move items using a transactional simulate → commit approach, so **nothing is ever lost or duplicated**. If a move fails partway, the item stays where it was.
+3. **Finish:** compact and run the local sort (6.1) inside each chest using that chest's own rule.
+4. **Performance:** large networks are processed **over several ticks** (a budget of N slot operations per tick), with a progress bar in the GUI. The plan becomes invalid and is recomputed if a player changes contents mid-sort.
+5. **Report:** "Moved 1,234 items across 18 chests. 210 went to Overflow, 37 couldn't fit anywhere and stayed in place."
+
+Sort All uses the same Filtered → Overflow → General rules as insertion (5.2). It also **pulls items back out of Overflow** into their proper Filtered chest once that chest has room again, so Overflow drains itself when the player expands storage. Items sitting in a General chest that a Filtered chest now asks for get moved there too. Chests with the `None/Manual` role, or marked Locked, are never touched.
+
+---
+
+## 7. Mod compatibility
+
+### 7.1 Modded storages
+
+- **NeoForge:** the item handler capability (`Capabilities.ItemHandler.BLOCK`). On newer NeoForge versions this is the new transfer/resource-handler API.
+- **Fabric:** the Transfer API (`Storage<ItemVariant>` via `ItemStorage.SIDED`).
+- The **Storage Connector** uses these, so it works with Iron Chests, Sophisticated Storage, barrels, Storage Drawers, Create vaults, modded crates and so on, with no per-mod code.
+- We'll **expose our own chests** through the same APIs so hoppers, pipes and other mods can insert into and extract from Lazy Chests.
+- Blacklist via config/tag for blocks that shouldn't be connected (e.g. other storage-network controllers, which would cause recursion).
+
+### 7.2 Modded items
+
+- All item identity is **Item + DataComponents** (1.20.5+) or **Item + NBT** (older versions). Nothing is lost on round-trip.
+- Network sync sends full stacks, so tooltips and rendering of modded items work properly.
+- Edge cases we'll test: items with large NBT (backpacks, filled shulker boxes), items with max stack sizes that aren't 64 (16, 1, or modded values above 64).
+
+### 7.3 Recipe viewers and other integrations
+
+- JEI / REI / EMI: search sync, recipe transfer (if a crafting terminal exists), and showing what's stored.
+- Jade / WTHIT: tooltips on chests showing the label, slots used/total, filter and priority.
+- Inventory sorting mods: avoid conflicts (6.1).
+
+---
+
+## 8. Multiplayer, security and performance
+
+- **Server-authoritative.** The client only sends intents ("extract X × n"), and the server validates them.
+- **Item-list sync:** a full snapshot when the GUI opens, then **delta updates**. Packets are split up so huge networks don't exceed size limits.
+- **Index caching:** the controller keeps an in-memory index (item → [storage, count]) that updates when storage changes, rather than rescanning every tick.
+- **Access control:** **post-v1.** In v1 any player can use any controller, like vanilla chests. Claim mods (FTB Chunks, Open Parties and Claims) already block interaction in protected areas, and we'll make sure we respect their checks. Later: an owner lock + trusted players list, plus FTB Teams support.
+- **Linking across claims:** a player can only link a chest they're allowed to open. We check this when linking.
+- **Config:** server config for max slots, stack multipliers, network range, sort ops per tick, and whether to allow connecting other mods' storages.
+
+---
+
+## 9. Milestones
+
+| # | Milestone | Contents |
+|---|---|---|
+All v1 work targets **MC 1.21.1** (NeoForge + Fabric).
+
+| # | Milestone | Contents |
+|---|---|---|
+| **M0** | Project skeleton | Multi-loader Gradle setup (MultiLoader-Template), git repo, CI build (GitHub Actions), dev runs for both loaders, placeholder blocks |
+| **M1** | Lazy Chest | Block + BE + GUI with scrolling, slot upgrades (ender pearl), colour, label, front display, local sort + middle-click, comparator output, Chest Upgrade Kit, transfer-API exposure |
+| **M2** | Network + Controller | Linking Wand, range + Range Upgrades, link visualisation, index, terminal GUI with merged view, search, extract/insert interactions, multiplayer sync |
+| **M3** | Connector | Modded-storage support through capabilities / Transfer API |
+| **M4** | Routing | Filters, roles (Filtered/General/Overflow/Manual), categories (datapack), priorities, insertion algorithm, Chest Manager tab |
+| **M5** | Sort All | Planner + transactional multi-tick executor + progress UI + overflow draining |
+| **M6** | Crafting | Crafting Upgrade, 3x3 grid, auto-refill, vanilla recipe book fill, JEI/REI/EMI recipe transfer |
+| **M7** | Stack upgrades | Iron/Gold/Diamond/Netherite tiers using virtual stacks (3.4). The Lazy Chest storage in M1 is built group-aware from the start (m = 1), so this milestone is mainly the upgrade items + GUI. |
+| **M8** | Polish and integrations | Jade/WTHIT, By-Category / By-Chest views, locate-chest highlight, textures/models, sounds, config screens |
+| **M9** | Release 1.0 | Modrinth + CurseForge, AutoModpack test, docs/wiki, localisation scaffold |
+| **M10** | Port | Port up to the latest MC release. 1.20.1 backport on demand. |
+
+### 9.1 Backlog (post-v1, decided as "later")
+
+- Handheld **Wireless Terminal** (open the network from anywhere in range)
+- **Import routing**: controller/import block accepts hoppers/pipes and auto-routes by the rules (an "auto-sorting input chest")
+- **Access control**: owner lock, trusted players, team support
+- Cross-dimension links (as a top-tier Range Upgrade)
+- Autocrafting (maybe never; it's a different mod's niche)
+
+---
+
+## 10. Risks / technical notes
+
+- **Stack sizes above 64:** risk is *reduced* by the virtual-stack design (3.4), since real storage stays vanilla-sized. What's left is custom GUI work: rendering aggregated counts, and click handling across slot groups.
+- **Huge NBT** when chests keep their contents on break (3.3).
+- **Unloaded chunks** in wireless networks (3.1).
+- **Cross-mod insertion rules.** Some modded storages reject items or have dynamic capacity, so the Sort All planner must always *simulate* before it commits.
+- **Middle-click conflicts** with other inventory mods.
+
+---
+
+## 11. Open questions log
+
+Decisions from the interview are recorded here.
+
+### 11.1 Decided (interview, 2026-11-27)
+
+| # | Question | Answer |
+|---|---|---|
+| 1 | Bedrock support? | Out of scope. It's a separate platform with no shared code. |
+| 2 | MC version | You want both latest and older. Start with whichever is easiest → **1.21.1 first**, port up to latest, backport 1.20.1 on demand. |
+| 3 | How do chests connect? | **Wireless linking** with a Linking Wand |
+| 4 | Link range | **Configurable**, same dimension by default, extended by Range Upgrades |
+| 5 | Breaking a Lazy Chest | **Contents spill**, upgrades/colour/label/filters stay on the item |
+| 6 | Stack-size upgrade item | **Tiered:** Iron x2, Gold x4, Diamond x8, Netherite x16 |
+| 7 | v1 controller extras | **Crafting grid** that auto-fills recipes from connected storage. Handheld remote, hopper import and access control are deferred. |
+| 8 | Left-click target | **Cursor** (1 item). Shift = stack to inventory, Ctrl = all to inventory |
+| 9 | Specificity vs priority | **Specificity first**, then priority |
+| 10 | Unmatched / overflow items | Unrequested items → **General** chest. Requested items whose chests are full → **Overflow** chest first, then General. Overflow is useful with comparators for "needs attention" alerts. |
+| 11 | Getting a Lazy Chest | **Recipe + Chest Upgrade Kit** for in-place conversion |
+| 12 | Licence | **MIT** |
+| 13 | Name | **Lazy Storage** (`lazystorage`) |
+| 14 | Stack upgrades internally | **Virtual stacks:** the player sees 128+ in one slot, but storage stays as normal-sized stacks (3.4) |
+
+### 11.2 Still open (recommended defaults will be used unless changed)
+
+| # | Question | Default |
+|---|---|---|
+| A | Max slots per Lazy Chest | 267 (27 + 24 pearls), configurable |
+| B | Exact Lazy Chest recipe | Chest + 4 iron nuggets + 1 redstone |
+| C | Converting double chests with the Upgrade Kit | One Lazy Chest with 54 slots |
+| D | Auto-link chests placed next to a linked chest/controller | On |
+| E | Crafting: separate block or controller upgrade | Controller upgrade item |
+| F | Right-click in the controller grid | Half stack to cursor |
+| G | Multiple controllers/terminals sharing one network | No in v1 (one controller per network) |
+| H | Textures/art style | Vanilla-like, 16x. To be decided: who makes them? |

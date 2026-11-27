@@ -1,0 +1,27 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "lazystorage:block/storage_connector"
+    },
+    "facing=east": {
+      "model": "lazystorage:block/storage_connector",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "lazystorage:block/storage_connector",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "lazystorage:block/storage_connector",
+      "y": 270
+    },
+    "facing=up": {
+      "model": "lazystorage:block/storage_connector",
+      "x": 270
+    },
+    "facing=down": {
+      "model": "lazystorage:block/storage_connector",
+      "x": 90
+    }
+  }
+}
