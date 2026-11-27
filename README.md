@@ -7,8 +7,8 @@ See [SPEC.md](SPEC.md) for the full design and milestone plan.
 
 ## Status
 
-**M4: Routing** done: filters, roles, priorities, categories and the Chest Manager with Locate. Next is M5: Sort
-All, which reorganises the whole network by those rules.
+**M5: Sort All** done: one button reorganises the whole network by its rules, draining Overflow on the way. Next is
+M6: crafting from the terminal.
 
 **Player documentation:** see the [wiki](docs/wiki/Home.md). It covers recipes, every Lazy Chest mechanic and the
 controls, and it's kept up to date as features land.

@@ -7,8 +7,11 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -33,6 +36,9 @@ public class StorageControllerBlockEntity extends BlockEntity {
 
     private final Set<BlockPos> links = new LinkedHashSet<>();
     private int rangeTier;
+    /** The running Sort All, if any (not saved: an unloaded controller simply stops sorting). */
+    @Nullable
+    private SortAllJob sortJob;
 
     public StorageControllerBlockEntity(BlockPos pos, BlockState state) {
         super(ModRegistry.STORAGE_CONTROLLER_BE, pos, state);
@@ -149,6 +155,44 @@ public class StorageControllerBlockEntity extends BlockEntity {
             setChanged();
         }
         return new StorageNetwork(storages);
+    }
+
+    // ---- Sort All (SPEC.md 6.3) ----------------------------------------------------------------------------------
+
+    /** Starts Sort All. Returns false if one is already running. */
+    public boolean startSortAll(@Nullable ServerPlayer player) {
+        if (sortJob != null) {
+            return false;
+        }
+        sortJob = new SortAllJob(network(), player == null ? null : player.getUUID());
+        return true;
+    }
+
+    /** Sort All progress 0-100, or -1 when not sorting. */
+    public int sortProgress() {
+        return sortJob == null ? -1 : sortJob.progress();
+    }
+
+    /** Runs a whole Sort All at once and returns it (GameTests). */
+    public SortAllJob sortAllNow() {
+        SortAllJob job = new SortAllJob(network(), null);
+        while (!job.tick(this, Long.MAX_VALUE)) {
+            // tick() returns once done
+        }
+        return job;
+    }
+
+    public void serverTick() {
+        if (sortJob != null && sortJob.tick(this, SortAllJob.TICK_BUDGET_NANOS)) {
+            SortAllJob done = sortJob;
+            sortJob = null;
+            if (done.starter() != null && level != null && level.getServer() != null) {
+                ServerPlayer player = level.getServer().getPlayerList().getPlayer(done.starter());
+                if (player != null) {
+                    player.sendSystemMessage(done.report());
+                }
+            }
+        }
     }
 
     // ---- persistence ------------------------------------------------------------------------------------------

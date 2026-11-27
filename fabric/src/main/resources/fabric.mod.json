@@ -22,7 +22,8 @@
       "com.lazystorage.fabric.FabricConnectorTests",
       "com.lazystorage.fabric.FabricLazyChestTests",
       "com.lazystorage.fabric.FabricNetworkTests",
-      "com.lazystorage.fabric.FabricRoutingTests"
+      "com.lazystorage.fabric.FabricRoutingTests",
+      "com.lazystorage.fabric.FabricSortAllTests"
     ]
   },
   "depends": {

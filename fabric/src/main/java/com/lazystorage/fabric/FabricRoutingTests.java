@@ -13,6 +13,11 @@ public class FabricRoutingTests implements FabricGameTest {
     private static final String TEMPLATE = LazyStorage.MOD_ID + ":" + LazyChestTests.EMPTY_TEMPLATE;
 
     @GameTest(template = TEMPLATE)
+    public void roleButtonCyclesFilteredAfterGeneral(GameTestHelper helper) {
+        RoutingTests.roleButtonCyclesFilteredAfterGeneral(helper);
+    }
+
+    @GameTest(template = TEMPLATE)
     public void filteredChestsTakeMatchingItems(GameTestHelper helper) {
         RoutingTests.filteredChestsTakeMatchingItems(helper);
     }

@@ -37,6 +37,16 @@ public class FabricLazyChestTests implements FabricGameTest {
     }
 
     @GameTest(template = TEMPLATE)
+    public void sortReportsWhetherAnythingChanged(GameTestHelper helper) {
+        LazyChestTests.sortReportsWhetherAnythingChanged(helper);
+    }
+
+    @GameTest(template = TEMPLATE)
+    public void autoSortKeepsChestSorted(GameTestHelper helper) {
+        LazyChestTests.autoSortKeepsChestSorted(helper);
+    }
+
+    @GameTest(template = TEMPLATE)
     public void renameFromMenu(GameTestHelper helper) {
         LazyChestTests.renameFromMenu(helper);
     }

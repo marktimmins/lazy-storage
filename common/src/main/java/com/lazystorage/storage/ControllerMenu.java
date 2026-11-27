@@ -14,6 +14,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
@@ -48,6 +49,7 @@ public class ControllerMenu extends AbstractContainerMenu {
     public static final int DEPOSIT_INVENTORY = 6;   // "Deposit" button: store the main inventory (not the hotbar)
     public static final int SHOW_MEMBERS = 7;        // Chest Manager tab opened: start sending the member list
     public static final int HIDE_MEMBERS = 8;        // back to the item grid: stop sending it
+    public static final int SORT_ALL = 9;            // "Sort All" button (SPEC.md 6.3)
 
     private static final int PLAYER_INVENTORY_SLOTS = 36;
 
@@ -66,6 +68,8 @@ public class ControllerMenu extends AbstractContainerMenu {
     private List<NetworkEntry> clientContents = List.of();
     private int clientChestCount;
     private List<MemberInfo> clientMembers = List.of();
+    /** Sort All progress, synced by vanilla data slots: 0-100, or -1 when not sorting. */
+    private final DataSlot sortProgress;
 
     /** Client constructor. */
     public ControllerMenu(int containerId, Inventory inventory, int openData) {
@@ -95,6 +99,24 @@ public class ControllerMenu extends AbstractContainerMenu {
         for (int col = 0; col < 9; col++) {
             addSlot(new Slot(inventory, col, 8 + col * 18, inventoryTop + 58));
         }
+        sortProgress = addDataSlot(new DataSlot() {
+            private int value = -1;
+
+            @Override
+            public int get() {
+                return controller != null ? controller.sortProgress() : value;
+            }
+
+            @Override
+            public void set(int value) {
+                this.value = value;
+            }
+        });
+    }
+
+    /** Sort All progress 0-100, or -1 when not sorting. */
+    public int sortProgress() {
+        return sortProgress.get();
     }
 
     // ---- client view ------------------------------------------------------------------------------------------
@@ -211,6 +233,12 @@ public class ControllerMenu extends AbstractContainerMenu {
             }
             case HIDE_MEMBERS -> {
                 membersWanted = false;
+                return;
+            }
+            case SORT_ALL -> {
+                if (player instanceof ServerPlayer serverPlayer && !controller.startSortAll(serverPlayer)) {
+                    player.displayClientMessage(Component.translatable("lazystorage.message.sort_all.running"), true);
+                }
                 return;
             }
             default -> {

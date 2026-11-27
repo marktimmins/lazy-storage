@@ -9,8 +9,10 @@ import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Containers;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
@@ -78,6 +80,14 @@ public class LazyChestBlock extends HorizontalDirectionalBlock implements Entity
     }
 
     // ---- interaction ------------------------------------------------------------------------------------------
+
+    /** Auto-sort: scheduled by {@link LazyChestBlockEntity#setChanged}. */
+    @Override
+    protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        if (level.getBlockEntity(pos) instanceof LazyChestBlockEntity chest) {
+            chest.autoSortTick();
+        }
+    }
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {

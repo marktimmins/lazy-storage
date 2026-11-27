@@ -32,6 +32,16 @@ public record FabricItemStorage(Storage<ItemVariant> storage, BlockPos pos) impl
     }
 
     @Override
+    public int simulateInsert(ItemStack stack) {
+        if (stack.isEmpty()) {
+            return 0;
+        }
+        try (Transaction transaction = Transaction.openOuter()) {
+            return (int) storage.insert(ItemVariant.of(stack), stack.getCount(), transaction); // never committed
+        }
+    }
+
+    @Override
     public ItemStack insert(ItemStack stack) {
         if (stack.isEmpty()) {
             return stack;

@@ -13,8 +13,28 @@ public enum StorageRole {
     /** Never receives routed items and is filled by hand. You can still take its contents out. */
     MANUAL;
 
+    /**
+     * The order the role button cycles through. General comes first because it's the default, and Filtered right
+     * after it because that's what most players switch to. Not the declaration order: ordinals are sent over the
+     * network, so the constants keep their order.
+     */
+    private static final StorageRole[] CYCLE = {GENERAL, FILTERED, OVERFLOW, MANUAL};
+
     public StorageRole next() {
-        return values()[(ordinal() + 1) % values().length];
+        return CYCLE[(cycleIndex() + 1) % CYCLE.length];
+    }
+
+    public StorageRole previous() {
+        return CYCLE[(cycleIndex() + CYCLE.length - 1) % CYCLE.length];
+    }
+
+    private int cycleIndex() {
+        for (int i = 0; i < CYCLE.length; i++) {
+            if (CYCLE[i] == this) {
+                return i;
+            }
+        }
+        return 0;
     }
 
     public static StorageRole byId(int id) {

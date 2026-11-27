@@ -41,6 +41,16 @@ public final class NeoForgeLazyChestTests {
     }
 
     @GameTest(template = LazyChestTests.EMPTY_TEMPLATE)
+    public static void sortReportsWhetherAnythingChanged(GameTestHelper helper) {
+        LazyChestTests.sortReportsWhetherAnythingChanged(helper);
+    }
+
+    @GameTest(template = LazyChestTests.EMPTY_TEMPLATE)
+    public static void autoSortKeepsChestSorted(GameTestHelper helper) {
+        LazyChestTests.autoSortKeepsChestSorted(helper);
+    }
+
+    @GameTest(template = LazyChestTests.EMPTY_TEMPLATE)
     public static void renameFromMenu(GameTestHelper helper) {
         LazyChestTests.renameFromMenu(helper);
     }

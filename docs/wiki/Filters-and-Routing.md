@@ -1,7 +1,8 @@
 # Filters and Routing
 
 Tell each storage what belongs in it once, and the network puts every new item in the right place. This works for
-items you store from the terminal (and later for Sort All 🚧).
+items you store from the terminal, and for [Sort All](Storage-Network.md#sort-all), which reorganises everything
+already stored.
 
 ## Opening a storage's rules
 
@@ -24,7 +25,7 @@ of the filters.
 | **Overflow** | Items that *do* have a Filtered storage, when all of those are full. Unwanted items skip it. Put a comparator on an Overflow chest and wire up a lamp: when it lights up, your storage needs attention. |
 | **Manual** | Nothing. The network never puts items in it. You can still take its contents out through the terminal. |
 
-Click the role button to change it (Shift + click goes backwards). Filters only show for **Filtered** storages. If
+Click the role button to change it: General → Filtered → Overflow → Manual (Shift + click goes backwards). Filters only show for **Filtered** storages. If
 you switch a Filtered storage to another role, its filters are kept (but ignored) and come back when you switch it
 to Filtered again.
 
@@ -60,6 +61,15 @@ items.
 
 **Only items it already holds:** the storage only takes item types it already has. Handy for a hand-sorted chest
 that should top up but never collect new things. This works for any role.
+
+**Exclude from Sort All:** [Sort All](Storage-Network.md#sort-all) leaves this storage alone. Nothing is taken out,
+put in or sorted. Items you store through the terminal still follow its rules. Manual storages are always left
+alone, so they don't show this option.
+
+**Keep sorted** (Lazy Chests only): the chest sorts itself by its [sort rule](Lazy-Chest.md#sort-rules) every time
+items are added or removed, whether by you, a hopper or the network. It works for every role, Manual included, and
+even when the chest is excluded from Sort All. Connected inventories can't sort themselves, so the box is greyed out
+for them.
 
 ## Priority
 

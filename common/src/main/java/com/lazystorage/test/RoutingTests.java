@@ -38,6 +38,15 @@ public final class RoutingTests {
     }
 
     /** A filtered chest takes what it asks for; everything else goes to the General chest. */
+    public static void roleButtonCyclesFilteredAfterGeneral(GameTestHelper helper) {
+        helper.assertValueEqual(StorageRole.GENERAL.next(), StorageRole.FILTERED, "General -> Filtered");
+        helper.assertValueEqual(StorageRole.FILTERED.next(), StorageRole.OVERFLOW, "Filtered -> Overflow");
+        helper.assertValueEqual(StorageRole.OVERFLOW.next(), StorageRole.MANUAL, "Overflow -> Manual");
+        helper.assertValueEqual(StorageRole.MANUAL.next(), StorageRole.GENERAL, "Manual -> General");
+        helper.assertValueEqual(StorageRole.GENERAL.previous(), StorageRole.MANUAL, "Shift goes back");
+        helper.succeed();
+    }
+
     public static void filteredChestsTakeMatchingItems(GameTestHelper helper) {
         StorageControllerBlockEntity controller = controller(helper);
         LazyChestBlockEntity diamonds = chest(helper, controller, 0, filtered(item(Items.DIAMOND)));
@@ -239,7 +248,9 @@ public final class RoutingTests {
         menu.handleAction(StorageRulesMenu.CYCLE_ROLE, 1, "");
         helper.assertValueEqual(chest.rules().priority(), 10, "priority");
         helper.assertTrue(chest.rules().blacklist(), "blacklist");
-        helper.assertValueEqual(chest.rules().role(), StorageRole.GENERAL, "role cycled");
+        helper.assertValueEqual(chest.rules().role(), StorageRole.OVERFLOW, "role cycled (Filtered -> Overflow)");
+        menu.handleAction(StorageRulesMenu.TOGGLE_AUTO_SORT, 0, "");
+        helper.assertTrue(chest.rules().autoSort(), "auto-sort toggled");
         menu.handleAction(StorageRulesMenu.RENAME, 0, "Ores");
         helper.assertValueEqual(chest.label().getString(), "Ores", "renamed");
         menu.handleAction(StorageRulesMenu.RENAME, 0, "");

@@ -43,4 +43,10 @@ public interface NetworkStorage {
 
     /** Inserts as much as fits and returns the remainder. {@code stack} may be modified. */
     ItemStack insert(ItemStack stack);
+
+    /**
+     * How many of {@code stack} {@link #insert} would accept right now, without changing anything. Sort All
+     * checks this before taking items out of their current storage (SPEC.md 6.3: simulate, then commit).
+     */
+    int simulateInsert(ItemStack stack);
 }

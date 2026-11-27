@@ -57,6 +57,7 @@ lets Mouse Tweaks handle it, in our screens and everywhere else.
 | Name / Count / Mod button | Change the order shown |
 | Mouse wheel / drag scrollbar | Scroll |
 | Tabs on the left | Switch between items and the **Chest Manager** |
+| **Sort All** button | Reorganise the whole network by its rules (see [Sort All](Storage-Network.md#sort-all)) |
 
 ## Chest Manager (controller terminal tab)
 
@@ -77,8 +78,9 @@ lets Mouse Tweaks handle it, in our screens and everywhere else.
 | Right-click a filter | Remove it |
 | Type in the box + Enter | Add `#tag`, `@mod`, `%category` or an item id. Right-click the box to clear it. |
 | **Category** button | Pick a category from a list |
-| Role button | Cycle Filtered → General → Overflow → Manual (Shift: backwards) |
+| Role button | Cycle General → Filtered → Overflow → Manual (Shift: backwards) |
 | Whitelist / Blacklist button | Switch mode (Filtered only) |
+| Checkboxes | **Only items it already holds**, **Exclude from Sort All**, **Keep sorted** (see [Filters and Routing](Filters-and-Routing.md)) |
 | **-** / **+** | Priority down / up (Shift: by 10) |
 | Click the name | Rename (Enter saves) |
 | Mouse wheel / drag scrollbar | Scroll the filters once there are more than 4 rows |

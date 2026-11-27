@@ -75,6 +75,7 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> {
     private String managerQuery = "";
     private Button searchModeButton;
     private Button sortButton;
+    private Button sortAllButton;
     private ViewSort viewSort = ViewSort.NAME;
     private int scrollRow;
     private boolean draggingScrollbar;
@@ -130,6 +131,11 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> {
                 .tooltip(Tooltip.create(Component.translatable("lazystorage.gui.tab.manager")))
                 .build());
         setManagerOpen(managerOpen);
+        sortAllButton = addRenderableWidget(Button.builder(Component.translatable("lazystorage.gui.sort_all"),
+                        b -> send(ControllerMenu.SORT_ALL, ItemStack.EMPTY))
+                .bounds(leftPos + imageWidth - 8 - 44 - 2 - 62, topPos + inventoryLabelY - 3, 62, 12)
+                .tooltip(Tooltip.create(Component.translatable("lazystorage.gui.sort_all.tooltip")))
+                .build());
         addRenderableWidget(Button.builder(Component.translatable("lazystorage.gui.deposit"),
                         b -> send(ControllerMenu.DEPOSIT_INVENTORY, ItemStack.EMPTY))
                 .bounds(leftPos + imageWidth - 8 - 44, topPos + inventoryLabelY - 3, 44, 12)
@@ -259,6 +265,10 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        int progress = menu.sortProgress();
+        sortAllButton.active = progress < 0;
+        sortAllButton.setMessage(progress < 0 ? Component.translatable("lazystorage.gui.sort_all")
+                : Component.translatable("lazystorage.gui.sort_all.running", progress));
         super.render(graphics, mouseX, mouseY, partialTick);
         if (ClientConfig.terminalSearchAutofocus()) {
             drawKeyboardIcon(graphics);
@@ -522,6 +532,9 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> {
         }
         if (rules.priority() != 0) {
             text.append(" · ").append(Component.translatable("lazystorage.gui.manager.priority", rules.priority()));
+        }
+        if (rules.locked() && rules.role() != StorageRole.MANUAL) {
+            text.append(" · ").append(Component.translatable("lazystorage.gui.manager.locked"));
         }
         return text;
     }

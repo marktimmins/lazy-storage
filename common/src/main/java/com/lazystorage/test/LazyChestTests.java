@@ -161,6 +161,29 @@ public final class LazyChestTests {
         helper.succeed();
     }
 
+    /** Sorting an already sorted chest reports no change. */
+    public static void sortReportsWhetherAnythingChanged(GameTestHelper helper) {
+        LazyChestBlockEntity chest = placeChest(helper);
+        chest.setItem(3, new ItemStack(Items.STONE, 10));
+        helper.assertTrue(chest.sortContents(), "first sort moves the stone to slot 0");
+        helper.assertTrue(!chest.sortContents(), "second sort changes nothing");
+        helper.succeed();
+    }
+
+    /** "Keep sorted": the chest re-sorts itself after its contents change. */
+    public static void autoSortKeepsChestSorted(GameTestHelper helper) {
+        LazyChestBlockEntity chest = placeChest(helper);
+        chest.setRules(com.lazystorage.routing.StorageRules.DEFAULT.withAutoSort(true));
+        chest.setItem(7, new ItemStack(Items.STONE, 5));
+        chest.setItem(2, new ItemStack(Items.APPLE, 3));
+        chest.setItem(12, new ItemStack(Items.STONE, 4));
+        helper.succeedWhen(() -> {
+            assertSlot(helper, chest, 0, Items.APPLE, 3);
+            assertSlot(helper, chest, 1, Items.STONE, 9);
+            helper.assertTrue(chest.getItem(2).isEmpty(), "compacted");
+        });
+    }
+
     /** Renaming from the chest screen trims, labels the chest, and a blank name clears the label. */
     public static void renameFromMenu(GameTestHelper helper) {
         LazyChestBlockEntity chest = placeChest(helper);

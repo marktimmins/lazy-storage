@@ -62,6 +62,11 @@ public record LazyChestStorage(LazyChestBlockEntity chest) implements NetworkSto
     }
 
     @Override
+    public int simulateInsert(ItemStack stack) {
+        return ContainerInsert.simulate(chest, stack, chest.getContainerSize());
+    }
+
+    @Override
     public ItemStack insert(ItemStack stack) {
         return ContainerInsert.insert(chest, stack, chest.getContainerSize());
     }

@@ -17,6 +17,11 @@ public final class NeoForgeRoutingTests {
     }
 
     @GameTest(template = LazyChestTests.EMPTY_TEMPLATE)
+    public static void roleButtonCyclesFilteredAfterGeneral(GameTestHelper helper) {
+        RoutingTests.roleButtonCyclesFilteredAfterGeneral(helper);
+    }
+
+    @GameTest(template = LazyChestTests.EMPTY_TEMPLATE)
     public static void filteredChestsTakeMatchingItems(GameTestHelper helper) {
         RoutingTests.filteredChestsTakeMatchingItems(helper);
     }

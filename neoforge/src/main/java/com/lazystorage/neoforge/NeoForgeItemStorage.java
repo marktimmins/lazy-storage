@@ -45,6 +45,14 @@ public record NeoForgeItemStorage(IItemHandler handler, BlockPos pos) implements
     }
 
     @Override
+    public int simulateInsert(ItemStack stack) {
+        if (stack.isEmpty()) {
+            return 0;
+        }
+        return stack.getCount() - ItemHandlerHelper.insertItemStacked(handler, stack.copy(), true).getCount();
+    }
+
+    @Override
     public ItemStack insert(ItemStack stack) {
         return stack.isEmpty() ? stack : ItemHandlerHelper.insertItemStacked(handler, stack, false);
     }

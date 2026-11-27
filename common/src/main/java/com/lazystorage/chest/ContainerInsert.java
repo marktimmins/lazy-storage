@@ -46,4 +46,26 @@ public final class ContainerInsert {
         }
         return stack;
     }
+
+    /** How many of {@code stack} {@link #insert} would place, without changing the container. */
+    public static int simulate(Container container, ItemStack stack, int limit) {
+        if (stack.isEmpty()) {
+            return 0;
+        }
+        int end = Math.min(limit, container.getContainerSize());
+        int max = Math.min(container.getMaxStackSize(), stack.getMaxStackSize());
+        long room = 0;
+        for (int i = 0; i < end && room < stack.getCount(); i++) {
+            ItemStack existing = container.getItem(i);
+            if (!container.canPlaceItem(i, stack)) {
+                continue;
+            }
+            if (existing.isEmpty()) {
+                room += max;
+            } else if (ItemStack.isSameItemSameComponents(existing, stack)) {
+                room += Math.max(0, max - existing.getCount());
+            }
+        }
+        return (int) Math.min(room, stack.getCount());
+    }
 }

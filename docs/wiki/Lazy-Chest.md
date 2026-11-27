@@ -58,6 +58,9 @@ then scrolls. Every pearl adds a full row, so there are never part-filled rows.
 
 Sorting also **compacts** the chest: partial stacks of the same item are merged.
 
+To keep a chest sorted all the time, tick **Keep sorted** in its [rules tab](Filters-and-Routing.md). It then sorts
+itself whenever its contents change.
+
 ### Shortcuts
 
 | Input | Action |

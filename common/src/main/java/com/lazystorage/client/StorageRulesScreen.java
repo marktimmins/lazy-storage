@@ -55,19 +55,26 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
     private static final int PANEL_COLOR = 0xFFC6C6C6;
     private static final int GRID_LEFT = 8;
     /** Top of the filter grid in editor coordinates. */
-    private static final int GRID_TOP = 96;
+    private static final int GRID_TOP = 124;
     private static final int GRID_COLUMNS = 9;
     private static final int MIN_ROWS = 2;
     private static final int MAX_VISIBLE_ROWS = 4;
-    private static final int ADD_ROW_Y = 81;
+    private static final int ADD_ROW_Y = 109;
     private static final int CHECKBOX_X = 8;
     private static final int CHECKBOX_Y = 67;
+    private static final int LOCK_Y = 81;
+    /** Auto-sort is the only checkbox a Manual storage has: it goes where the priority row would be. */
+    private static final int AUTO_SORT_Y = 95;
+    private static final int MANUAL_AUTO_SORT_Y = 49;
     /** Pickers cover the editor from the role row down to the bottom of the grid. */
     private static final int PICKER_TOP = 31;
     private static final int PICKER_ROW = 11;
     private static final int SCROLLBAR_X = 176 + 2;
     private static final int SCROLLBAR_WIDTH = 8;
     private static final int THUMB_HEIGHT = 15;
+    private static final String ONLY_EXISTING_KEY = "lazystorage.gui.rules.only_existing";
+    private static final String LOCKED_KEY = "lazystorage.gui.rules.locked";
+    private static final String AUTO_SORT_KEY = "lazystorage.gui.rules.auto_sort";
 
     private enum Picker { NONE, CATEGORY, ITEM }
 
@@ -117,6 +124,10 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
     /** Priority and "only items it already holds" mean nothing for a Manual storage, which never receives items. */
     private boolean receivesItems() {
         return rules().role() != StorageRole.MANUAL;
+    }
+
+    private int autoSortY() {
+        return receivesItems() ? AUTO_SORT_Y : MANUAL_AUTO_SORT_Y;
     }
 
     // ---- grid geometry ----------------------------------------------------------------------------------------
@@ -322,17 +333,24 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
             drawRoleDescription(graphics);
         }
 
-        // "Only items it already holds" checkbox
+        // Checkboxes. Auto-sort is greyed out for connected inventories, which can't sort themselves.
+        if (picker == Picker.NONE) {
+            drawCheckbox(graphics, top + autoSortY(), rules().autoSort() && state().sortable(),
+                    state().sortable() && isOverCheckbox(mouseX, mouseY, autoSortY(), AUTO_SORT_KEY), !state().sortable());
+        }
         if (!receivesItems()) {
             return;
         }
-        int cx = leftPos + CHECKBOX_X;
-        int cy = top + CHECKBOX_Y;
-        boolean overCheckbox = isOverCheckbox(mouseX, mouseY);
-        graphics.fill(cx, cy, cx + 10, cy + 10, overCheckbox ? 0xFFFFFFFF : 0xFF373737);
-        graphics.fill(cx + 1, cy + 1, cx + 9, cy + 9, 0xFF8B8B8B);
-        if (rules().onlyExisting()) {
-            graphics.fill(cx + 3, cy + 3, cx + 7, cy + 7, 0xFF1E5A1E);
+        drawCheckbox(graphics, top + CHECKBOX_Y, rules().onlyExisting(), isOverCheckbox(mouseX, mouseY, CHECKBOX_Y, ONLY_EXISTING_KEY), false);
+        drawCheckbox(graphics, top + LOCK_Y, rules().locked(), isOverCheckbox(mouseX, mouseY, LOCK_Y, LOCKED_KEY), false);
+    }
+
+    private void drawCheckbox(GuiGraphics graphics, int y, boolean checked, boolean hovered, boolean disabled) {
+        int x = leftPos + CHECKBOX_X;
+        graphics.fill(x, y, x + 10, y + 10, hovered ? 0xFFFFFFFF : disabled ? 0xFF8B8B8B : 0xFF373737);
+        graphics.fill(x + 1, y + 1, x + 9, y + 9, disabled ? 0xFFA8A8A8 : 0xFF8B8B8B);
+        if (checked) {
+            graphics.fill(x + 3, y + 3, x + 7, y + 7, 0xFF1E5A1E);
         }
     }
 
@@ -375,7 +393,7 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
     private void drawRoleDescription(GuiGraphics graphics) {
         int left = leftPos + GRID_LEFT - 1;
         int right = left + GRID_COLUMNS * 18;
-        int top = panelTop() + (receivesItems() ? ADD_ROW_Y - 1 : 49);
+        int top = panelTop() + (receivesItems() ? ADD_ROW_Y - 1 : MANUAL_AUTO_SORT_Y + 14);
         int bottom = editorBottom() - 1;
         drawInset(graphics, left, top, right, bottom, 0xFFB4B4B4);
         Component text = Component.translatable("lazystorage.role." + rules().role().key() + ".description");
@@ -450,8 +468,13 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
             String priority = Integer.toString(rules().priority());
             graphics.drawString(font, priority, 132 - font.width(priority) / 2, top + 52, 0x404040, false);
         }
+        if (picker == Picker.NONE) {
+            graphics.drawString(font, Component.translatable(AUTO_SORT_KEY), CHECKBOX_X + 14, top + autoSortY() + 1,
+                    state().sortable() ? 0x404040 : 0x8B8B8B, false);
+        }
         if (receivesItems()) {
-            graphics.drawString(font, Component.translatable("lazystorage.gui.rules.only_existing"), CHECKBOX_X + 14, top + CHECKBOX_Y + 1, 0x404040, false);
+            graphics.drawString(font, Component.translatable(ONLY_EXISTING_KEY), CHECKBOX_X + 14, top + CHECKBOX_Y + 1, 0x404040, false);
+            graphics.drawString(font, Component.translatable(LOCKED_KEY), CHECKBOX_X + 14, top + LOCK_Y + 1, 0x404040, false);
         }
         graphics.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, 0x404040, false);
     }
@@ -473,8 +496,13 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
                         Component.translatable("lazystorage.gui.rules.empty_slot.pick").withStyle(ChatFormatting.GRAY),
                         Component.translatable("lazystorage.gui.rules.empty_slot.carry").withStyle(ChatFormatting.GRAY)), mouseX, mouseY);
             }
-        } else if (isOverCheckbox(mouseX, mouseY)) {
-            graphics.renderTooltip(font, font.split(Component.translatable("lazystorage.gui.rules.only_existing.tooltip"), 200), mouseX, mouseY);
+        } else if (isOverCheckbox(mouseX, mouseY, CHECKBOX_Y, ONLY_EXISTING_KEY)) {
+            graphics.renderTooltip(font, font.split(Component.translatable(ONLY_EXISTING_KEY + ".tooltip"), 200), mouseX, mouseY);
+        } else if (isOverCheckbox(mouseX, mouseY, LOCK_Y, LOCKED_KEY)) {
+            graphics.renderTooltip(font, font.split(Component.translatable(LOCKED_KEY + ".tooltip"), 200), mouseX, mouseY);
+        } else if (isOverCheckbox(mouseX, mouseY, autoSortY(), AUTO_SORT_KEY)) {
+            String key = AUTO_SORT_KEY + (state().sortable() ? ".tooltip" : ".unavailable");
+            graphics.renderTooltip(font, font.split(Component.translatable(key), 200), mouseX, mouseY);
         } else {
             renderTooltip(graphics, mouseX, mouseY);
         }
@@ -697,8 +725,16 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
             scrollGridToMouse(mouseY);
             return true;
         }
-        if (button == 0 && isOverCheckbox(mouseX, mouseY)) {
+        if (button == 0 && isOverCheckbox(mouseX, mouseY, CHECKBOX_Y, ONLY_EXISTING_KEY)) {
             send(StorageRulesMenu.TOGGLE_ONLY_EXISTING, 0, "");
+            return true;
+        }
+        if (button == 0 && isOverCheckbox(mouseX, mouseY, LOCK_Y, LOCKED_KEY)) {
+            send(StorageRulesMenu.TOGGLE_LOCKED, 0, "");
+            return true;
+        }
+        if (button == 0 && state().sortable() && isOverCheckbox(mouseX, mouseY, autoSortY(), AUTO_SORT_KEY)) {
+            send(StorageRulesMenu.TOGGLE_AUTO_SORT, 0, "");
             return true;
         }
         if (button == 1 && addBox.visible && addBox.isMouseOver(mouseX, mouseY)) {
@@ -887,9 +923,9 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
                 && mouseY >= gridTop() && mouseY < gridTop() + visibleRows() * 18;
     }
 
-    private boolean isOverCheckbox(double mouseX, double mouseY) {
-        int width = 14 + font.width(Component.translatable("lazystorage.gui.rules.only_existing"));
-        return picker == Picker.NONE && receivesItems() && mouseX >= leftPos + CHECKBOX_X && mouseX < leftPos + CHECKBOX_X + width
-                && mouseY >= panelTop() + CHECKBOX_Y && mouseY < panelTop() + CHECKBOX_Y + 10;
+    private boolean isOverCheckbox(double mouseX, double mouseY, int y, String labelKey) {
+        int width = 14 + font.width(Component.translatable(labelKey));
+        return picker == Picker.NONE && (receivesItems() || labelKey.equals(AUTO_SORT_KEY)) && mouseX >= leftPos + CHECKBOX_X && mouseX < leftPos + CHECKBOX_X + width
+                && mouseY >= panelTop() + y && mouseY < panelTop() + y + 10;
     }
 }

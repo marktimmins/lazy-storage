@@ -117,6 +117,11 @@ public class StorageConnectorBlockEntity extends BlockEntity implements NetworkM
         public ItemStack insert(ItemStack stack) {
             return inner.insert(stack);
         }
+
+        @Override
+        public int simulateInsert(ItemStack stack) {
+            return inner.simulateInsert(stack);
+        }
     }
 
     // ---- network member ---------------------------------------------------------------------------------------

@@ -52,10 +52,12 @@ public class StorageRulesMenu extends AbstractContainerMenu {
     public static final int ADD_TEXT = 7;            // text = #tag, @mod, %category or item id
     public static final int RENAME = 8;              // text = new label, empty clears it
     public static final int BACK = 9;
+    public static final int TOGGLE_LOCKED = 10;
+    public static final int TOGGLE_AUTO_SORT = 11;
 
     public static final int MAX_NAME_LENGTH = 50;
     /** Top of the player inventory, in GUI coordinates. */
-    public static final int INVENTORY_TOP = 146;
+    public static final int INVENTORY_TOP = 174;
     public static final int IMAGE_HEIGHT = INVENTORY_TOP + 82;
 
     private final int origin;
@@ -83,7 +85,7 @@ public class StorageRulesMenu extends AbstractContainerMenu {
         this.origin = origin;
         this.player = inventory.player;
         this.clientState = new RulesStatePayload(containerId, Optional.empty(), Component.empty(), Component.empty(),
-                StorageRules.DEFAULT, List.of());
+                StorageRules.DEFAULT, false, List.of());
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
                 addSlot(new Slot(inventory, col + row * 9 + 9, 8 + col * 18, INVENTORY_TOP + row * 18));
@@ -125,7 +127,7 @@ public class StorageRulesMenu extends AbstractContainerMenu {
         super.broadcastChanges();
         if (member != null && player instanceof ServerPlayer serverPlayer) {
             RulesStatePayload state = new RulesStatePayload(containerId, Optional.ofNullable(member.label()),
-                    member.displayLabel(), status(), member.rules(), Categories.infos());
+                    member.displayLabel(), status(), member.rules(), member instanceof LazyChestBlockEntity, Categories.infos());
             if (lastSent == null || !state.sameAs(lastSent)) {
                 lastSent = state;
                 Services.PLATFORM.sendToPlayer(serverPlayer, state);
@@ -150,10 +152,12 @@ public class StorageRulesMenu extends AbstractContainerMenu {
         }
         StorageRules rules = member.rules();
         StorageRules updated = switch (action) {
-            case CYCLE_ROLE -> rules.withRole(index < 0 ? previous(rules.role()) : rules.role().next());
+            case CYCLE_ROLE -> rules.withRole(index < 0 ? rules.role().previous() : rules.role().next());
             case TOGGLE_BLACKLIST -> rules.withBlacklist(!rules.blacklist());
             case ADD_PRIORITY -> rules.withPriority(rules.priority() + index);
             case TOGGLE_ONLY_EXISTING -> rules.withOnlyExisting(!rules.onlyExisting());
+            case TOGGLE_LOCKED -> rules.withLocked(!rules.locked());
+            case TOGGLE_AUTO_SORT -> member instanceof LazyChestBlockEntity ? rules.withAutoSort(!rules.autoSort()) : rules;
             case ADD_CARRIED -> getCarried().isEmpty() ? rules : rules.withFilterAdded(FilterEntry.ofItem(getCarried().getItem()));
             case CYCLE_ENTRY -> {
                 FilterEntry next = index >= 0 && index < rules.filters().size() ? rules.filters().get(index).cycle() : null;
@@ -177,10 +181,6 @@ public class StorageRulesMenu extends AbstractContainerMenu {
         }
     }
 
-    private static StorageRole previous(StorageRole role) {
-        StorageRole[] roles = StorageRole.values();
-        return roles[(role.ordinal() + roles.length - 1) % roles.length];
-    }
 
     /**
      * Lets players type a category without its namespace ({@code %ores}), and checks that a category exists.

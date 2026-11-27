@@ -53,6 +53,8 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
     @Nullable
     private BlockPos controllerPos;
     private StorageRules rules = StorageRules.DEFAULT;
+    /** True while {@link #sortChests} writes the sorted contents. */
+    private boolean sorting;
 
     public LazyChestBlockEntity(BlockPos pos, BlockState state) {
         super(ModRegistry.LAZY_CHEST_BE, pos, state);
@@ -204,9 +206,29 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
 
     // ---- sorting ----------------------------------------------------------------------------------------------
 
-    /** Sorts this chest (see {@link #sortChests}). */
-    public void sortContents() {
-        sortChests(List.of(this));
+    /** Sorts this chest (see {@link #sortChests}). Returns whether anything changed. */
+    public boolean sortContents() {
+        return sortChests(List.of(this));
+    }
+
+    /**
+     * Auto-sort (rules checkbox): any change to the contents schedules a block tick, which sorts the chest. So a
+     * hopper filling it, a player clicking in it or the network storing items all end up sorted by the next tick,
+     * and many changes in one tick cost one sort.
+     */
+    @Override
+    public void setChanged() {
+        super.setChanged();
+        if (rules.autoSort() && !sorting && level != null && !level.isClientSide()) {
+            level.scheduleTick(worldPosition, getBlockState().getBlock(), 1);
+        }
+    }
+
+    /** Called from the block's scheduled tick. */
+    public void autoSortTick() {
+        if (rules.autoSort()) {
+            sortContents();
+        }
     }
 
     /**
@@ -215,7 +237,7 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
      * shrink the number of slots and slot groups each item needs. As a safety net, if anything would not fit
      * the sort is abandoned and nothing changes.
      */
-    public static void sortChests(List<LazyChestBlockEntity> chests) {
+    public static boolean sortChests(List<LazyChestBlockEntity> chests) {
         List<ItemStack> merged = new ArrayList<>();
         for (LazyChestBlockEntity chest : chests) {
             for (ItemStack stack : chest.items) {
@@ -251,7 +273,7 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
                     chestIndex++;
                     index = 0;
                     if (chestIndex >= sorted.size()) {
-                        return; // would not fit: leave everything untouched
+                        return false; // would not fit: leave everything untouched
                     }
                 }
                 int amount = Math.min(remaining, stack.getMaxStackSize());
@@ -262,10 +284,27 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
             int group = chests.get(chestIndex).multiplier();
             index = ((index + group - 1) / group) * group;
         }
-        for (int i = 0; i < chests.size(); i++) {
-            chests.get(i).items = sorted.get(i);
-            chests.get(i).setChanged();
+        boolean changed = false;
+        for (int i = 0; i < chests.size() && !changed; i++) {
+            NonNullList<ItemStack> before = chests.get(i).items;
+            for (int slot = 0; slot < before.size(); slot++) {
+                if (!ItemStack.matches(before.get(slot), sorted.get(i).get(slot))) {
+                    changed = true;
+                    break;
+                }
+            }
         }
+        if (!changed) {
+            return false;
+        }
+        for (int i = 0; i < chests.size(); i++) {
+            LazyChestBlockEntity chest = chests.get(i);
+            chest.items = sorted.get(i);
+            chest.sorting = true; // our own change: don't schedule another auto-sort
+            chest.setChanged();
+            chest.sorting = false;
+        }
+        return true;
     }
 
     // ---- Container --------------------------------------------------------------------------------------------

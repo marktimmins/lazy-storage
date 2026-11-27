@@ -5,7 +5,7 @@ searchable screen. Take items out and put items in from there, and they go into 
 
 > **Status:** the network works: controller, linking (with visible links and Range Upgrades), Storage Connectors
 > for other mods' storage, merged view, taking and storing, and [filters, roles and priorities](Filters-and-Routing.md)
-> with the Chest Manager. Sort All is still to come 🚧.
+> with the Chest Manager, and Sort All.
 
 ## Setting up
 
@@ -93,6 +93,23 @@ Where new items go is set by each storage's [filters, role and priority](Filters
 rules, they go into a chest that already holds that item if there's room, otherwise into the first linked chest
 with space. If nothing has room, the item stays with you and the action bar says so.
 
+### Sort All
+
+The **Sort All** button (next to Deposit) reorganises the whole network by its
+[rules](Filters-and-Routing.md):
+
+- Every item moves to the storage that wants it most. Diamonds sitting in a General chest move to your Diamonds
+  chest, and items a Filtered chest no longer asks for move out of it.
+- **Overflow drains:** once a Filtered chest has room again, its items come back out of Overflow.
+- Items stack together: two half-empty chests of the same item become one.
+- Finally each Lazy Chest is sorted by its own sort rule.
+- **Manual** storages, and storages with **Exclude from Sort All** ticked in their rules, are left completely alone.
+
+Big networks are sorted over a few seconds; the button shows the progress, and you can keep using the terminal
+meanwhile. When it's done, chat tells you how many items moved, how many chests it sorted, how many went to Overflow,
+and how many had nowhere better to go (they stay where they were). Nothing is ever lost: an item is only taken out once its new storage has
+confirmed it has room.
+
 ### Chest Manager
 
 The **tabs on the left** of the terminal switch between the items and the **Chest Manager**: a list of every
@@ -118,5 +135,4 @@ it doesn't move anything in your chests.
 
 | Feature | What it does |
 |---|---|
-| Sort All | One button reorganises the whole network to match your rules |
 | Crafting | A 3x3 grid that fills recipes from your storage |
