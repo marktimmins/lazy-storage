@@ -1,0 +1,25 @@
+{
+  "name": {
+    "translate": "lazystorage.category.stone"
+  },
+  "icon": "minecraft:cobblestone",
+  "values": [
+    "#c:stones",
+    "#c:cobblestones",
+    "#minecraft:stone_bricks",
+    "#minecraft:stone_crafting_materials",
+    "#minecraft:stone_tool_materials",
+    "#c:sands",
+    "#c:gravels",
+    "#c:sandstone/blocks",
+    "#minecraft:dirt",
+    "#c:obsidians",
+    "minecraft:clay_ball",
+    "minecraft:clay",
+    "minecraft:flint",
+    "minecraft:calcite",
+    "minecraft:tuff",
+    "minecraft:dripstone_block",
+    "minecraft:pointed_dripstone"
+  ]
+}

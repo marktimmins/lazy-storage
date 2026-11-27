@@ -3,6 +3,7 @@ package com.lazystorage.client;
 import com.lazystorage.chest.LazyChestMenu;
 import com.lazystorage.network.RenameChestPayload;
 import com.lazystorage.platform.Services;
+import com.lazystorage.registry.ModRegistry;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -14,6 +15,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashSet;
@@ -24,6 +27,7 @@ import java.util.Set;
  * <ul>
  *     <li>Sort button, or middle-click anywhere in the chest area (SPEC.md 6.1)</li>
  *     <li>Sort-rule button</li>
+ *     <li>Tabs on the left: the chest's items, and its routing rules</li>
  *     <li>Click the title (marked with a pencil) to rename: Enter saves, Esc cancels, empty clears the label</li>
  *     <li>Shift + drag across slots quick-moves every slot you pass over (left to Mouse Tweaks when installed)</li>
  * </ul>
@@ -47,6 +51,8 @@ public class LazyChestScreen extends AbstractContainerScreen<LazyChestMenu> {
     private Component displayTitle;
     @Nullable
     private EditBox renameBox;
+    private Button itemsTab;
+    private Button rulesTab;
     /** Slots already quick-moved during the current shift-drag. */
     private final Set<Slot> shiftDragged = new HashSet<>();
 
@@ -61,6 +67,16 @@ public class LazyChestScreen extends AbstractContainerScreen<LazyChestMenu> {
     @Override
     protected void init() {
         super.init();
+        // Tabs on the left, like the controller terminal: this chest's items, and its rules.
+        itemsTab = addRenderableWidget(Button.builder(Component.empty(), b -> { })
+                .bounds(leftPos - 22, topPos + 4, 20, 20)
+                .tooltip(Tooltip.create(Component.translatable("lazystorage.gui.tab.items")))
+                .build());
+        itemsTab.active = false; // the open tab is shown pressed
+        rulesTab = addRenderableWidget(Button.builder(Component.empty(), b -> sendButton(LazyChestMenu.BUTTON_OPEN_RULES))
+                .bounds(leftPos - 22, topPos + 26, 20, 20)
+                .tooltip(Tooltip.create(Component.translatable("lazystorage.gui.tab.rules")))
+                .build());
         sortRuleButton = addRenderableWidget(Button.builder(menu.sortRule().label(),
                         b -> sendButton(LazyChestMenu.BUTTON_CYCLE_SORT_RULE))
                 .bounds(leftPos + 96, topPos + 3, 44, 12)
@@ -78,6 +94,8 @@ public class LazyChestScreen extends AbstractContainerScreen<LazyChestMenu> {
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         sortRuleButton.setMessage(menu.sortRule().label());
         super.render(graphics, mouseX, mouseY, partialTick);
+        graphics.renderItem(new ItemStack(ModRegistry.LAZY_CHEST), itemsTab.getX() + 2, itemsTab.getY() + 2);
+        graphics.renderItem(new ItemStack(Items.HOPPER), rulesTab.getX() + 2, rulesTab.getY() + 2);
         renderTooltip(graphics, mouseX, mouseY);
         if (renameBox == null && isOverTitle(mouseX, mouseY)) {
             graphics.renderTooltip(font, Component.translatable("lazystorage.gui.rename.tooltip"), mouseX, mouseY);

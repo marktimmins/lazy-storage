@@ -1,0 +1,37 @@
+{
+  "name": {
+    "translate": "lazystorage.category.redstone"
+  },
+  "icon": "minecraft:redstone",
+  "values": [
+    "#c:dusts/redstone",
+    "#c:storage_blocks/redstone",
+    "#minecraft:rails",
+    "#minecraft:buttons",
+    "minecraft:redstone_torch",
+    "minecraft:repeater",
+    "minecraft:comparator",
+    "minecraft:piston",
+    "minecraft:sticky_piston",
+    "minecraft:observer",
+    "minecraft:hopper",
+    "minecraft:dropper",
+    "minecraft:dispenser",
+    "minecraft:lever",
+    "minecraft:daylight_detector",
+    "minecraft:target",
+    "minecraft:tripwire_hook",
+    "minecraft:redstone_lamp",
+    "minecraft:note_block",
+    "minecraft:tnt",
+    "minecraft:crafter",
+    "minecraft:sculk_sensor",
+    "minecraft:calibrated_sculk_sensor",
+    "minecraft:stone_pressure_plate",
+    "minecraft:light_weighted_pressure_plate",
+    "minecraft:heavy_weighted_pressure_plate",
+    "minecraft:lightning_rod",
+    "minecraft:slime_block",
+    "minecraft:honey_block"
+  ]
+}

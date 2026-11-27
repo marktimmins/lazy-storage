@@ -1,0 +1,16 @@
+{
+  "name": {
+    "translate": "lazystorage.category.ingots_gems"
+  },
+  "icon": "minecraft:iron_ingot",
+  "values": [
+    "#c:ingots",
+    "#c:gems",
+    "#c:nuggets",
+    "#c:dusts",
+    "#c:storage_blocks",
+    "#minecraft:coals",
+    "minecraft:netherite_scrap",
+    "minecraft:amethyst_shard"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "name": {
+    "translate": "lazystorage.category.food"
+  },
+  "icon": "minecraft:bread",
+  "values": [
+    "#c:foods",
+    "#minecraft:fishes",
+    "#minecraft:meat"
+  ]
+}

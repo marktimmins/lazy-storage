@@ -1,0 +1,26 @@
+{
+  "name": {
+    "translate": "lazystorage.category.tools"
+  },
+  "icon": "minecraft:iron_pickaxe",
+  "values": [
+    "#minecraft:pickaxes",
+    "#minecraft:axes",
+    "#minecraft:shovels",
+    "#minecraft:hoes",
+    "#c:tools/mining_tool",
+    "#c:tools/fishing_rod",
+    "#c:tools/shear",
+    "#c:tools/brush",
+    "#c:tools/igniter",
+    "#minecraft:compasses",
+    "minecraft:clock",
+    "minecraft:spyglass",
+    "minecraft:lead",
+    "minecraft:bucket",
+    "minecraft:water_bucket",
+    "minecraft:lava_bucket",
+    "minecraft:carrot_on_a_stick",
+    "minecraft:warped_fungus_on_a_stick"
+  ]
+}

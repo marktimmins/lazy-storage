@@ -1,0 +1,34 @@
+{
+  "name": {
+    "translate": "lazystorage.category.mob_drops"
+  },
+  "icon": "minecraft:bone",
+  "values": [
+    "#c:bones",
+    "#c:strings",
+    "#c:leathers",
+    "#c:feathers",
+    "#c:gunpowders",
+    "#c:slime_balls",
+    "#c:ender_pearls",
+    "#c:rods/blaze",
+    "#c:eggs",
+    "minecraft:rotten_flesh",
+    "minecraft:spider_eye",
+    "minecraft:ghast_tear",
+    "minecraft:phantom_membrane",
+    "minecraft:rabbit_hide",
+    "minecraft:rabbit_foot",
+    "minecraft:ink_sac",
+    "minecraft:glow_ink_sac",
+    "minecraft:magma_cream",
+    "minecraft:prismarine_shard",
+    "minecraft:prismarine_crystals",
+    "minecraft:scute",
+    "minecraft:armadillo_scute",
+    "minecraft:breeze_rod",
+    "minecraft:nautilus_shell",
+    "minecraft:shulker_shell",
+    "#minecraft:skulls"
+  ]
+}

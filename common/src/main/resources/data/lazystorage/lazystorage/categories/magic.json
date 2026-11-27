@@ -1,0 +1,29 @@
+{
+  "name": {
+    "translate": "lazystorage.category.magic"
+  },
+  "icon": "minecraft:enchanted_book",
+  "values": [
+    "#c:potions",
+    "minecraft:potion",
+    "minecraft:splash_potion",
+    "minecraft:lingering_potion",
+    "minecraft:tipped_arrow",
+    "minecraft:enchanted_book",
+    "minecraft:experience_bottle",
+    "minecraft:glass_bottle",
+    "minecraft:nether_wart",
+    "minecraft:blaze_powder",
+    "minecraft:brewing_stand",
+    "minecraft:fermented_spider_eye",
+    "minecraft:glistering_melon_slice",
+    "minecraft:golden_carrot",
+    "minecraft:dragon_breath",
+    "minecraft:book",
+    "minecraft:writable_book",
+    "minecraft:enchanting_table",
+    "minecraft:bookshelf",
+    "minecraft:totem_of_undying",
+    "minecraft:ominous_bottle"
+  ]
+}

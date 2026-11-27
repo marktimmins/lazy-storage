@@ -2,6 +2,7 @@ package com.lazystorage.neoforge;
 
 import com.lazystorage.LazyStorage;
 import com.lazystorage.client.ControllerScreen;
+import com.lazystorage.client.StorageRulesScreen;
 import com.lazystorage.client.LazyChestRenderer;
 import com.lazystorage.client.LazyChestScreen;
 import com.lazystorage.client.LazyStorageClient;
@@ -23,6 +24,7 @@ public final class LazyStorageNeoForgeClient {
     static void onRegisterScreens(RegisterMenuScreensEvent event) {
         event.register(ModRegistry.LAZY_CHEST_MENU, LazyChestScreen::new);
         event.register(ModRegistry.CONTROLLER_MENU, ControllerScreen::new);
+        event.register(ModRegistry.STORAGE_RULES_MENU, StorageRulesScreen::new);
     }
 
     @SubscribeEvent

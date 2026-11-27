@@ -6,6 +6,10 @@ import com.lazystorage.client.ClientPayloadHandlers;
 import com.lazystorage.network.ControllerActionPayload;
 import com.lazystorage.network.LinkHighlightPayload;
 import com.lazystorage.network.NetworkContentsPayload;
+import com.lazystorage.network.EditMemberPayload;
+import com.lazystorage.network.NetworkMembersPayload;
+import com.lazystorage.network.RulesActionPayload;
+import com.lazystorage.network.RulesStatePayload;
 import com.lazystorage.network.RenameChestPayload;
 import com.lazystorage.registry.ModRegistry;
 import net.minecraft.core.registries.Registries;
@@ -16,6 +20,8 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import com.lazystorage.routing.Categories;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.items.wrapper.InvWrapper;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -30,6 +36,8 @@ public class LazyStorageNeoForge {
         modBus.addListener(LazyStorageNeoForge::onRegisterCapabilities);
         modBus.addListener(LazyStorageNeoForge::onRegisterPayloads);
         NeoForge.EVENT_BUS.addListener(LazyStorageNeoForge::onRightClickBlock);
+        // Item categories from datapacks (SPEC.md 5.3).
+        NeoForge.EVENT_BUS.addListener((AddReloadListenerEvent event) -> event.addListener(new Categories.Loader()));
     }
 
     /** Sneak + right-click applies items to Lazy Chests (vanilla never gives the block that click). */
@@ -47,11 +55,19 @@ public class LazyStorageNeoForge {
                 (payload, context) -> RenameChestPayload.handle(payload, (ServerPlayer) context.player()));
         registrar.playToServer(ControllerActionPayload.TYPE, ControllerActionPayload.STREAM_CODEC,
                 (payload, context) -> ControllerActionPayload.handle(payload, (ServerPlayer) context.player()));
+        registrar.playToServer(RulesActionPayload.TYPE, RulesActionPayload.STREAM_CODEC,
+                (payload, context) -> RulesActionPayload.handle(payload, (ServerPlayer) context.player()));
+        registrar.playToServer(EditMemberPayload.TYPE, EditMemberPayload.STREAM_CODEC,
+                (payload, context) -> EditMemberPayload.handle(payload, (ServerPlayer) context.player()));
         // The handler only runs on clients; the client class is resolved lazily, so dedicated servers never load it.
         registrar.playToClient(NetworkContentsPayload.TYPE, NetworkContentsPayload.STREAM_CODEC,
                 (payload, context) -> ClientPayloadHandlers.handleNetworkContents(payload));
         registrar.playToClient(LinkHighlightPayload.TYPE, LinkHighlightPayload.STREAM_CODEC,
                 (payload, context) -> ClientPayloadHandlers.handleLinkHighlight(payload));
+        registrar.playToClient(NetworkMembersPayload.TYPE, NetworkMembersPayload.STREAM_CODEC,
+                (payload, context) -> ClientPayloadHandlers.handleNetworkMembers(payload));
+        registrar.playToClient(RulesStatePayload.TYPE, RulesStatePayload.STREAM_CODEC,
+                (payload, context) -> ClientPayloadHandlers.handleRulesState(payload));
     }
 
     // RegisterEvent fires once per registry; NeoForge fires blocks and items before the others,

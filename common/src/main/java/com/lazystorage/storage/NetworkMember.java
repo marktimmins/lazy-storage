@@ -1,6 +1,8 @@
 package com.lazystorage.storage;
 
+import com.lazystorage.routing.StorageRules;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -16,4 +18,18 @@ public interface NetworkMember {
     BlockPos controllerPos();
 
     void setControllerPos(@Nullable BlockPos pos);
+
+    /** Routing settings (SPEC.md 5.1). */
+    StorageRules rules();
+
+    void setRules(StorageRules rules);
+
+    /** The player-given name, or null. */
+    @Nullable
+    Component label();
+
+    void setLabel(@Nullable Component label);
+
+    /** The label, or a default name such as "Lazy Chest" or "Connector: Barrel". */
+    Component displayLabel();
 }

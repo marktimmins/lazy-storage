@@ -21,7 +21,8 @@
     "fabric-gametest": [
       "com.lazystorage.fabric.FabricConnectorTests",
       "com.lazystorage.fabric.FabricLazyChestTests",
-      "com.lazystorage.fabric.FabricNetworkTests"
+      "com.lazystorage.fabric.FabricNetworkTests",
+      "com.lazystorage.fabric.FabricRoutingTests"
     ]
   },
   "depends": {

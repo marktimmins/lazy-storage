@@ -1,0 +1,25 @@
+{
+  "name": {
+    "translate": "lazystorage.category.plants"
+  },
+  "icon": "minecraft:wheat_seeds",
+  "values": [
+    "#minecraft:saplings",
+    "#minecraft:flowers",
+    "#minecraft:leaves",
+    "#c:seeds",
+    "#c:crops",
+    "#c:mushrooms",
+    "minecraft:bone_meal",
+    "minecraft:sugar_cane",
+    "minecraft:cactus",
+    "minecraft:vine",
+    "minecraft:lily_pad",
+    "minecraft:kelp",
+    "minecraft:moss_block",
+    "minecraft:short_grass",
+    "minecraft:tall_grass",
+    "minecraft:fern",
+    "minecraft:bamboo"
+  ]
+}

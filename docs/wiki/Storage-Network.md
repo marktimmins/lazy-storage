@@ -4,7 +4,8 @@ Place a **Storage Controller**, link your Lazy Chests to it, and every item in e
 searchable screen. Take items out and put items in from there, and they go into the right chest automatically.
 
 > **Status:** the network works: controller, linking (with visible links and Range Upgrades), Storage Connectors
-> for other mods' storage, merged view, taking and storing. Filters, priorities and Sort All are still to come 🚧.
+> for other mods' storage, merged view, taking and storing, and [filters, roles and priorities](Filters-and-Routing.md)
+> with the Chest Manager. Sort All is still to come 🚧.
 
 ## Setting up
 
@@ -26,13 +27,14 @@ auto-link by placing it touching the controller or a linked chest/connector).
 
 - Works with any block that offers an inventory to other mods: vanilla barrels, chests, shulker boxes, hoppers,
   and most modded storage. No per-mod support needed.
-- **Right-click a connector** to see what it's attached to and whether it's linked.
+- **Right-click a connector** to open its [rules](Filters-and-Routing.md) and see what it's attached to. A
+  connector facing a Lazy Chest uses that chest's own rules.
 - Two connectors on the same inventory are fine: it's only counted once. That includes one connector on each half
   of a vanilla double chest.
 - If the inventory is removed, the connector stays linked and just shows nothing until something is there again.
-- New items fill **Lazy Chests first**. A connected inventory only gets new items when it already holds that item
-  or the Lazy Chests are full. So a connector on a furnace won't swallow random items. Filters and roles 🚧 will
-  give full control.
+- Among storages with the same rules, new items fill **Lazy Chests first**. A connected inventory gets new items
+  when it already holds that item or the Lazy Chests are full, so a connector on a furnace won't swallow random
+  items. Set the connector to **Manual** to keep the network out of it completely, or give it filters.
 
 ### Seeing your links
 
@@ -87,8 +89,15 @@ about 1,200 and 3.4M is about 3,400,000. Hover over an item to see the exact amo
 | Shift + click an item in your inventory | Stores that stack |
 | **Deposit** button | Stores your whole inventory **except the hotbar** |
 
-New items go into a chest that already holds that item if there's room, otherwise into the first linked chest with
-space. Filters and priorities 🚧 will give you full control over this.
+Where new items go is set by each storage's [filters, role and priority](Filters-and-Routing.md). Without any
+rules, they go into a chest that already holds that item if there's room, otherwise into the first linked chest
+with space. If nothing has room, the item stays with you and the action bar says so.
+
+### Chest Manager
+
+The **tabs on the left** of the terminal switch between the items and the **Chest Manager**: a list of every
+linked chest and connector, where you can edit rules and **locate** a storage (it's highlighted through walls). See
+[Filters and Routing](Filters-and-Routing.md#chest-manager).
 
 ### Finding things
 
@@ -109,8 +118,5 @@ it doesn't move anything in your chests.
 
 | Feature | What it does |
 |---|---|
-| Locate button | Find any chest from the terminal (with the Chest Manager) |
-| Chest roles | **Filtered** (only matching items), **General** (items nobody asks for), **Overflow** (when filtered chests are full; put a comparator on it as a "storage needs attention" alarm), **Manual** |
-| Filters & priorities | Exact item, tag (`#c:ores`), mod or category. More specific filters win: a "Diamonds" chest beats a "Minerals" chest. |
 | Sort All | One button reorganises the whole network to match your rules |
 | Crafting | A 3x3 grid that fills recipes from your storage |

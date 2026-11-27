@@ -1,5 +1,6 @@
 package com.lazystorage.storage;
 
+import com.lazystorage.routing.StorageRules;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 
@@ -16,6 +17,11 @@ public interface NetworkStorage {
 
     /** The block that actually holds the items. Two links to the same inventory are counted once. */
     BlockPos pos();
+
+    /** Routing settings: role, filters, priority (SPEC.md 5.1). */
+    default StorageRules rules() {
+        return StorageRules.DEFAULT;
+    }
 
     /** Lazy Chests are preferred over connected inventories when opening up empty space for new items. */
     default boolean isLazyChest() {

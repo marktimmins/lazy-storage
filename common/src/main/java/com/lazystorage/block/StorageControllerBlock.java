@@ -54,8 +54,7 @@ public class StorageControllerBlock extends Block implements EntityBlock {
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!level.isClientSide && player instanceof ServerPlayer serverPlayer
                 && level.getBlockEntity(pos) instanceof StorageControllerBlockEntity controller) {
-            Services.PLATFORM.openMenu(serverPlayer, new SimpleMenuProvider(
-                    (id, inventory, p) -> new ControllerMenu(id, inventory, controller), getName()), 0);
+            ControllerMenu.open(serverPlayer, controller);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

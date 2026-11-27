@@ -1,6 +1,12 @@
 package com.lazystorage.storage;
 
 import com.lazystorage.network.NetworkContentsPayload;
+import com.lazystorage.network.NetworkMembersPayload;
+import com.lazystorage.routing.StorageRulesMenu;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.SimpleMenuProvider;
 import com.lazystorage.platform.Services;
 import com.lazystorage.registry.ModRegistry;
 import net.minecraft.server.level.ServerPlayer;
@@ -12,6 +18,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -39,6 +46,8 @@ public class ControllerMenu extends AbstractContainerMenu {
     public static final int INSERT_CARRIED = 4;      // left-click holding a different item / empty cell: store it all
     public static final int INSERT_ONE_CARRIED = 5;  // right-click holding an item: store one
     public static final int DEPOSIT_INVENTORY = 6;   // "Deposit" button: store the main inventory (not the hotbar)
+    public static final int SHOW_MEMBERS = 7;        // Chest Manager tab opened: start sending the member list
+    public static final int HIDE_MEMBERS = 8;        // back to the item grid: stop sending it
 
     private static final int PLAYER_INVENTORY_SLOTS = 36;
 
@@ -49,14 +58,24 @@ public class ControllerMenu extends AbstractContainerMenu {
     private int ticks;
     @Nullable
     private List<NetworkEntry> lastSent;
+    private boolean membersWanted;
+    @Nullable
+    private List<MemberInfo> lastMembersSent;
 
     // Client-side view of the network
     private List<NetworkEntry> clientContents = List.of();
     private int clientChestCount;
+    private List<MemberInfo> clientMembers = List.of();
 
     /** Client constructor. */
     public ControllerMenu(int containerId, Inventory inventory, int openData) {
         this(containerId, inventory, null);
+    }
+
+    /** Opens the terminal of {@code controller} for a player. */
+    public static void open(ServerPlayer player, StorageControllerBlockEntity controller) {
+        Services.PLATFORM.openMenu(player, new SimpleMenuProvider(
+                (id, inventory, p) -> new ControllerMenu(id, inventory, controller), controller.getBlockState().getBlock().getName()), 0);
     }
 
     /** Server constructor. */
@@ -88,6 +107,14 @@ public class ControllerMenu extends AbstractContainerMenu {
         return clientChestCount;
     }
 
+    public List<MemberInfo> clientMembers() {
+        return clientMembers;
+    }
+
+    public void setClientMembers(List<MemberInfo> members) {
+        this.clientMembers = members;
+    }
+
     public void setClientContents(List<NetworkEntry> contents, int chestCount) {
         this.clientContents = contents;
         this.clientChestCount = chestCount;
@@ -100,6 +127,32 @@ public class ControllerMenu extends AbstractContainerMenu {
         super.broadcastChanges();
         if (controller != null && player instanceof ServerPlayer serverPlayer && ticks++ % REFRESH_TICKS == 0) {
             sendContentsIfChanged(serverPlayer);
+            if (membersWanted) {
+                sendMembersIfChanged(serverPlayer);
+            }
+        }
+    }
+
+    private void sendMembersIfChanged(ServerPlayer serverPlayer) {
+        controller.network(); // prunes links to storages that are gone
+        List<MemberInfo> members = new ArrayList<>();
+        for (BlockPos pos : controller.linkedPositions()) {
+            members.add(MemberInfo.of(controller.getLevel(), pos));
+        }
+        if (lastMembersSent == null || !MemberInfo.same(members, lastMembersSent)) {
+            lastMembersSent = members;
+            Services.PLATFORM.sendToPlayer(serverPlayer, new NetworkMembersPayload(containerId, members));
+        }
+    }
+
+    /** Opens the rules editor for a storage linked to this controller (from the Chest Manager). */
+    public void editMember(ServerPlayer player, BlockPos pos) {
+        if (controller == null || controller.getLevel() == null || !controller.isLinked(pos) || !controller.getLevel().isLoaded(pos)) {
+            return;
+        }
+        if (controller.getLevel().getBlockEntity(pos) instanceof NetworkMember member
+                && controller.getBlockPos().equals(member.controllerPos())) {
+            StorageRulesMenu.open(player, member, controller, StorageRulesMenu.ORIGIN_CONTROLLER);
         }
     }
 
@@ -134,16 +187,32 @@ public class ControllerMenu extends AbstractContainerMenu {
             case TAKE_ALL -> takeToInventory(network, prototype, Integer.MAX_VALUE);
             case INSERT_CARRIED -> {
                 if (!carried.isEmpty()) {
-                    setCarried(network.insert(carried.copy()));
+                    ItemStack remainder = network.insert(carried.copy());
+                    setCarried(remainder);
+                    warnIfFull(remainder);
                 }
             }
             case INSERT_ONE_CARRIED -> {
-                if (!carried.isEmpty() && network.insert(carried.copyWithCount(1)).isEmpty()) {
-                    carried.shrink(1);
-                    setCarried(carried);
+                if (!carried.isEmpty()) {
+                    if (network.insert(carried.copyWithCount(1)).isEmpty()) {
+                        carried.shrink(1);
+                        setCarried(carried);
+                    } else {
+                        warnIfFull(carried);
+                    }
                 }
             }
             case DEPOSIT_INVENTORY -> depositMainInventory(network);
+            case SHOW_MEMBERS -> {
+                membersWanted = true;
+                lastMembersSent = null;
+                ticks = 0; // send on the next tick
+                return;
+            }
+            case HIDE_MEMBERS -> {
+                membersWanted = false;
+                return;
+            }
             default -> {
                 return;
             }
@@ -206,11 +275,25 @@ public class ControllerMenu extends AbstractContainerMenu {
     /** Stores everything in the main inventory rows; the hotbar is left alone. */
     private void depositMainInventory(StorageNetwork network) {
         Inventory inventory = player.getInventory();
+        boolean full = false;
         for (int i = 9; i < PLAYER_INVENTORY_SLOTS; i++) {
             ItemStack stack = inventory.items.get(i);
             if (!stack.isEmpty()) {
-                inventory.items.set(i, network.insert(stack.copy()));
+                ItemStack remainder = network.insert(stack.copy());
+                inventory.items.set(i, remainder);
+                full |= !remainder.isEmpty();
             }
+        }
+        if (full) {
+            player.displayClientMessage(Component.translatable("lazystorage.message.deposit_full").withStyle(ChatFormatting.RED), true);
+        }
+    }
+
+    /** "No room for Cobblestone" on the action bar when an insert left something behind (SPEC.md 5.2 step 4). */
+    private void warnIfFull(ItemStack remainder) {
+        if (!remainder.isEmpty()) {
+            player.displayClientMessage(Component.translatable("lazystorage.message.no_room", remainder.getHoverName())
+                    .withStyle(ChatFormatting.RED), true);
         }
     }
 
@@ -223,6 +306,7 @@ public class ControllerMenu extends AbstractContainerMenu {
         if (controller != null && slot.hasItem()) {
             ItemStack remainder = controller.network().insert(slot.getItem().copy());
             slot.setByPlayer(remainder);
+            warnIfFull(remainder);
             lastSent = null;
         }
         return ItemStack.EMPTY;

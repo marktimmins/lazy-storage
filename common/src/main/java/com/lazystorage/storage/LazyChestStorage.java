@@ -2,6 +2,7 @@ package com.lazystorage.storage;
 
 import com.lazystorage.chest.ContainerInsert;
 import com.lazystorage.chest.LazyChestBlockEntity;
+import com.lazystorage.routing.StorageRules;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 
@@ -13,6 +14,11 @@ public record LazyChestStorage(LazyChestBlockEntity chest) implements NetworkSto
     @Override
     public BlockPos pos() {
         return chest.getBlockPos();
+    }
+
+    @Override
+    public StorageRules rules() {
+        return chest.rules();
     }
 
     @Override

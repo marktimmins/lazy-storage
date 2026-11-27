@@ -43,6 +43,7 @@ Guidance for Claude (and other contributors) working on **Lazy Storage**, a Mine
 | `fabric/`, `neoforge/` | Entry points, platform-service implementations, client hooks, GameTest holders |
 | `common/.../platform/services/IPlatformHelper.java` | Loader abstraction (menu types with open data, opening menus, sending packets, BE types, creative tabs). Implemented per loader and loaded via `META-INF/services`. |
 | `common/.../registry/ModRegistry.java` | All registration, called from each loader in this order: data components → blocks → items → block entities → menus → creative tabs |
+| `common/.../routing/` | Routing rules (SPEC 5): `StorageRules` (role, filters, priority) on every `NetworkMember`, `FilterEntry`, datapack `Categories`, the rules editor menu. The insertion order itself is `StorageNetwork.insertionOrder`. |
 | `common/.../chest/` | Lazy Chest logic: block entity, menu, upgrades component, sort rules, colours |
 | `common/.../storage/` | Storage network: controller (links), `NetworkMember` (anything linkable: Lazy Chest, Connector), `NetworkStorage` (any inventory: `LazyChestStorage`, loader `FabricItemStorage` / `NeoForgeItemStorage` via `IPlatformHelper.findItemStorage`), `StorageNetwork` (merged view, routing, built fresh per operation), terminal menu |
 | `common/.../client/` | Screens, renderers, colour providers (registered by each loader's client entry point) |

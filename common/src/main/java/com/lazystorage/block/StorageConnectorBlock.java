@@ -5,7 +5,9 @@ import com.lazystorage.storage.NetworkLinking;
 import com.lazystorage.storage.StorageConnectorBlockEntity;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.ChatFormatting;
+import com.lazystorage.routing.StorageRulesMenu;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
@@ -78,15 +80,9 @@ public class StorageConnectorBlock extends DirectionalBlock implements EntityBlo
     /** Shows what the connector is attached to and whether it's linked. */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (!level.isClientSide && level.getBlockEntity(pos) instanceof StorageConnectorBlockEntity connector) {
-            Component target = level.getBlockState(connector.targetPos()).getBlock().getName();
-            Component status = connector.storage() == null
-                    ? Component.translatable("lazystorage.connector.no_inventory", target).withStyle(ChatFormatting.RED)
-                    : Component.translatable("lazystorage.connector.connected", target);
-            Component link = connector.controllerPos() == null
-                    ? Component.translatable("lazystorage.connector.unlinked").withStyle(ChatFormatting.GRAY)
-                    : Component.translatable("lazystorage.connector.linked").withStyle(ChatFormatting.AQUA);
-            player.displayClientMessage(Component.empty().append(status).append(" · ").append(link), true);
+        if (!level.isClientSide && player instanceof ServerPlayer serverPlayer
+                && level.getBlockEntity(pos) instanceof StorageConnectorBlockEntity connector) {
+            StorageRulesMenu.open(serverPlayer, connector, null, StorageRulesMenu.ORIGIN_NONE);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

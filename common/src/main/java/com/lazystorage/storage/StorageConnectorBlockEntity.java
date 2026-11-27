@@ -5,6 +5,12 @@ import com.lazystorage.block.StorageConnectorBlock;
 import com.lazystorage.chest.LazyChestBlockEntity;
 import com.lazystorage.platform.Services;
 import com.lazystorage.registry.ModRegistry;
+import com.lazystorage.routing.RulesNbt;
+import com.lazystorage.routing.StorageRules;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -35,6 +41,9 @@ public class StorageConnectorBlockEntity extends BlockEntity implements NetworkM
 
     @Nullable
     private BlockPos controllerPos;
+    private StorageRules rules = StorageRules.DEFAULT;
+    @Nullable
+    private Component label;
 
     public StorageConnectorBlockEntity(BlockPos pos, BlockState state) {
         super(ModRegistry.STORAGE_CONNECTOR_BE, pos, state);
@@ -67,7 +76,7 @@ public class StorageConnectorBlockEntity extends BlockEntity implements NetworkM
         }
         NetworkStorage storage = Services.PLATFORM.findItemStorage(level, target, facing().getOpposite());
         BlockPos key = inventoryKey(target, state);
-        return storage == null || key.equals(storage.pos()) ? storage : new KeyedStorage(storage, key);
+        return storage == null ? null : new ConnectedStorage(storage, key, rules);
     }
 
     /**
@@ -84,11 +93,19 @@ public class StorageConnectorBlockEntity extends BlockEntity implements NetworkM
         return target.immutable();
     }
 
-    /** A storage identified by a different position than the block it was found at (see {@link #inventoryKey}). */
-    private record KeyedStorage(NetworkStorage inner, BlockPos pos) implements NetworkStorage {
+    /**
+     * The faced inventory as the network sees it: with this connector's rules, and identified by
+     * {@link #inventoryKey} so the same inventory is never counted twice.
+     */
+    private record ConnectedStorage(NetworkStorage inner, BlockPos pos, StorageRules rules) implements NetworkStorage {
         @Override
         public void forEachStack(Consumer<ItemStack> visitor) {
             inner.forEachStack(visitor);
+        }
+
+        @Override
+        public boolean contains(ItemStack prototype) {
+            return inner.contains(prototype);
         }
 
         @Override
@@ -100,6 +117,55 @@ public class StorageConnectorBlockEntity extends BlockEntity implements NetworkM
         public ItemStack insert(ItemStack stack) {
             return inner.insert(stack);
         }
+    }
+
+    // ---- network member ---------------------------------------------------------------------------------------
+
+    @Override
+    public StorageRules rules() {
+        return rules;
+    }
+
+    @Override
+    public void setRules(StorageRules rules) {
+        this.rules = rules;
+        setChanged();
+    }
+
+    @Nullable
+    @Override
+    public Component label() {
+        return label;
+    }
+
+    @Override
+    public void setLabel(@Nullable Component label) {
+        this.label = label;
+        setChanged();
+    }
+
+    /** The label, or "Connector: Barrel" after the faced block. */
+    @Override
+    public Component displayLabel() {
+        if (label != null) {
+            return label;
+        }
+        return Component.translatable("lazystorage.connector.default_name", targetName());
+    }
+
+    private Component targetName() {
+        return level == null ? Component.literal("?") : level.getBlockState(targetPos()).getBlock().getName();
+    }
+
+    /** "Connected to Barrel", or a warning that there's no inventory. */
+    public Component status() {
+        if (storage() == null) {
+            return Component.translatable("lazystorage.connector.no_inventory", targetName()).withStyle(ChatFormatting.RED);
+        }
+        if (level != null && level.getBlockEntity(targetPos()) instanceof LazyChestBlockEntity) {
+            return Component.translatable("lazystorage.connector.lazy_chest_rules", targetName());
+        }
+        return Component.translatable("lazystorage.connector.connected", targetName());
     }
 
     @Nullable
@@ -118,6 +184,8 @@ public class StorageConnectorBlockEntity extends BlockEntity implements NetworkM
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         controllerPos = tag.contains("Controller", Tag.TAG_LONG) ? BlockPos.of(tag.getLong("Controller")) : null;
+        rules = RulesNbt.load(tag, registries);
+        label = tag.contains("CustomName", Tag.TAG_STRING) ? Component.Serializer.fromJson(tag.getString("CustomName"), registries) : null;
     }
 
     @Override
@@ -126,5 +194,35 @@ public class StorageConnectorBlockEntity extends BlockEntity implements NetworkM
         if (controllerPos != null) {
             tag.putLong("Controller", controllerPos.asLong());
         }
+        RulesNbt.save(tag, registries, rules);
+        if (label != null) {
+            tag.putString("CustomName", Component.Serializer.toJson(label, registries));
+        }
+    }
+
+    // Rules and label stay on the dropped item (see the loot table's copy_components).
+
+    @Override
+    protected void applyImplicitComponents(DataComponentInput input) {
+        super.applyImplicitComponents(input);
+        label = input.get(DataComponents.CUSTOM_NAME);
+        rules = input.getOrDefault(ModRegistry.STORAGE_RULES, StorageRules.DEFAULT);
+    }
+
+    @Override
+    protected void collectImplicitComponents(DataComponentMap.Builder builder) {
+        super.collectImplicitComponents(builder);
+        builder.set(DataComponents.CUSTOM_NAME, label);
+        if (!rules.isDefault()) {
+            builder.set(ModRegistry.STORAGE_RULES, rules);
+        }
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void removeComponentsFromTag(CompoundTag tag) {
+        super.removeComponentsFromTag(tag);
+        tag.remove("Rules");
+        tag.remove("CustomName");
     }
 }

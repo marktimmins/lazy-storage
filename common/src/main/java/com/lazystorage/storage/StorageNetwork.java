@@ -1,9 +1,12 @@
 package com.lazystorage.storage;
 
 import com.lazystorage.chest.LazyChestBlockEntity;
+import com.lazystorage.routing.StorageRole;
+import com.lazystorage.routing.StorageRules;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -12,11 +15,7 @@ import java.util.Map;
  * A snapshot view over the storages a controller can currently reach: linked Lazy Chests, plus the inventories
  * that linked Storage Connectors face. Cheap to create; build a fresh one per operation rather than holding on to it.
  * <p>
- * Routing is deliberately simple until filters, roles and priorities arrive (M4):
- * <ol>
- *     <li>storages that already hold the item (in link order)</li>
- *     <li>then empty space: Lazy Chests first, then connected inventories</li>
- * </ol>
+ * Inserting follows the routing rules of SPEC.md 5.2 (see {@link #insertionOrder}).
  */
 public final class StorageNetwork {
 
@@ -97,27 +96,69 @@ public final class StorageNetwork {
      */
     public ItemStack insert(ItemStack stack) {
         ItemStack remaining = stack;
-        // Pass 1: storages that already hold this item, so like items stay together.
-        for (NetworkStorage storage : storages) {
+        for (NetworkStorage storage : insertionOrder(stack)) {
             if (remaining.isEmpty()) {
-                return remaining;
+                break;
             }
-            if (storage.contains(remaining)) {
-                remaining = storage.insert(remaining);
-            }
-        }
-        // Pass 2: empty space, Lazy Chests before connected inventories.
-        for (boolean lazyChests : new boolean[]{true, false}) {
-            for (NetworkStorage storage : storages) {
-                if (remaining.isEmpty()) {
-                    return remaining;
-                }
-                if (storage.isLazyChest() == lazyChests) {
-                    remaining = storage.insert(remaining);
-                }
-            }
+            remaining = storage.insert(remaining);
         }
         return remaining;
+    }
+
+    /**
+     * The storages an item may go into, best first (SPEC.md 5.2):
+     * <ol>
+     *     <li>If any Filtered storage asks for the item ("requested"): those storages, most specific filter first
+     *     (exact item, then tag, then mod, then category, then blacklists), then by priority. After them come
+     *     Overflow storages, then General ones.</li>
+     *     <li>Otherwise ("unrequested"): General storages only.</li>
+     * </ol>
+     * Manual storages never receive items. A storage set to "only items already here" is skipped unless it
+     * already holds the item. Ties are broken by priority, then storages already holding the item, then Lazy Chests
+     * before connected inventories, then link order.
+     */
+    public List<NetworkStorage> insertionOrder(ItemStack stack) {
+        List<Candidate> filtered = new ArrayList<>();
+        List<Candidate> overflow = new ArrayList<>();
+        List<Candidate> general = new ArrayList<>();
+        for (int i = 0; i < storages.size(); i++) {
+            NetworkStorage storage = storages.get(i);
+            StorageRules rules = storage.rules();
+            if (rules.role() == StorageRole.MANUAL) {
+                continue;
+            }
+            int specificity = rules.role() == StorageRole.FILTERED ? rules.specificity(stack) : 0;
+            if (specificity < 0) {
+                continue;
+            }
+            boolean holds = storage.contains(stack);
+            if (rules.onlyExisting() && !holds) {
+                continue;
+            }
+            Candidate candidate = new Candidate(storage, specificity, rules.priority(), holds, i);
+            switch (rules.role()) {
+                case FILTERED -> filtered.add(candidate);
+                case OVERFLOW -> overflow.add(candidate);
+                default -> general.add(candidate);
+            }
+        }
+        List<NetworkStorage> order = new ArrayList<>();
+        if (!filtered.isEmpty()) {
+            filtered.sort(Comparator.comparingInt(Candidate::specificity).reversed().thenComparing(Candidate.TIE_BREAK));
+            overflow.sort(Candidate.TIE_BREAK);
+            filtered.forEach(c -> order.add(c.storage()));
+            overflow.forEach(c -> order.add(c.storage()));
+        }
+        general.sort(Candidate.TIE_BREAK);
+        general.forEach(c -> order.add(c.storage()));
+        return order;
+    }
+
+    private record Candidate(NetworkStorage storage, int specificity, int priority, boolean holds, int linkIndex) {
+        static final Comparator<Candidate> TIE_BREAK = Comparator.comparingInt(Candidate::priority).reversed()
+                .thenComparing(Candidate::holds, Comparator.reverseOrder())
+                .thenComparing(c -> c.storage().isLazyChest(), Comparator.reverseOrder())
+                .thenComparingInt(Candidate::linkIndex);
     }
 
     /** Hash key treating stacks with the same item and components as equal (count ignored). */

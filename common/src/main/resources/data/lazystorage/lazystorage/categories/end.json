@@ -1,0 +1,23 @@
+{
+  "name": {
+    "translate": "lazystorage.category.end"
+  },
+  "icon": "minecraft:end_stone",
+  "values": [
+    "#c:end_stones",
+    "minecraft:end_stone_bricks",
+    "minecraft:purpur_block",
+    "minecraft:purpur_pillar",
+    "minecraft:purpur_slab",
+    "minecraft:purpur_stairs",
+    "minecraft:chorus_fruit",
+    "minecraft:popped_chorus_fruit",
+    "minecraft:chorus_flower",
+    "minecraft:end_rod",
+    "minecraft:ender_eye",
+    "minecraft:end_crystal",
+    "minecraft:dragon_egg",
+    "minecraft:dragon_head",
+    "#c:shulker_boxes"
+  ]
+}

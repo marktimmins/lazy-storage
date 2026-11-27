@@ -13,13 +13,14 @@
 | **Sneak +** right-click with Range Upgrade | Storage Controller | Extend link range (up to 3) |
 | Place a Lazy Chest or Connector touching a controller or linked block | | Auto-link it to that network |
 | Place a Storage Connector against a block | Any inventory | The connector faces that block |
-| Right-click | Storage Connector | Show what it's attached to and whether it's linked |
+| Right-click | Storage Connector | Open its rules (filters, role, priority, name) |
 
 ## In the Lazy Chest screen
 
 | Input | Action |
 |---|---|
 | Click the title ✏️ | Rename (Enter = save, Esc = cancel, empty = remove label) |
+| Tabs on the left | Switch between the chest's items and its [rules](Filters-and-Routing.md) (hopper icon) |
 | **Sort** button / middle-click over chest slots | Sort the chest |
 | Sort-rule button | Cycle Name → Mod → Count → Type |
 | Shift + click | Quick-move a stack |
@@ -55,3 +56,30 @@ lets Mouse Tweaks handle it, in our screens and everywhere else.
 | ⌨ / E button (next to the search box) | Switch between **typing mode** (default: search selected on open, E types an "e") and **inventory-key mode** (E closes the terminal; click the search box to type) |
 | Name / Count / Mod button | Change the order shown |
 | Mouse wheel / drag scrollbar | Scroll |
+| Tabs on the left | Switch between items and the **Chest Manager** |
+
+## Chest Manager (controller terminal tab)
+
+| Input | Action |
+|---|---|
+| Click a row | Edit that storage's rules (**Back** returns here) |
+| Click the target icon on a row | Locate the storage: highlighted through walls for 10 seconds |
+| Type | Filter the list by name |
+
+## Rules screen
+
+| Input | Action |
+|---|---|
+| Click an empty filter slot holding an item | Add that item as a filter |
+| Click an empty filter slot empty-handed | Pick from every item in the game (type to search, Shift + click to pick several) |
+| Shift + click an item in your inventory | Add it as a filter (the item stays put) |
+| Click a filter | Switch it between the item, its tags, its mod and its categories |
+| Right-click a filter | Remove it |
+| Type in the box + Enter | Add `#tag`, `@mod`, `%category` or an item id. Right-click the box to clear it. |
+| **Category** button | Pick a category from a list |
+| Role button | Cycle Filtered → General → Overflow → Manual (Shift: backwards) |
+| Whitelist / Blacklist button | Switch mode (Filtered only) |
+| **-** / **+** | Priority down / up (Shift: by 10) |
+| Click the name | Rename (Enter saves) |
+| Mouse wheel / drag scrollbar | Scroll the filters once there are more than 4 rows |
+| Tabs on the left (Lazy Chest only) | Back to the chest's items |

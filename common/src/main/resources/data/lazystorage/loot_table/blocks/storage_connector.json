@@ -7,7 +7,17 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "lazystorage:storage_connector"
+          "name": "lazystorage:storage_connector",
+          "functions": [
+            {
+              "function": "minecraft:copy_components",
+              "source": "block_entity",
+              "include": [
+                "minecraft:custom_name",
+                "lazystorage:storage_rules"
+              ]
+            }
+          ]
         }
       ],
       "conditions": [

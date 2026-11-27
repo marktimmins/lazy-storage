@@ -1,0 +1,19 @@
+{
+  "name": {
+    "translate": "lazystorage.category.armour"
+  },
+  "icon": "minecraft:iron_chestplate",
+  "values": [
+    "#minecraft:enchantable/armor",
+    "#c:armors",
+    "minecraft:elytra",
+    "minecraft:turtle_helmet",
+    "#minecraft:trim_templates",
+    "minecraft:wolf_armor",
+    "minecraft:saddle",
+    "minecraft:leather_horse_armor",
+    "minecraft:iron_horse_armor",
+    "minecraft:golden_horse_armor",
+    "minecraft:diamond_horse_armor"
+  ]
+}

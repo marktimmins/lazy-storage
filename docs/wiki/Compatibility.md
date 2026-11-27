@@ -44,3 +44,22 @@ with no per-mod code.
 
 **Modpack makers:** add blocks to the block tag `lazystorage:connector_blacklist` to stop connectors attaching to
 them (e.g. another storage mod's network interface, if it causes trouble).
+
+## Categories
+
+The [filter categories](Filters-and-Routing.md#categories) are datapack files in
+`data/<namespace>/lazystorage/categories/<name>.json`:
+
+```json
+{
+  "name": {"translate": "lazystorage.category.ores"},
+  "icon": "minecraft:iron_ore",
+  "values": ["#c:ores", "#c:raw_materials", "minecraft:ancient_debris"]
+}
+```
+
+- `name` is any text component, e.g. `"name": "Magic Crystals"`.
+- `values` lists item tags (`#...`) and item ids. Tags and items from mods that aren't installed are ignored.
+- Add a file to make a new category, or use the same path as one of ours
+  (`data/lazystorage/lazystorage/categories/ores.json`) to replace it. `/reload` picks up changes.
+- Categories mostly use common `c:` tags, so most modded items are categorised without any extra files.

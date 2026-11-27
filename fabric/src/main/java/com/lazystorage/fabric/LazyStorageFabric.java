@@ -5,6 +5,10 @@ import com.lazystorage.chest.LazyChestInteractions;
 import com.lazystorage.network.ControllerActionPayload;
 import com.lazystorage.network.LinkHighlightPayload;
 import com.lazystorage.network.NetworkContentsPayload;
+import com.lazystorage.network.EditMemberPayload;
+import com.lazystorage.network.NetworkMembersPayload;
+import com.lazystorage.network.RulesActionPayload;
+import com.lazystorage.network.RulesStatePayload;
 import com.lazystorage.network.RenameChestPayload;
 import com.lazystorage.registry.ModRegistry;
 import net.fabricmc.api.ModInitializer;
@@ -13,7 +17,12 @@ import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.transfer.v1.item.InventoryStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
+import net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener;
+import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
+import com.lazystorage.routing.Categories;
 import net.minecraft.core.Registry;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.PackType;
 import net.minecraft.core.registries.BuiltInRegistries;
 
 public class LazyStorageFabric implements ModInitializer {
@@ -32,13 +41,29 @@ public class LazyStorageFabric implements ModInitializer {
         ServerPlayNetworking.registerGlobalReceiver(RenameChestPayload.TYPE, (payload, context) -> RenameChestPayload.handle(payload, context.player()));
         PayloadTypeRegistry.playC2S().register(ControllerActionPayload.TYPE, ControllerActionPayload.STREAM_CODEC);
         ServerPlayNetworking.registerGlobalReceiver(ControllerActionPayload.TYPE, (payload, context) -> ControllerActionPayload.handle(payload, context.player()));
+        PayloadTypeRegistry.playC2S().register(RulesActionPayload.TYPE, RulesActionPayload.STREAM_CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(RulesActionPayload.TYPE, (payload, context) -> RulesActionPayload.handle(payload, context.player()));
+        PayloadTypeRegistry.playC2S().register(EditMemberPayload.TYPE, EditMemberPayload.STREAM_CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(EditMemberPayload.TYPE, (payload, context) -> EditMemberPayload.handle(payload, context.player()));
         PayloadTypeRegistry.playS2C().register(NetworkContentsPayload.TYPE, NetworkContentsPayload.STREAM_CODEC);
+        PayloadTypeRegistry.playS2C().register(NetworkMembersPayload.TYPE, NetworkMembersPayload.STREAM_CODEC);
+        PayloadTypeRegistry.playS2C().register(RulesStatePayload.TYPE, RulesStatePayload.STREAM_CODEC);
         PayloadTypeRegistry.playS2C().register(LinkHighlightPayload.TYPE, LinkHighlightPayload.STREAM_CODEC);
+
+        // Item categories from datapacks (SPEC.md 5.3).
+        ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(new CategoryLoader());
 
         // Sneak + right-click applies items to Lazy Chests (vanilla never gives the block that click).
         UseBlockCallback.EVENT.register(LazyChestInteractions::onUseBlock);
 
         // Expose Lazy Chests to pipes and other mods via the Transfer API (SPEC.md 7.1).
         ItemStorage.SIDED.registerForBlockEntity((chest, side) -> InventoryStorage.of(chest, side), ModRegistry.LAZY_CHEST_BE);
+    }
+
+    private static final class CategoryLoader extends Categories.Loader implements IdentifiableResourceReloadListener {
+        @Override
+        public ResourceLocation getFabricId() {
+            return ID;
+        }
     }
 }

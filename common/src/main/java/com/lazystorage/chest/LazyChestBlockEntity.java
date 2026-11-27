@@ -1,6 +1,8 @@
 package com.lazystorage.chest;
 
 import com.lazystorage.registry.ModRegistry;
+import com.lazystorage.routing.RulesNbt;
+import com.lazystorage.routing.StorageRules;
 import com.lazystorage.storage.NetworkMember;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -50,6 +52,7 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
     /** The controller this chest is linked to (see StorageControllerBlockEntity). Not carried on the item. */
     @Nullable
     private BlockPos controllerPos;
+    private StorageRules rules = StorageRules.DEFAULT;
 
     public LazyChestBlockEntity(BlockPos pos, BlockState state) {
         super(ModRegistry.LAZY_CHEST_BE, pos, state);
@@ -140,6 +143,33 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
     public void rename(@Nullable Component name) {
         customName = name;
         markUpdated();
+    }
+
+    @Override
+    public StorageRules rules() {
+        return rules;
+    }
+
+    @Override
+    public void setRules(StorageRules rules) {
+        this.rules = rules;
+        setChanged();
+    }
+
+    @Nullable
+    @Override
+    public Component label() {
+        return customName;
+    }
+
+    @Override
+    public void setLabel(@Nullable Component label) {
+        rename(label);
+    }
+
+    @Override
+    public Component displayLabel() {
+        return getName();
     }
 
     @Nullable
@@ -294,6 +324,7 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
         sortRule = SortRule.byId(tag.getInt("SortRule"));
         customName = tag.contains("CustomName", 8) ? parseCustomNameSafe(tag.getString("CustomName"), registries) : null;
         controllerPos = tag.contains("Controller", Tag.TAG_LONG) ? BlockPos.of(tag.getLong("Controller")) : null;
+        rules = RulesNbt.load(tag, registries);
         loadItems(tag, registries);
     }
 
@@ -350,6 +381,7 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
             tag.putString("CustomName", Component.Serializer.toJson(customName, registries));
         }
         saveItems(tag, registries);
+        RulesNbt.save(tag, registries, rules);
         if (controllerPos != null) {
             tag.putLong("Controller", controllerPos.asLong());
         }
@@ -367,6 +399,7 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
         applyUpgrades(input.getOrDefault(ModRegistry.CHEST_UPGRADES, ChestUpgrades.DEFAULT));
         super.applyImplicitComponents(input);
         customName = input.get(DataComponents.CUSTOM_NAME);
+        rules = input.getOrDefault(ModRegistry.STORAGE_RULES, StorageRules.DEFAULT);
     }
 
     @Override
@@ -380,6 +413,9 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
         if (!upgrades.isDefault()) {
             builder.set(ModRegistry.CHEST_UPGRADES, upgrades);
         }
+        if (!rules.isDefault()) {
+            builder.set(ModRegistry.STORAGE_RULES, rules);
+        }
     }
 
     @Override
@@ -389,6 +425,7 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
         tag.remove("Pearls");
         tag.remove("StackTier");
         tag.remove("SortRule");
+        tag.remove("Rules");
     }
 
     // ---- client sync (label renderer only needs name + settings, never the contents) ------------------------------

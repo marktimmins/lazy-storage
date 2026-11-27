@@ -1,0 +1,22 @@
+{
+  "name": {
+    "translate": "lazystorage.category.building"
+  },
+  "icon": "minecraft:bricks",
+  "values": [
+    "#minecraft:slabs",
+    "#minecraft:stairs",
+    "#minecraft:walls",
+    "#c:glass_blocks",
+    "#c:glass_panes",
+    "#minecraft:wool",
+    "#minecraft:wool_carpets",
+    "#minecraft:terracotta",
+    "#c:glazed_terracottas",
+    "#c:concretes",
+    "#c:concrete_powders",
+    "#c:bricks",
+    "minecraft:brick",
+    "minecraft:nether_brick"
+  ]
+}

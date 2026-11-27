@@ -1,0 +1,15 @@
+{
+  "name": {
+    "translate": "lazystorage.category.ores"
+  },
+  "icon": "minecraft:iron_ore",
+  "values": [
+    "#c:ores",
+    "#c:raw_materials",
+    "#c:raw_blocks",
+    "#c:storage_blocks/raw_iron",
+    "#c:storage_blocks/raw_gold",
+    "#c:storage_blocks/raw_copper",
+    "minecraft:ancient_debris"
+  ]
+}

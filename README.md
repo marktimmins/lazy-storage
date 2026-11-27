@@ -7,8 +7,8 @@ See [SPEC.md](SPEC.md) for the full design and milestone plan.
 
 ## Status
 
-**M3: Storage Connector** done: other mods' storage joins the network. Next is M4: routing (filters, roles,
-priorities, categories) and the Chest Manager.
+**M4: Routing** done: filters, roles, priorities, categories and the Chest Manager with Locate. Next is M5: Sort
+All, which reorganises the whole network by those rules.
 
 **Player documentation:** see the [wiki](docs/wiki/Home.md). It covers recipes, every Lazy Chest mechanic and the
 controls, and it's kept up to date as features land.

@@ -6,6 +6,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
+import com.lazystorage.routing.StorageRulesMenu;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
@@ -31,6 +33,7 @@ public class LazyChestMenu extends AbstractContainerMenu {
 
     public static final int BUTTON_SORT = 0;
     public static final int BUTTON_CYCLE_SORT_RULE = 1;
+    public static final int BUTTON_OPEN_RULES = 2;
     /** Button ids from this value upward set the scroll row: id = BUTTON_SCROLL_BASE + row. */
     public static final int BUTTON_SCROLL_BASE = 100;
 
@@ -159,6 +162,11 @@ public class LazyChestMenu extends AbstractContainerMenu {
         switch (id) {
             case BUTTON_SORT -> chest.sortContents();
             case BUTTON_CYCLE_SORT_RULE -> chest.cycleSortRule();
+            case BUTTON_OPEN_RULES -> {
+                if (player instanceof ServerPlayer serverPlayer) {
+                    StorageRulesMenu.open(serverPlayer, chest, null, StorageRulesMenu.ORIGIN_CHEST);
+                }
+            }
             default -> {
                 return false;
             }

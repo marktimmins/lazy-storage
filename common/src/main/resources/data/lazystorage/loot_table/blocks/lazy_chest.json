@@ -14,7 +14,8 @@
               "source": "block_entity",
               "include": [
                 "minecraft:custom_name",
-                "lazystorage:chest_upgrades"
+                "lazystorage:chest_upgrades",
+                "lazystorage:storage_rules"
               ]
             },
             {

@@ -1,0 +1,125 @@
+# Filters and Routing
+
+Tell each storage what belongs in it once, and the network puts every new item in the right place. This works for
+items you store from the terminal (and later for Sort All 🚧).
+
+## Opening a storage's rules
+
+| Storage | How |
+|---|---|
+| Lazy Chest | Open it and click the **rules tab** (hopper icon) on the left. The tab above it returns to the items. |
+| Storage Connector | Right-click it |
+| Anything linked to a controller | Open the controller, go to the **Chest Manager** tab (left side), click a row |
+
+The rules screen has the storage's **name** at the top (click to edit; empty means the default name), what it's
+connected to, its role and priority, and for Filtered storages the filters. Other roles show what they do in place
+of the filters.
+
+## Roles
+
+| Role | Takes |
+|---|---|
+| **General** (default) | Items no Filtered storage asks for. A new storage starts as General, so a network without rules stores anything anywhere. |
+| **Filtered** | Only items its filters allow |
+| **Overflow** | Items that *do* have a Filtered storage, when all of those are full. Unwanted items skip it. Put a comparator on an Overflow chest and wire up a lamp: when it lights up, your storage needs attention. |
+| **Manual** | Nothing. The network never puts items in it. You can still take its contents out through the terminal. |
+
+Click the role button to change it (Shift + click goes backwards). Filters only show for **Filtered** storages. If
+you switch a Filtered storage to another role, its filters are kept (but ignored) and come back when you switch it
+to Filtered again.
+
+## Filters
+
+A storage can have as many filters as you like. The grid always keeps a free slot (marked **+**): it grows a row at
+a time, and scrolls once it has more than 4 rows. Each filter is:
+
+| Filter | Example | Matches |
+|---|---|---|
+| Item | Diamond | That item (enchantments, damage and names don't matter) |
+| Tag | `#c:ores` | Every item with the tag, including modded ones |
+| Mod | `@create` | Every item from that mod |
+| Category | Ores & Raw | A ready-made group, see below |
+
+**Adding filters**
+- Click an empty slot with an item on your cursor, or Shift + click an item in your inventory. The item stays
+  where it is; only the filter is added.
+- Click an empty slot with nothing on your cursor to **pick from every item** in the game, even ones you don't
+  have. Type to search. Shift + click to pick several at once.
+- Type in the box above the grid and press **Enter**: `#c:ores`, `@create`, `%ores` or `diamond`. A typo turns the
+  text red.
+- Click **Category** to pick a category from a list.
+
+**Changing filters**
+- **Click** a filter that was made from an item to switch it to that item's tags, its mod or its categories, and
+  back. For example: Raw Iron → `#c:raw_materials` → ... → Minecraft → Ores & Raw → Raw Iron. Tags are tinted blue,
+  mods purple, categories green.
+- **Right-click** a filter to remove it.
+
+**Whitelist / Blacklist** (the button next to the role): a whitelist takes only matching items. A blacklist takes *everything except* matching
+items.
+
+**Only items it already holds:** the storage only takes item types it already has. Handy for a hand-sorted chest
+that should top up but never collect new things. This works for any role.
+
+## Priority
+
+Higher priority fills first. Use **-** and **+** (Shift: by 10). The default is 0, and negative numbers work too. Manual storages have no priority (or "only items it already holds"), since they never receive items.
+
+## Where an item goes
+
+When you store an item, the network tries storages in this order:
+
+1. **Filtered storages that want it.** The most specific filter wins: an exact item beats a tag, a tag beats a
+   mod, a mod beats a category, and a blacklist comes last. So a "Diamonds" chest fills before a "Gems" chest,
+   even if the Gems chest has a higher priority. Equally specific storages fill by priority.
+2. **Overflow storages**, if step 1 found a storage that wants the item but it's full.
+3. **General storages.**
+
+Ties are broken by priority, then storages that already hold the item, then Lazy Chests before connected
+inventories. Inside a storage, items stack onto existing stacks before using empty slots.
+
+If nothing takes an item, it stays on your cursor or in your inventory, and you're told there's no room.
+
+## Chest Manager
+
+In the controller terminal, click the **Lazy Chest tab** on the left. Every linked storage is listed with its
+name, role, number of filters, priority, and for Lazy Chests how many slots are used. Filtered storages are listed
+first, in about the order items reach them.
+
+- **Click a row** to edit that storage's rules. **Back** returns to the Chest Manager.
+- **Click the target icon** on the right of a row to **locate** it: the terminal closes, the storage is
+  highlighted through walls for 10 seconds, and chat tells you where it is and how far away.
+- The search box filters the list by name.
+- Storages in unloaded chunks show as "Not loaded". You can't edit them until you're close enough.
+
+The **chest tab** above it returns to the items.
+
+## Categories
+
+| Category | For example |
+|---|---|
+| Ores & Raw | Ores, raw iron, ancient debris |
+| Ingots & Gems | Ingots, gems, nuggets, dusts, storage blocks, coal |
+| Wood | Logs, planks, wooden slabs, stairs, doors, sticks |
+| Stone | Stone, cobblestone, sand, gravel, dirt, clay, flint |
+| Building Blocks | Slabs, stairs, walls, glass, wool, terracotta, concrete, bricks |
+| Plants & Seeds | Saplings, flowers, leaves, seeds, crops, mushrooms |
+| Food | Anything edible |
+| Mob Drops | Bones, string, gunpowder, ender pearls, slime, leather, feathers |
+| Redstone | Redstone, repeaters, pistons, hoppers, rails |
+| Tools | Pickaxes, axes, shovels, hoes, shears, buckets |
+| Weapons | Swords, bows, crossbows, tridents, maces, arrows, shields |
+| Armour | All armour, elytra, horse armour, trim templates |
+| Enchanting & Potions | Potions, enchanted books, brewing ingredients |
+| Nether | Netherrack, nether wood, quartz, glowstone, basalt |
+| End | End stone, purpur, chorus, shulker boxes |
+
+Categories use the common `c:` tags too, so modded items fall into them automatically. An item can be in more
+than one category.
+
+**Modpack makers:** categories are datapack files, see [Compatibility](Compatibility.md#categories).
+
+## Breaking a storage
+
+Lazy Chests and Storage Connectors **keep their rules and name** on the dropped item. They need re-linking after
+being placed again.

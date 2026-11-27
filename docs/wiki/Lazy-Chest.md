@@ -70,7 +70,8 @@ Sorting also **compacts** the chest: partial stacks of the same item are merged.
 ## Breaking a Lazy Chest
 
 - **Contents spill** on the ground, like a vanilla chest.
-- The dropped chest **keeps** its slot upgrades, colour, label and sort rule. Its tooltip shows the slot count.
+- The dropped chest **keeps** its slot upgrades, colour, label, sort rule and [rules](Filters-and-Routing.md)
+  (role, filters, priority). Its tooltip shows the slot count.
 
 ## Redstone and automation
 
@@ -83,4 +84,3 @@ Sorting also **compacts** the chest: partial stacks of the same item are merged.
 
 - Stack-size upgrades (iron, gold, diamond, netherite): one slot shows 128 to 1024 items
 - An item icon display on the chest front
-- Filters, categories and priorities, so the [Storage Network](Storage-Network.md) knows where items belong

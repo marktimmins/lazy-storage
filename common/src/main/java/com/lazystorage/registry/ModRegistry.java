@@ -12,6 +12,8 @@ import com.lazystorage.item.LazyChestItem;
 import com.lazystorage.item.LinkingWandItem;
 import com.lazystorage.item.RangeUpgradeItem;
 import com.lazystorage.item.StorageControllerItem;
+import com.lazystorage.routing.StorageRules;
+import com.lazystorage.routing.StorageRulesMenu;
 import com.lazystorage.storage.ControllerUpgrades;
 import com.lazystorage.platform.Services;
 import com.lazystorage.storage.ControllerMenu;
@@ -48,6 +50,7 @@ public final class ModRegistry {
     /** On a Linking Wand: the controller it links chests to. */
     public static DataComponentType<GlobalPos> LINKED_CONTROLLER;
     public static DataComponentType<ControllerUpgrades> CONTROLLER_UPGRADES;
+    public static DataComponentType<StorageRules> STORAGE_RULES;
 
     public static Block STORAGE_CONTROLLER;
     public static Block LAZY_CHEST;
@@ -63,6 +66,7 @@ public final class ModRegistry {
 
     public static MenuType<LazyChestMenu> LAZY_CHEST_MENU;
     public static MenuType<ControllerMenu> CONTROLLER_MENU;
+    public static MenuType<StorageRulesMenu> STORAGE_RULES_MENU;
 
     private static final List<Item> TAB_ITEMS = new ArrayList<>();
 
@@ -85,6 +89,11 @@ public final class ModRegistry {
                 .networkSynchronized(ControllerUpgrades.STREAM_CODEC)
                 .build();
         registrar.accept(LazyStorage.id("controller_upgrades"), CONTROLLER_UPGRADES);
+        STORAGE_RULES = DataComponentType.<StorageRules>builder()
+                .persistent(StorageRules.CODEC)
+                .networkSynchronized(StorageRules.STREAM_CODEC)
+                .build();
+        registrar.accept(LazyStorage.id("storage_rules"), STORAGE_RULES);
     }
 
     public static void registerBlocks(BiConsumer<ResourceLocation, Block> registrar) {
@@ -120,6 +129,8 @@ public final class ModRegistry {
         registrar.accept(LazyStorage.id("lazy_chest"), LAZY_CHEST_MENU);
         CONTROLLER_MENU = Services.PLATFORM.createMenuType(ControllerMenu::new);
         registrar.accept(LazyStorage.id("storage_controller"), CONTROLLER_MENU);
+        STORAGE_RULES_MENU = Services.PLATFORM.createMenuType(StorageRulesMenu::new);
+        registrar.accept(LazyStorage.id("storage_rules"), STORAGE_RULES_MENU);
     }
 
     public static void registerCreativeTabs(BiConsumer<ResourceLocation, CreativeModeTab> registrar) {

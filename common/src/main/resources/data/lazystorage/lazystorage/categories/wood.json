@@ -1,0 +1,22 @@
+{
+  "name": {
+    "translate": "lazystorage.category.wood"
+  },
+  "icon": "minecraft:oak_log",
+  "values": [
+    "#minecraft:logs",
+    "#minecraft:planks",
+    "#minecraft:wooden_slabs",
+    "#minecraft:wooden_stairs",
+    "#minecraft:wooden_fences",
+    "#c:fence_gates/wooden",
+    "#minecraft:wooden_doors",
+    "#minecraft:wooden_trapdoors",
+    "#minecraft:wooden_buttons",
+    "#minecraft:wooden_pressure_plates",
+    "#c:stripped_logs",
+    "#c:stripped_woods",
+    "#minecraft:bamboo_blocks",
+    "minecraft:stick"
+  ]
+}

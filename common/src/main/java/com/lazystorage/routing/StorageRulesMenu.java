@@ -1,0 +1,254 @@
+package com.lazystorage.routing;
+
+import com.lazystorage.chest.LazyChestBlockEntity;
+import com.lazystorage.chest.LazyChestMenu;
+import com.lazystorage.network.RulesStatePayload;
+import com.lazystorage.platform.Services;
+import com.lazystorage.registry.ModRegistry;
+import com.lazystorage.storage.ControllerMenu;
+import com.lazystorage.storage.NetworkMember;
+import com.lazystorage.storage.StorageConnectorBlockEntity;
+import com.lazystorage.storage.StorageControllerBlockEntity;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+
+/**
+ * Edits one storage's routing rules and label (SPEC.md 5.1). Opened from a Lazy Chest's screen, by right-clicking a
+ * Storage Connector, or from the controller's Chest Manager.
+ * <p>
+ * The only real slots are the player's inventory, so the cursor can carry items onto the (virtual) filter grid.
+ * The server sends the rules with {@link RulesStatePayload} whenever they change. The client sends edits as
+ * {@link com.lazystorage.network.RulesActionPayload}, handled in {@link #handleAction}.
+ */
+public class StorageRulesMenu extends AbstractContainerMenu {
+
+    // Where the menu was opened from; the Back button returns there.
+    public static final int ORIGIN_NONE = 0;
+    public static final int ORIGIN_CHEST = 1;
+    public static final int ORIGIN_CONTROLLER = 2;
+
+    // Actions
+    public static final int CYCLE_ROLE = 0;
+    public static final int TOGGLE_BLACKLIST = 1;
+    public static final int ADD_PRIORITY = 2;        // index = amount (may be negative)
+    public static final int TOGGLE_ONLY_EXISTING = 3;
+    public static final int ADD_CARRIED = 4;         // the item on the cursor
+    public static final int CYCLE_ENTRY = 5;         // index = filter
+    public static final int REMOVE_ENTRY = 6;        // index = filter
+    public static final int ADD_TEXT = 7;            // text = #tag, @mod, %category or item id
+    public static final int RENAME = 8;              // text = new label, empty clears it
+    public static final int BACK = 9;
+
+    public static final int MAX_NAME_LENGTH = 50;
+    /** Top of the player inventory, in GUI coordinates. */
+    public static final int INVENTORY_TOP = 146;
+    public static final int IMAGE_HEIGHT = INVENTORY_TOP + 82;
+
+    private final int origin;
+    @Nullable
+    private final NetworkMember member;
+    @Nullable
+    private final StorageControllerBlockEntity controller;
+    private final Player player;
+
+    @Nullable
+    private RulesStatePayload lastSent;
+    private RulesStatePayload clientState;
+
+    /** Client constructor. */
+    public StorageRulesMenu(int containerId, Inventory inventory, int origin) {
+        this(containerId, inventory, null, null, origin);
+    }
+
+    /** Server constructor. */
+    public StorageRulesMenu(int containerId, Inventory inventory, @Nullable NetworkMember member,
+                            @Nullable StorageControllerBlockEntity controller, int origin) {
+        super(ModRegistry.STORAGE_RULES_MENU, containerId);
+        this.member = member;
+        this.controller = controller;
+        this.origin = origin;
+        this.player = inventory.player;
+        this.clientState = new RulesStatePayload(containerId, Optional.empty(), Component.empty(), Component.empty(),
+                StorageRules.DEFAULT, List.of());
+        for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < 9; col++) {
+                addSlot(new Slot(inventory, col + row * 9 + 9, 8 + col * 18, INVENTORY_TOP + row * 18));
+            }
+        }
+        for (int col = 0; col < 9; col++) {
+            addSlot(new Slot(inventory, col, 8 + col * 18, INVENTORY_TOP + 58));
+        }
+    }
+
+    /**
+     * Opens the editor for a storage. {@code controller} is set when it was opened from the Chest Manager: the
+     * player then has to stay at the controller instead of at the storage.
+     */
+    public static void open(ServerPlayer player, NetworkMember member, @Nullable StorageControllerBlockEntity controller, int origin) {
+        Component title = Component.translatable("lazystorage.gui.rules.title");
+        Services.PLATFORM.openMenu(player, new SimpleMenuProvider(
+                (id, inventory, p) -> new StorageRulesMenu(id, inventory, member, controller, origin), title), origin);
+    }
+
+    public int origin() {
+        return origin;
+    }
+
+    // ---- client view ------------------------------------------------------------------------------------------
+
+    public RulesStatePayload clientState() {
+        return clientState;
+    }
+
+    public void setClientState(RulesStatePayload state) {
+        this.clientState = state;
+    }
+
+    // ---- server sync ------------------------------------------------------------------------------------------
+
+    @Override
+    public void broadcastChanges() {
+        super.broadcastChanges();
+        if (member != null && player instanceof ServerPlayer serverPlayer) {
+            RulesStatePayload state = new RulesStatePayload(containerId, Optional.ofNullable(member.label()),
+                    member.displayLabel(), status(), member.rules(), Categories.infos());
+            if (lastSent == null || !state.sameAs(lastSent)) {
+                lastSent = state;
+                Services.PLATFORM.sendToPlayer(serverPlayer, state);
+            }
+        }
+    }
+
+    private Component status() {
+        if (member instanceof StorageConnectorBlockEntity connector) {
+            return connector.status();
+        }
+        return member != null && member.controllerPos() != null
+                ? Component.translatable("lazystorage.gui.rules.linked").withStyle(ChatFormatting.DARK_AQUA)
+                : Component.translatable("lazystorage.gui.rules.unlinked").withStyle(ChatFormatting.DARK_GRAY);
+    }
+
+    // ---- actions (server) -------------------------------------------------------------------------------------
+
+    public void handleAction(int action, int index, String text) {
+        if (member == null) {
+            return;
+        }
+        StorageRules rules = member.rules();
+        StorageRules updated = switch (action) {
+            case CYCLE_ROLE -> rules.withRole(index < 0 ? previous(rules.role()) : rules.role().next());
+            case TOGGLE_BLACKLIST -> rules.withBlacklist(!rules.blacklist());
+            case ADD_PRIORITY -> rules.withPriority(rules.priority() + index);
+            case TOGGLE_ONLY_EXISTING -> rules.withOnlyExisting(!rules.onlyExisting());
+            case ADD_CARRIED -> getCarried().isEmpty() ? rules : rules.withFilterAdded(FilterEntry.ofItem(getCarried().getItem()));
+            case CYCLE_ENTRY -> {
+                FilterEntry next = index >= 0 && index < rules.filters().size() ? rules.filters().get(index).cycle() : null;
+                yield next == null ? rules : rules.withFilterReplaced(index, next);
+            }
+            case REMOVE_ENTRY -> rules.withFilterRemoved(index);
+            case ADD_TEXT -> {
+                FilterEntry entry = resolveCategory(FilterEntry.parse(text), text);
+                yield entry == null ? rules : rules.withFilterAdded(entry);
+            }
+            default -> rules;
+        };
+        if (!updated.equals(rules)) {
+            member.setRules(updated);
+        }
+        if (action == RENAME) {
+            String name = text.strip();
+            member.setLabel(name.isEmpty() ? null : Component.literal(name.substring(0, Math.min(name.length(), MAX_NAME_LENGTH))));
+        } else if (action == BACK && player instanceof ServerPlayer serverPlayer) {
+            goBack(serverPlayer);
+        }
+    }
+
+    private static StorageRole previous(StorageRole role) {
+        StorageRole[] roles = StorageRole.values();
+        return roles[(role.ordinal() + roles.length - 1) % roles.length];
+    }
+
+    /**
+     * Lets players type a category without its namespace ({@code %ores}), and checks that a category exists.
+     * Other entries are returned unchanged.
+     */
+    @Nullable
+    private static FilterEntry resolveCategory(@Nullable FilterEntry entry, String typed) {
+        if (entry == null || entry.kind() != FilterEntry.Kind.CATEGORY) {
+            return entry;
+        }
+        ResourceLocation id = ResourceLocation.tryParse(entry.value());
+        if (id != null && Categories.get(id) != null) {
+            return entry;
+        }
+        String path = typed.trim().substring(1).toLowerCase(java.util.Locale.ROOT);
+        for (Category category : Categories.all()) {
+            if (category.id().getPath().equals(path)) {
+                return new FilterEntry("%" + category.id(), Optional.empty());
+            }
+        }
+        return null;
+    }
+
+    private void goBack(ServerPlayer player) {
+        if (origin == ORIGIN_CONTROLLER && controller != null && !controller.isRemoved()) {
+            ControllerMenu.open(player, controller);
+        } else if (origin == ORIGIN_CHEST && member instanceof LazyChestBlockEntity chest && !chest.isRemoved()) {
+            Services.PLATFORM.openMenu(player, new SimpleMenuProvider(
+                    (id, inventory, p) -> new LazyChestMenu(id, inventory, chest), chest.getDisplayName()),
+                    LazyChestMenu.viewRowsFor(chest));
+        } else {
+            player.closeContainer();
+        }
+    }
+
+    // ---- vanilla menu plumbing ----------------------------------------------------------------------------------
+
+    /**
+     * Shift-clicking an item in your inventory adds it as a filter (the item itself stays put). Only for Filtered
+     * storages, the only role whose screen shows filters.
+     */
+    @Override
+    public ItemStack quickMoveStack(Player player, int index) {
+        Slot slot = slots.get(index);
+        if (member != null && slot.hasItem() && member.rules().role() == StorageRole.FILTERED) {
+            StorageRules rules = member.rules();
+            StorageRules updated = rules.withFilterAdded(FilterEntry.ofItem(slot.getItem().getItem()));
+            if (!updated.equals(rules)) {
+                member.setRules(updated);
+            }
+        }
+        return ItemStack.EMPTY;
+    }
+
+    @Override
+    public boolean stillValid(Player player) {
+        if (member == null) {
+            return true;
+        }
+        BlockEntity be = (BlockEntity) member;
+        if (be.isRemoved() || be.getLevel() == null || be.getLevel().getBlockEntity(be.getBlockPos()) != be) {
+            return false;
+        }
+        if (controller != null) {
+            return !controller.isRemoved() && controller.isLinked(be.getBlockPos())
+                    && Objects.equals(member.controllerPos(), controller.getBlockPos())
+                    && player.canInteractWithBlock(controller.getBlockPos(), 4.0);
+        }
+        return player.canInteractWithBlock(be.getBlockPos(), 4.0);
+    }
+}

@@ -36,6 +36,11 @@ public final class LinkHighlights {
     private static BlockPos controller;
     private static List<BlockPos> links = List.of();
     private static long receivedAt;
+    /** Locate (Chest Manager): one block highlighted for {@link #LOCATE_TICKS} ticks. */
+    @Nullable
+    private static BlockPos located;
+    private static long locatedUntil;
+    private static final int LOCATE_TICKS = 200;
 
     private LinkHighlights() {
     }
@@ -47,7 +52,41 @@ public final class LinkHighlights {
         receivedAt = minecraft.level == null ? 0 : minecraft.level.getGameTime();
     }
 
+    /** Highlights {@code pos} through walls for 10 seconds. */
+    public static void locate(BlockPos pos) {
+        Minecraft minecraft = Minecraft.getInstance();
+        located = pos;
+        locatedUntil = minecraft.level == null ? 0 : minecraft.level.getGameTime() + LOCATE_TICKS;
+    }
+
     public static void render(Vec3 camera) {
+        renderLocated(camera);
+        renderLinks(camera);
+    }
+
+    private static void renderLocated(Vec3 camera) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (located == null || minecraft.level == null) {
+            return;
+        }
+        long now = minecraft.level.getGameTime();
+        if (now > locatedUntil) {
+            located = null;
+            return;
+        }
+        MultiBufferSource.BufferSource buffers = minecraft.renderBuffers().bufferSource();
+        VertexConsumer lines = buffers.getBuffer(LazyRenderTypes.LINES_THROUGH_WALLS);
+        PoseStack pose = new PoseStack();
+        float pulse = 0.6f + 0.4f * (float) Math.sin(now * 0.4);
+        box(pose, lines, located, camera, 1.0f, 0.3f * pulse, 1.0f);
+        AABB outer = new AABB(located).inflate(0.15).move(-camera.x, -camera.y, -camera.z);
+        LevelRenderer.renderLineBox(pose, lines, outer, 1.0f, 0.3f, 1.0f, pulse);
+        RenderSystem.disableDepthTest();
+        buffers.endBatch(LazyRenderTypes.LINES_THROUGH_WALLS);
+        RenderSystem.enableDepthTest();
+    }
+
+    private static void renderLinks(Vec3 camera) {
         Minecraft minecraft = Minecraft.getInstance();
         Player player = minecraft.player;
         if (controller == null || player == null || minecraft.level == null
