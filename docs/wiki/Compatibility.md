@@ -13,8 +13,9 @@ mod.
 
 ## Modded items
 
-Lazy Chests store any item, including items with custom data (enchantments, named items, modded tools, filled
-backpacks). Items are never changed by being stored or sorted.
+Lazy Chests and the network store any item, including items with custom data (enchantments, named items, modded tools, filled
+backpacks). Items are never changed by being stored or sorted. In the terminal, items that differ only by their data (e.g. a
+named diamond and a plain one) are listed separately.
 
 ## Automation mods
 

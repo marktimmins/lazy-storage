@@ -7,7 +7,7 @@ An upgradeable chest you can label, colour and sort, and that works with automat
 | How | Details |
 |---|---|
 | Craft | Chest surrounded by iron nuggets (edges) and redstone dust (corners). See [Recipes](Recipes.md). |
-| Convert | Right-click a placed vanilla chest with a **Chest Upgrade Kit**. Contents are kept. A vanilla **double chest needs 2 kits** and becomes two separate Lazy Chests, each keeping its half's items. |
+| Convert | **Sneak + right-click** a placed vanilla chest with a **Chest Upgrade Kit**. Contents are kept. A vanilla **double chest needs 2 kits** and becomes two separate Lazy Chests, each keeping its half's items. |
 
 ### Why no double Lazy Chests?
 
@@ -16,16 +16,17 @@ by side stay separate and each one can be upgraded fully.
 
 ## In-world interactions
 
-Do these with a **plain right-click**. If you **sneak** while right-clicking with an item, the chest ignores it,
-just like vanilla blocks.
+**Sneak + right-click** applies the item you're holding. A **plain right-click always just opens the chest**,
+whatever you're holding, so pearls, dyes and name tags are never used up by accident.
 
-| Hold | Right-click does | Item used up? |
+| Hold | Sneak + right-click does | Item used up? |
 |---|---|---|
 | Ender pearl | +1 row (9 slots), up to 243 slots (27 rows) | Yes |
 | Any dye | Colours the chest | Yes |
 | Sponge | Removes the colour | No |
 | Named name tag | Labels the chest | Yes |
-| Nothing | Opens the chest | n/a |
+
+The Linking Wand is the exception: it links or unlinks the chest with a plain right-click too.
 
 **Modded dyes** work if the mod tags them with the common `c:dyes/<colour>` tags, which most mods do.
 The front face stays undyed for now so the label stays readable. This will be revisited when the chest gets

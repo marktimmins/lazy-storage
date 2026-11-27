@@ -7,7 +7,8 @@ See [SPEC.md](SPEC.md) for the full design and milestone plan.
 
 ## Status
 
-**M1: Lazy Chest** (mostly done). The Storage Controller, Storage Connector and Linking Wand are still placeholders.
+**M2a: Storage Network core** done: controller terminal, linking wand and auto-linking. Next is M2b: Range Upgrades and visible links.
+The Storage Connector is still a placeholder.
 
 **Player documentation:** see the [wiki](docs/wiki/Home.md). It covers recipes, every Lazy Chest mechanic and the
 controls, and it's kept up to date as features land.

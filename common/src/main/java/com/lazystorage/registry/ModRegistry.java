@@ -11,6 +11,9 @@ import com.lazystorage.item.ChestUpgradeKitItem;
 import com.lazystorage.item.LazyChestItem;
 import com.lazystorage.item.LinkingWandItem;
 import com.lazystorage.platform.Services;
+import com.lazystorage.storage.ControllerMenu;
+import com.lazystorage.storage.StorageControllerBlockEntity;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -38,6 +41,8 @@ import java.util.function.BiConsumer;
 public final class ModRegistry {
 
     public static DataComponentType<ChestUpgrades> CHEST_UPGRADES;
+    /** On a Linking Wand: the controller it links chests to. */
+    public static DataComponentType<GlobalPos> LINKED_CONTROLLER;
 
     public static Block STORAGE_CONTROLLER;
     public static Block LAZY_CHEST;
@@ -47,8 +52,10 @@ public final class ModRegistry {
     public static Item CHEST_UPGRADE_KIT;
 
     public static BlockEntityType<LazyChestBlockEntity> LAZY_CHEST_BE;
+    public static BlockEntityType<StorageControllerBlockEntity> STORAGE_CONTROLLER_BE;
 
     public static MenuType<LazyChestMenu> LAZY_CHEST_MENU;
+    public static MenuType<ControllerMenu> CONTROLLER_MENU;
 
     private static final List<Item> TAB_ITEMS = new ArrayList<>();
 
@@ -61,6 +68,11 @@ public final class ModRegistry {
                 .networkSynchronized(ChestUpgrades.STREAM_CODEC)
                 .build();
         registrar.accept(LazyStorage.id("chest_upgrades"), CHEST_UPGRADES);
+        LINKED_CONTROLLER = DataComponentType.<GlobalPos>builder()
+                .persistent(GlobalPos.CODEC)
+                .networkSynchronized(GlobalPos.STREAM_CODEC)
+                .build();
+        registrar.accept(LazyStorage.id("linked_controller"), LINKED_CONTROLLER);
     }
 
     public static void registerBlocks(BiConsumer<ResourceLocation, Block> registrar) {
@@ -84,11 +96,15 @@ public final class ModRegistry {
     public static void registerBlockEntities(BiConsumer<ResourceLocation, BlockEntityType<?>> registrar) {
         LAZY_CHEST_BE = Services.PLATFORM.createBlockEntityType(LazyChestBlockEntity::new, LAZY_CHEST);
         registrar.accept(LazyStorage.id("lazy_chest"), LAZY_CHEST_BE);
+        STORAGE_CONTROLLER_BE = Services.PLATFORM.createBlockEntityType(StorageControllerBlockEntity::new, STORAGE_CONTROLLER);
+        registrar.accept(LazyStorage.id("storage_controller"), STORAGE_CONTROLLER_BE);
     }
 
     public static void registerMenus(BiConsumer<ResourceLocation, MenuType<?>> registrar) {
         LAZY_CHEST_MENU = Services.PLATFORM.createMenuType(LazyChestMenu::new);
         registrar.accept(LazyStorage.id("lazy_chest"), LAZY_CHEST_MENU);
+        CONTROLLER_MENU = Services.PLATFORM.createMenuType(ControllerMenu::new);
+        registrar.accept(LazyStorage.id("storage_controller"), CONTROLLER_MENU);
     }
 
     public static void registerCreativeTabs(BiConsumer<ResourceLocation, CreativeModeTab> registrar) {

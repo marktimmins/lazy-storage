@@ -1,12 +1,28 @@
 package com.lazystorage.block;
 
+import com.lazystorage.item.LinkingWandItem;
+import com.lazystorage.platform.Services;
+import com.lazystorage.storage.ControllerMenu;
+import com.lazystorage.storage.StorageControllerBlockEntity;
 import com.mojang.serialization.MapCodec;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import org.jetbrains.annotations.Nullable;
 
-/**
- * The network's core block. Placeholder for M0: the block entity, link list and terminal GUI arrive in M2.
- */
-public class StorageControllerBlock extends Block {
+/** The network's core block. Right-click opens the terminal (merged view of every linked chest). */
+public class StorageControllerBlock extends Block implements EntityBlock {
 
     public static final MapCodec<StorageControllerBlock> CODEC = simpleCodec(StorageControllerBlock::new);
 
@@ -17,5 +33,30 @@ public class StorageControllerBlock extends Block {
     @Override
     public MapCodec<? extends Block> codec() {
         return CODEC;
+    }
+
+    @Nullable
+    @Override
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new StorageControllerBlockEntity(pos, state);
+    }
+
+    /** The Linking Wand selects the controller on a plain click instead of opening the terminal. */
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+                                              InteractionHand hand, BlockHitResult hit) {
+        return stack.getItem() instanceof LinkingWandItem
+                ? ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION
+                : ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (!level.isClientSide && player instanceof ServerPlayer serverPlayer
+                && level.getBlockEntity(pos) instanceof StorageControllerBlockEntity controller) {
+            Services.PLATFORM.openMenu(serverPlayer, new SimpleMenuProvider(
+                    (id, inventory, p) -> new ControllerMenu(id, inventory, controller), getName()), 0);
+        }
+        return InteractionResult.sidedSuccess(level.isClientSide);
     }
 }

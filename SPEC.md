@@ -306,7 +306,7 @@ All v1 work targets **MC 1.21.1** (NeoForge + Fabric).
 |---|---|---|
 | **M0** | Project skeleton | Multi-loader Gradle setup (MultiLoader-Template), git repo, CI build (GitHub Actions), dev runs for both loaders, placeholder blocks |
 | **M1** | Lazy Chest | Block + BE + GUI with scrolling, slot upgrades (ender pearl), colour, label, front display, local sort + middle-click, comparator output, Chest Upgrade Kit, transfer-API exposure. **Status (2026-11-27):** done except the front item-icon display. Added after playtests: rename by clicking the title (marked with a pencil icon), a screen sized to the chest, shift+drag quick-move (handed to Mouse Tweaks when installed), +9 slots per pearl, shaped recipes with recipe-book unlocks, the 2-kit double chest conversion, and an int-slot save format. Covered by 9 GameTests on both loaders. |
-| **M2** | Network + Controller | Linking Wand, range + Range Upgrades, link visualisation, index, terminal GUI with merged view, search, extract/insert interactions, multiplayer sync |
+| **M2** | Network + Controller | Linking Wand, range + Range Upgrades, link visualisation, index, terminal GUI with merged view, search, extract/insert interactions, multiplayer sync. **Split:** **M2a (done 2026-11-27):** controller + terminal (merged view, search `word`/`@mod`/`#tag`, Name/Count/Mod view order, all click actions, Deposit button), Linking Wand, 64-block range, auto-link on placement, one controller per chest, stale-link pruning, live updates (full snapshot when contents change, checked every 10 ticks). 8 network GameTests. **M2b (next):** Range Upgrades, visible links (outline + Locate), and delta sync if large networks need it. |
 | **M3** | Connector | Modded-storage support through capabilities / Transfer API |
 | **M4** | Routing | Filters, roles (Filtered/General/Overflow/Manual), categories (datapack), priorities, insertion algorithm, Chest Manager tab |
 | **M5** | Sort All | Planner + transactional multi-tick executor + progress UI + overflow draining |
@@ -362,6 +362,14 @@ Decisions from the interview are recorded here.
 | 16 | Docs | A player wiki in `docs/wiki/`, kept current as features land |
 | 17 | Pearl size | +9 slots (one row) per pearl, max 243 |
 | 18 | Shift+drag | Built in. Turns itself off when Mouse Tweaks is installed and lets that mod handle it. |
+| 19 | Controller recipe | Lazy Chest centre, iron ingots in the corners, redstone on the edges (balance TBD in playtesting) |
+| 20 | Linking Wand recipe | Diagonal: stick, redstone, ender pearl |
+| 21 | Auto-link (11.2 D) | **On:** a chest placed touching a controller or a linked chest joins that network |
+| 22 | Routing before M4 | Inserts go to a chest already holding the item, then to the first linked chest with space (link order) |
+| 23 | Terminal Deposit button | Stores the whole inventory except the hotbar |
+| 24 | Applying items to chests | **Sneak + right-click** applies pearls, dyes, sponge, name tags and the Upgrade Kit. A plain right-click always opens the chest, so nothing is used by accident (playtest feedback). The Linking Wand works with either. |
+| 25 | Terminal search | Selected automatically when the terminal opens ("typing mode", default). A ⌨/E toggle in the terminal switches to "inventory-key mode" (E closes, click to search). Saved in `config/lazystorage-client.json`. Hint just says "Search"; item-type and chest counts are in its tooltip. |
+| 26 | Large counts | Drawn smaller only when they would overflow the slot, at a scale that keeps the font pixel-sharp at every GUI scale |
 
 ### 11.2 Still open (recommended defaults will be used unless changed)
 
@@ -370,7 +378,7 @@ Decisions from the interview are recorded here.
 | A | Max slots per Lazy Chest | **Decided:** 243 (27 + 24 pearls × 9). Configurable later. |
 | B | Exact Lazy Chest recipe | **Decided:** shaped. Redstone in the corners, nuggets on the edges, chest in the centre. |
 | C | Converting double chests with the Upgrade Kit | **Decided:** 2 kits make 2 single Lazy Chests (see decision 15) |
-| D | Auto-link chests placed next to a linked chest/controller | On |
+| D | Auto-link chests placed next to a linked chest/controller | **Decided: on** (decision 21) |
 | E | Crafting: separate block or controller upgrade | Controller upgrade item |
 | F | Right-click in the controller grid | Half stack to cursor |
 | G | Multiple controllers/terminals sharing one network | No in v1 (one controller per network) |

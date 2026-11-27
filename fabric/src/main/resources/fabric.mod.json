@@ -19,7 +19,8 @@
       "com.lazystorage.fabric.LazyStorageFabricClient"
     ],
     "fabric-gametest": [
-      "com.lazystorage.fabric.FabricLazyChestTests"
+      "com.lazystorage.fabric.FabricLazyChestTests",
+      "com.lazystorage.fabric.FabricNetworkTests"
     ]
   },
   "depends": {

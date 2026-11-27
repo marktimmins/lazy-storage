@@ -21,22 +21,42 @@ Shows in the recipe book after you've held a **chest**.
  Redstone Dust | Iron Nugget  | Redstone Dust
 ```
 
-Same as the Lazy Chest, with **paper** in the middle instead of a chest. Use it on a placed vanilla chest to
-convert it in place. A double chest needs **2 kits**, one per half.
+Same as the Lazy Chest, with **paper** in the middle instead of a chest. Sneak + right-click a placed vanilla
+chest with it to convert it in place. A double chest needs **2 kits**, one per half.
 Shows in the recipe book after you've held an **iron nugget**.
+
+## Storage Controller
+
+```
+ Iron Ingot    | Redstone Dust | Iron Ingot
+ Redstone Dust | Lazy Chest    | Redstone Dust
+ Iron Ingot    | Redstone Dust | Iron Ingot
+```
+
+Shows in the recipe book after you've held a **Lazy Chest**. See [Storage Network](Storage-Network.md).
+
+## Linking Wand
+
+```
+               |               | Ender Pearl
+               | Redstone Dust |
+ Stick         |               |
+```
+
+A diagonal: stick at the bottom-left, redstone in the middle, ender pearl at the top-right.
+Shows in the recipe book after you've held a **Storage Controller**.
 
 ## Upgrades that aren't crafted
 
 | Upgrade | How |
 |---|---|
-| +9 chest slots (one row) | Right-click a Lazy Chest with an **ender pearl** |
-| Colour | Right-click with a **dye**. A **sponge** removes it. |
-| Label | Click the chest's name (✏️ pencil) in its screen, or right-click with a **named name tag** |
+| +9 chest slots (one row) | Sneak + right-click a Lazy Chest with an **ender pearl** |
+| Colour | Sneak + right-click with a **dye**. A **sponge** removes it. |
+| Label | Click the chest's name (✏️ pencil) in its screen, or sneak + right-click with a **named name tag** |
 
 ## Not craftable yet 🚧
 
-The **Storage Controller**, **Storage Connector** and **Linking Wand** are in the creative tab as placeholders.
-They don't work yet, so they have no recipes.
+The **Storage Connector** is in the creative tab as a placeholder. It doesn't work yet, so it has no recipe.
 
 ---
 *Exact ingredient balance may change before release. If a recipe looks expensive or cheap during play, say so.*

@@ -3,24 +3,23 @@ package com.lazystorage.block;
 import com.lazystorage.chest.ChestColor;
 import com.lazystorage.chest.LazyChestBlockEntity;
 import com.lazystorage.chest.LazyChestMenu;
+import com.lazystorage.item.LinkingWandItem;
 import com.lazystorage.platform.Services;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.SimpleMenuProvider;
+import com.lazystorage.storage.StorageControllerBlockEntity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -37,13 +36,8 @@ import org.jetbrains.annotations.Nullable;
  * The upgradeable chest (SPEC.md 3.3). Always a single block: there are no double Lazy Chests, because pearl
  * upgrades already make one chest as big as you like (a vanilla double chest converts into two Lazy Chests).
  * <p>
- * In-world upgrades, all with a plain right-click:
- * <ul>
- *     <li>ender pearl: +9 slots (one row)</li>
- *     <li>any dye (vanilla or {@code c:dyes/*}): recolour; a sponge removes the colour</li>
- *     <li>named name tag: label (shown on the front)</li>
- * </ul>
- * Sneak-right-click with an item skips these (vanilla behaviour), so items can still be used normally nearby.
+ * Items (ender pearls, dyes, sponge, name tags) are applied with sneak + right-click; see
+ * {@link com.lazystorage.chest.LazyChestInteractions}.
  */
 public class LazyChestBlock extends HorizontalDirectionalBlock implements EntityBlock {
 
@@ -76,6 +70,42 @@ public class LazyChestBlock extends HorizontalDirectionalBlock implements Entity
         return new LazyChestBlockEntity(pos, state);
     }
 
+    /**
+     * Lazy auto-linking (SPEC.md 3.1): a chest placed touching a controller, or touching a chest that is already
+     * linked, joins that controller (if it's in range).
+     */
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        if (level.isClientSide || !(level.getBlockEntity(pos) instanceof LazyChestBlockEntity chest)) {
+            return;
+        }
+        StorageControllerBlockEntity controller = findNeighbourController(level, pos);
+        if (controller != null && controller.link(chest) == StorageControllerBlockEntity.LinkResult.LINKED
+                && placer instanceof Player player) {
+            player.displayClientMessage(Component.translatable("lazystorage.message.auto_linked", controller.network().chests().size()), true);
+        }
+    }
+
+    @Nullable
+    private static StorageControllerBlockEntity findNeighbourController(Level level, BlockPos pos) {
+        for (Direction direction : Direction.values()) {
+            BlockEntity neighbour = level.getBlockEntity(pos.relative(direction));
+            if (neighbour instanceof StorageControllerBlockEntity controller) {
+                return controller;
+            }
+        }
+        for (Direction direction : Direction.values()) {
+            if (level.getBlockEntity(pos.relative(direction)) instanceof LazyChestBlockEntity other && other.controllerPos() != null
+                    && level.isLoaded(other.controllerPos())
+                    && level.getBlockEntity(other.controllerPos()) instanceof StorageControllerBlockEntity controller
+                    && controller.isLinked(other.getBlockPos())) {
+                return controller;
+            }
+        }
+        return null;
+    }
+
     // ---- interaction ------------------------------------------------------------------------------------------
 
     @Override
@@ -89,53 +119,17 @@ public class LazyChestBlock extends HorizontalDirectionalBlock implements Entity
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
+    /**
+     * A plain right-click with any item opens the chest; items are applied with sneak + right-click instead
+     * ({@link com.lazystorage.chest.LazyChestInteractions}). The Linking Wand is the exception: it acts on a plain
+     * click too, since it's a tool that is never used up.
+     */
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
                                               InteractionHand hand, BlockHitResult hit) {
-        if (!(level.getBlockEntity(pos) instanceof LazyChestBlockEntity chest)) {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-        }
-
-        if (stack.is(Items.ENDER_PEARL)) {
-            if (!level.isClientSide) {
-                if (chest.addPearl()) {
-                    stack.consume(1, player);
-                    level.playSound(null, pos, SoundEvents.ENDER_EYE_DEATH, SoundSource.BLOCKS, 0.8f, 1.2f);
-                    player.displayClientMessage(Component.translatable("lazystorage.message.capacity", chest.visibleSlots()), true);
-                } else {
-                    player.displayClientMessage(Component.translatable("lazystorage.message.max_capacity", chest.visibleSlots()), true);
-                }
-            }
-            return ItemInteractionResult.sidedSuccess(level.isClientSide);
-        }
-
-        ChestColor dye = ChestColor.fromDye(stack);
-        boolean sponge = stack.is(Items.SPONGE);
-        if (dye != null || sponge) {
-            ChestColor target = sponge ? ChestColor.NONE : dye;
-            if (state.getValue(COLOR) == target) {
-                return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-            }
-            if (!level.isClientSide) {
-                level.setBlock(pos, state.setValue(COLOR, target), Block.UPDATE_ALL);
-                if (!sponge) {
-                    stack.consume(1, player);
-                }
-                level.playSound(null, pos, SoundEvents.DYE_USE, SoundSource.BLOCKS, 1.0f, 1.0f);
-            }
-            return ItemInteractionResult.sidedSuccess(level.isClientSide);
-        }
-
-        if (stack.is(Items.NAME_TAG) && stack.has(DataComponents.CUSTOM_NAME)) {
-            if (!level.isClientSide) {
-                chest.rename(stack.getHoverName());
-                stack.consume(1, player);
-                level.playSound(null, pos, SoundEvents.BOOK_PAGE_TURN, SoundSource.BLOCKS, 1.0f, 1.0f);
-            }
-            return ItemInteractionResult.sidedSuccess(level.isClientSide);
-        }
-
-        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        return stack.getItem() instanceof LinkingWandItem
+                ? ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION
+                : ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }
 
     // ---- breaking & redstone ----------------------------------------------------------------------------------

@@ -44,8 +44,9 @@ Guidance for Claude (and other contributors) working on **Lazy Storage**, a Mine
 | `common/.../platform/services/IPlatformHelper.java` | Loader abstraction (menu types with open data, opening menus, sending packets, BE types, creative tabs). Implemented per loader and loaded via `META-INF/services`. |
 | `common/.../registry/ModRegistry.java` | All registration, called from each loader in this order: data components → blocks → items → block entities → menus → creative tabs |
 | `common/.../chest/` | Lazy Chest logic: block entity, menu, upgrades component, sort rules, colours |
+| `common/.../storage/` | Storage network: controller block entity (links), `StorageNetwork` (merged view, insert/extract, built fresh per operation), terminal menu |
 | `common/.../client/` | Screens, renderers, colour providers (registered by each loader's client entry point) |
-| `common/.../network/` | Custom payloads (registered in both loader entry points) |
+| `common/.../network/` | Custom payloads (registered in both loader entry points). S2C payload handlers live in `client/ClientPayloadHandlers`. |
 | `common/.../test/` | GameTest bodies, shared by both loaders |
 | `docs/wiki/` | Player wiki (GitHub-wiki file names, so it can be pushed to a GitHub wiki unchanged) |
 | `scripts/` | Dev helper scripts |
@@ -68,11 +69,13 @@ python scripts/gen_test_holders.py       # regenerate both loaders' GameTest hol
 
 ## Testing
 
-- Test bodies live in `common/.../test/LazyChestTests.java` as `public static void name(GameTestHelper)` methods,
-  using the empty 3x3x3 structure `data/lazystorage/structure/empty.nbt`.
+- Test bodies live in `common/.../test/*Tests.java` (`LazyChestTests`, `NetworkTests`, ...) as
+  `public static void name(GameTestHelper)` methods, using the empty 3x3x3 structure
+  `data/lazystorage/structure/empty.nbt`. Blocks may be placed slightly outside it (e.g. x = -1) if needed.
 - Each loader needs an annotated holder: NeoForge uses `@GameTestHolder` + `@PrefixGameTestTemplate(false)`, and
   Fabric uses `FabricGameTest` + the `fabric-gametest` entrypoint. **Don't edit the holders by hand.** Run
-  `python scripts/gen_test_holders.py` after adding, removing or renaming a test.
+  `python scripts/gen_test_holders.py` after adding, removing or renaming a test or test class. It regenerates
+  every holder and the Fabric entrypoint list.
 - Run both loaders' GameTests before saying something works. The user's playtests cover visuals; GameTests cover
   logic.
 
@@ -99,12 +102,25 @@ python scripts/gen_test_holders.py       # regenerate both loaders' GameTest hol
 - To check a vanilla signature, unzip from
   `common/build/moddev/artifacts/vanilla-1.21.1-*-minecraft-sources.jar` (NeoForge sources live in the Gradle
   cache). Do this before guessing.
+- **Network links are two-sided.** The controller stores chest positions, and each chest stores
+  `controllerPos`. A link only counts when both agree. `StorageControllerBlockEntity.network()` skips unloaded
+  chunks (offline, not lost) and prunes loaded positions that no longer hold an agreeing chest.
+- The controller terminal grid is **virtual**: it isn't made of menu slots. Contents go server→client via
+  `NetworkContentsPayload`, and clicks go client→server via `ControllerActionPayload`. Cursor and inventory
+  changes sync back through vanilla menu syncing.
+- **Sneak + right-click with an item never reaches `Block.useItemOn`** (vanilla skips the block when the
+  player sneaks holding something). Item-on-chest actions live in `LazyChestInteractions` and are called from
+  each loader's right-click-block event (Fabric `UseBlockCallback`, NeoForge `PlayerInteractEvent.RightClickBlock`).
+  Items that should work on a plain click (the wand) return `SKIP_DEFAULT_BLOCK_INTERACTION` from `useItemOn`, so
+  their `Item.useOn` runs.
 - **Virtual stacks (SPEC 3.4):** the `Container` view exposes *real*, vanilla-sized slots. A visible slot is a
   group of `multiplier` real slots that must hold one item type (`canPlaceItem`). The multiplier is 1 until stack
   upgrades land (M7).
 
 ## Conventions
 
+- Client-only settings go in `client/ClientConfig` (JSON in `config/lazystorage-client.json`, same on both loaders).
+  Prefer an in-game toggle where the setting applies, in addition to the file.
 - Player text goes in `assets/lazystorage/lang/en_us.json`. No hard-coded English in code.
 - Placeholder art reuses vanilla textures until real art exists.
 - Keep public behaviour identical on both loaders. Loader differences belong only in the platform layer.

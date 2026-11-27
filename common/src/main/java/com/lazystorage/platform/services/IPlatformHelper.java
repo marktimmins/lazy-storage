@@ -13,6 +13,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
+import java.nio.file.Path;
 import java.util.function.BiFunction;
 
 public interface IPlatformHelper {
@@ -72,6 +73,12 @@ public interface IPlatformHelper {
 
     /** Client only: sends a payload to the server. Payloads are registered by each loader's entry point. */
     void sendToServer(CustomPacketPayload payload);
+
+    /** Server only: sends a payload to one player. */
+    void sendToPlayer(ServerPlayer player, CustomPacketPayload payload);
+
+    /** The game's config directory ({@code .minecraft/config}). */
+    Path configDir();
 
     /** Creates a block entity type (vanilla's factory interface is package-private; loaders widen it). */
     <T extends BlockEntity> BlockEntityType<T> createBlockEntityType(BiFunction<BlockPos, BlockState, T> factory, Block... blocks);

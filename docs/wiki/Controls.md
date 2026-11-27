@@ -4,11 +4,13 @@
 
 | Input | Target | Action |
 |---|---|---|
-| Right-click | Lazy Chest | Open it |
-| Right-click with ender pearl | Lazy Chest | +1 row (9 slots) |
-| Right-click with dye / sponge | Lazy Chest | Colour / remove colour |
-| Right-click with named name tag | Lazy Chest | Label it |
-| Right-click with Chest Upgrade Kit | Vanilla chest | Convert it to a Lazy Chest, keeping its contents (a double chest needs 2 kits) |
+| Right-click (holding anything) | Lazy Chest | Open it |
+| **Sneak +** right-click with ender pearl | Lazy Chest | +1 row (9 slots) |
+| **Sneak +** right-click with dye / sponge | Lazy Chest | Colour / remove colour |
+| **Sneak +** right-click with named name tag | Lazy Chest | Label it |
+| **Sneak +** right-click with Chest Upgrade Kit | Vanilla chest | Convert it to a Lazy Chest, keeping its contents (a double chest needs 2 kits) |
+| Right-click | Storage Controller | Open the terminal |
+| Place a Lazy Chest touching a controller or linked chest | | Auto-link it to that network |
 
 ## In the Lazy Chest screen
 
@@ -25,13 +27,27 @@
 If [Mouse Tweaks](https://modrinth.com/mod/mouse-tweaks) is installed, Lazy Storage turns its own version off and
 lets Mouse Tweaks handle it, in our screens and everywhere else.
 
-## Storage Controller 🚧
-
-Planned, from [SPEC.md](../../SPEC.md) section 4:
+## Linking Wand
 
 | Input | Action |
 |---|---|
-| Left-click item | Take 1 onto the cursor |
-| Shift + left-click | Take a full stack into your inventory |
-| Ctrl + left-click | Take as many as fit into your inventory |
-| Right-click | Take half a stack |
+| Right-click a Storage Controller | Select it (the wand glows). Sneaking works too. |
+| Right-click a Lazy Chest | Link it, or unlink it if it's already linked. Sneaking works too. |
+| Sneak + right-click the air | Clear the wand |
+
+## Storage Controller terminal
+
+| Input | Action |
+|---|---|
+| Left-click an item | Take 1 onto the cursor (click again for more) |
+| Right-click an item | Take half a stack onto the cursor |
+| Shift + left-click an item | Take a full stack into your inventory |
+| Ctrl + left-click an item | Take as many as fit into your inventory |
+| Left-click the grid holding an item | Store all of it |
+| Right-click the grid holding an item | Store one |
+| Shift + click in your inventory | Store that stack |
+| **Deposit** | Store your inventory except the hotbar |
+| Type (the search box is selected when the terminal opens) | Filter (`word`, `@mod`, `#tag`). Right-click the box to clear it. Esc closes. |
+| ⌨ / E button (next to the search box) | Switch between **typing mode** (default: search selected on open, E types an "e") and **inventory-key mode** (E closes the terminal; click the search box to type) |
+| Name / Count / Mod button | Change the order shown |
+| Mouse wheel / drag scrollbar | Scroll |

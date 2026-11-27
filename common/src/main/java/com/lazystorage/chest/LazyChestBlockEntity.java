@@ -46,6 +46,9 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity {
      */
     @Nullable
     private Component customName;
+    /** The controller this chest is linked to (see StorageControllerBlockEntity). Not carried on the item. */
+    @Nullable
+    private BlockPos controllerPos;
 
     public LazyChestBlockEntity(BlockPos pos, BlockState state) {
         super(ModRegistry.LAZY_CHEST_BE, pos, state);
@@ -152,6 +155,18 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity {
     @Override
     public Component getDisplayName() {
         return getName();
+    }
+
+    // ---- network link -----------------------------------------------------------------------------------------
+
+    @Nullable
+    public BlockPos controllerPos() {
+        return controllerPos;
+    }
+
+    public void setControllerPos(@Nullable BlockPos pos) {
+        controllerPos = pos == null ? null : pos.immutable();
+        setChanged();
     }
 
     // ---- sorting ----------------------------------------------------------------------------------------------
@@ -275,6 +290,7 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity {
         stackTier = tag.getInt("StackTier");
         sortRule = SortRule.byId(tag.getInt("SortRule"));
         customName = tag.contains("CustomName", 8) ? parseCustomNameSafe(tag.getString("CustomName"), registries) : null;
+        controllerPos = tag.contains("Controller", Tag.TAG_LONG) ? BlockPos.of(tag.getLong("Controller")) : null;
         loadItems(tag, registries);
     }
 
@@ -331,6 +347,9 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity {
             tag.putString("CustomName", Component.Serializer.toJson(customName, registries));
         }
         saveItems(tag, registries);
+        if (controllerPos != null) {
+            tag.putLong("Controller", controllerPos.asLong());
+        }
     }
 
     private void writeSettings(CompoundTag tag) {

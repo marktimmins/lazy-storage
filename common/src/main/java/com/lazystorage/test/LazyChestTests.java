@@ -4,6 +4,8 @@ import com.lazystorage.block.LazyChestBlock;
 import com.lazystorage.chest.ChestColor;
 import com.lazystorage.chest.ChestUpgrades;
 import com.lazystorage.chest.LazyChestBlockEntity;
+import com.lazystorage.chest.LazyChestInteractions;
+import net.minecraft.world.InteractionResult;
 import com.lazystorage.chest.LazyChestMenu;
 import com.lazystorage.chest.SortRule;
 import com.lazystorage.registry.ModRegistry;
@@ -173,6 +175,46 @@ public final class LazyChestTests {
     }
 
     // ---- world interaction ------------------------------------------------------------------------------------
+
+    /** Items are applied only with sneak + right-click; a plain click leaves them alone (the chest opens instead). */
+    public static void sneakClickAppliesItems(GameTestHelper helper) {
+        LazyChestBlockEntity chest = placeChest(helper);
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        BlockPos abs = helper.absolutePos(CHEST);
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(abs), Direction.NORTH, abs, false);
+
+        ItemStack pearls = new ItemStack(Items.ENDER_PEARL, 2);
+        player.setItemInHand(InteractionHand.MAIN_HAND, pearls);
+        helper.assertValueEqual(LazyChestInteractions.onUseBlock(player, helper.getLevel(), InteractionHand.MAIN_HAND, hit),
+                InteractionResult.PASS, "plain click passes");
+        helper.assertValueEqual(chest.getContainerSize(), 27, "no pearl used without sneaking");
+
+        player.setShiftKeyDown(true);
+        LazyChestInteractions.onUseBlock(player, helper.getLevel(), InteractionHand.MAIN_HAND, hit);
+        helper.assertValueEqual(chest.getContainerSize(), 36, "sneak-click applies a pearl");
+        helper.assertValueEqual(pearls.getCount(), 1, "one pearl used");
+
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.LIME_DYE));
+        LazyChestInteractions.onUseBlock(player, helper.getLevel(), InteractionHand.MAIN_HAND, hit);
+        helper.assertValueEqual(stateAt(helper, CHEST).getValue(LazyChestBlock.COLOR), ChestColor.LIME, "dyed");
+
+        ItemStack sponge = new ItemStack(Items.SPONGE);
+        player.setItemInHand(InteractionHand.MAIN_HAND, sponge);
+        LazyChestInteractions.onUseBlock(player, helper.getLevel(), InteractionHand.MAIN_HAND, hit);
+        helper.assertValueEqual(stateAt(helper, CHEST).getValue(LazyChestBlock.COLOR), ChestColor.NONE, "sponge clears colour");
+        helper.assertFalse(sponge.isEmpty(), "sponge not used up");
+
+        ItemStack tag = new ItemStack(Items.NAME_TAG);
+        tag.set(DataComponents.CUSTOM_NAME, Component.literal("Ores"));
+        player.setItemInHand(InteractionHand.MAIN_HAND, tag);
+        LazyChestInteractions.onUseBlock(player, helper.getLevel(), InteractionHand.MAIN_HAND, hit);
+        helper.assertValueEqual(chest.getCustomName().getString(), "Ores", "named");
+
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STICK));
+        helper.assertValueEqual(LazyChestInteractions.onUseBlock(player, helper.getLevel(), InteractionHand.MAIN_HAND, hit),
+                InteractionResult.PASS, "other items are left to vanilla");
+        helper.succeed();
+    }
 
     /** Vanilla hoppers can insert into the chest (proves the Container view works for automation). */
     public static void hopperInsertsIntoChest(GameTestHelper helper) {
