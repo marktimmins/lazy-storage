@@ -3,3 +3,5 @@ accessWidener v2 named
 # Custom render types (client/LazyRenderTypes)
 accessible method net/minecraft/client/renderer/RenderType create (Ljava/lang/String;Lcom/mojang/blaze3d/vertex/VertexFormat;Lcom/mojang/blaze3d/vertex/VertexFormat$Mode;ILnet/minecraft/client/renderer/RenderType$CompositeState;)Lnet/minecraft/client/renderer/RenderType$CompositeRenderType;
 accessible class net/minecraft/client/renderer/RenderType$CompositeRenderType
+# Recount the recipe book when the network's contents change (client/ControllerScreen)
+accessible method net/minecraft/client/gui/screens/recipebook/RecipeBookComponent updateStackedContents ()V

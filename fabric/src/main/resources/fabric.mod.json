@@ -18,8 +18,18 @@
     "client": [
       "com.lazystorage.fabric.LazyStorageFabricClient"
     ],
+    "jei_mod_plugin": [
+      "com.lazystorage.integration.jei.LazyJeiPlugin"
+    ],
+    "emi": [
+      "com.lazystorage.integration.emi.LazyEmiPlugin"
+    ],
+    "rei_client": [
+      "com.lazystorage.integration.rei.LazyReiPlugin"
+    ],
     "fabric-gametest": [
       "com.lazystorage.fabric.FabricConnectorTests",
+      "com.lazystorage.fabric.FabricCraftingTests",
       "com.lazystorage.fabric.FabricLazyChestTests",
       "com.lazystorage.fabric.FabricNetworkTests",
       "com.lazystorage.fabric.FabricRoutingTests",

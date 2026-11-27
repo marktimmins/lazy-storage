@@ -46,3 +46,22 @@ neoForge {
 }
 
 sourceSets.main.resources { srcDir 'src/generated/resources' }
+
+dependencies {
+    // Recipe viewers: compile against all three, run the dev client with dev_recipe_viewer
+    compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
+    compileOnly "dev.emi:emi-neoforge:${emi_version}:api"
+    compileOnly "me.shedaniel:RoughlyEnoughItems-api-neoforge:${rei_version}"
+    if (dev_recipe_viewer == 'jei') {
+        runtimeOnly "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
+    } else if (dev_recipe_viewer == 'emi') {
+        runtimeOnly "dev.emi:emi-neoforge:${emi_version}"
+    } else if (dev_recipe_viewer == 'rei') {
+        runtimeOnly "me.shedaniel:RoughlyEnoughItems-neoforge:${rei_version}"
+    }
+}
+
+// REI integration: one source folder, compiled here against REI's NeoForge API
+tasks.named('compileJava', JavaCompile) {
+    source(project(':common').file('src/rei/java'))
+}

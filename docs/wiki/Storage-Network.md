@@ -5,7 +5,7 @@ searchable screen. Take items out and put items in from there, and they go into 
 
 > **Status:** the network works: controller, linking (with visible links and Range Upgrades), Storage Connectors
 > for other mods' storage, merged view, taking and storing, and [filters, roles and priorities](Filters-and-Routing.md)
-> with the Chest Manager, and Sort All.
+> with the Chest Manager, Sort All, and a crafting grid.
 
 ## Setting up
 
@@ -131,8 +131,21 @@ switches to inventory-key mode (the button then shows **E**), and your choice is
 box to clear it. Hover over it to see how many item types and chests the network has. The **Name / Count / Mod** button only changes the order in the terminal;
 it doesn't move anything in your chests.
 
-## Coming next 🚧
+### Crafting
 
-| Feature | What it does |
-|---|---|
-| Crafting | A 3x3 grid that fills recipes from your storage |
+Every terminal has a **3x3 crafting grid** in a panel on its right. It works like a crafting table, but it's
+connected to your storage:
+
+- **Fill a recipe from storage:** open the **recipe book** (the green book button under the grid; the book opens
+  to the right of the grid) and click a recipe. The grid fills from the network first, then from your inventory. **Shift + click** fills as many crafts as
+  possible (up to a stack of each ingredient). The book counts what's in your storage, so it shows everything you
+  can craft. With **JEI, EMI or REI** installed, their **+** button does the same.
+- **Ingredients that can be several items** (any planks, any logs...) use whichever one you have the most of.
+- **Keeps refilling:** when a grid slot runs out after a craft, it's topped up with the same item from the network,
+  so you can keep clicking the result.
+- **Shift + click the result** crafts everything the grid holds. Results go into your inventory, and into the
+  network once your inventory is full. Then the grid is topped back up from storage to what it held, so another
+  Shift + click makes another batch.
+- Leftovers such as empty buckets and bottles go into the network.
+- The **×** button next to the panel's title puts everything in the grid back into the network. Closing the
+  terminal does the same: the grid isn't saved.

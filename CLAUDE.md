@@ -46,6 +46,7 @@ Guidance for Claude (and other contributors) working on **Lazy Storage**, a Mine
 | `common/.../routing/` | Routing rules (SPEC 5): `StorageRules` (role, filters, priority) on every `NetworkMember`, `FilterEntry`, datapack `Categories`, the rules editor menu. The insertion order itself is `StorageNetwork.insertionOrder`. |
 | `common/.../chest/` | Lazy Chest logic: block entity, menu, upgrades component, sort rules, colours |
 | `common/.../storage/` | Storage network: controller (links), `NetworkMember` (anything linkable: Lazy Chest, Connector), `NetworkStorage` (any inventory: `LazyChestStorage`, loader `FabricItemStorage` / `NeoForgeItemStorage` via `IPlatformHelper.findItemStorage`), `StorageNetwork` (merged view, routing, built fresh per operation), `SortAllJob` (Sort All, ticked by the controller), terminal menu |
+| `common/.../integration/` | Recipe viewers: `RecipeViewerSupport` (shared, no viewer imports), `jei/`, `emi/`. REI's plugin is in `common/src/rei/java` (compiled by each loader against its REI build; NeoForge adds an annotated subclass). Fabric loads them via `fabric.mod.json` entrypoints. |
 | `common/.../client/` | Screens, renderers, colour providers (registered by each loader's client entry point) |
 | `common/.../network/` | Custom payloads (registered in both loader entry points). S2C payload handlers live in `client/ClientPayloadHandlers`. |
 | `common/.../test/` | GameTest bodies, shared by both loaders |
@@ -62,6 +63,9 @@ Guidance for Claude (and other contributors) working on **Lazy Storage**, a Mine
 ./gradlew :fabric:runGametest
 python scripts/gen_test_holders.py       # regenerate both loaders' GameTest holders
 ```
+
+- Dev clients load one recipe viewer, picked by `dev_recipe_viewer` in `gradle.properties` (`jei`, `emi`, `rei`,
+  `none`), or per run: `./gradlew :fabric:runClient -Pdev_recipe_viewer=emi`.
 
 - Don't run `runServer` without asking. It needs the Mojang EULA accepted (`eula=true`), which is the user's
   decision. GameTest servers don't need it.
@@ -130,6 +134,11 @@ python scripts/gen_test_holders.py       # regenerate both loaders' GameTest hol
 - **Virtual stacks (SPEC 3.4):** the `Container` view exposes *real*, vanilla-sized slots. A visible slot is a
   group of `multiplier` real slots that must hold one item type (`canPlaceItem`). The multiplier is 1 until stack
   upgrades land (M7).
+
+- **Mod jars built with a newer Fabric Loom fail the Fabric build** ("Mod was built with a newer version of Loom").
+  Check a dependency's `Fabric-Loom-Version` manifest entry before bumping it (that's why JEI is pinned, SPEC decision 47).
+- **Terminal slot order matches vanilla's crafting table** (result 0, grid 1-9, inventory 10-45). The recipe book
+  and recipe viewers rely on it.
 
 ## Conventions
 

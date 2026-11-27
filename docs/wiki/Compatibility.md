@@ -27,6 +27,15 @@ Lazy Chests expose their inventory through:
 
 That covers most pipe and conveyor mods.
 
+## Recipe viewers
+
+**JEI, EMI and REI** are supported, on both loaders:
+
+- The **+** button on a crafting recipe fills the terminal's [crafting grid](Storage-Network.md#crafting) from your
+  storage (Shift + click for as many as possible). If something is missing, the button says so.
+- The show-recipe and show-uses keys (usually **R** and **U**) work on items in the terminal grid.
+- Recipes the viewer makes up for display (some special recipes) can't be filled automatically.
+
 ## Inventory-tweak mods
 
 - **Mouse Tweaks:** supported. Lazy Chest screens have shift + drag built in. When Mouse Tweaks is installed,

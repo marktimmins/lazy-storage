@@ -12,15 +12,32 @@ import com.lazystorage.registry.ModRegistry;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
+import net.minecraft.network.protocol.game.ClientboundPlaceGhostRecipePacket;
+import net.minecraft.world.Container;
+import net.minecraft.world.entity.player.StackedContents;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.inventory.DataSlot;
+import net.minecraft.world.inventory.RecipeBookMenu;
+import net.minecraft.world.inventory.RecipeBookType;
+import net.minecraft.world.inventory.ResultContainer;
+import net.minecraft.world.inventory.ResultSlot;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.inventory.TransientCraftingContainer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * The controller terminal (SPEC.md 4). Holds only the player's inventory as real slots; the network's merged
@@ -32,8 +49,12 @@ import java.util.List;
  *     {@link #handleAction}</li>
  * </ul>
  * The cursor and inventory changes the actions make are synced back by vanilla menu syncing.
+ * <p>
+ * The crafting grid (SPEC.md 4.5) is made of real slots, laid out like vanilla's crafting table menu (result
+ * slot 0, grid 1-9, then the inventory) so the vanilla recipe book and recipe viewers can fill it. It isn't
+ * saved: closing the terminal puts its contents back into the network.
  */
-public class ControllerMenu extends AbstractContainerMenu {
+public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe> {
 
     public static final int GRID_COLUMNS = 9;
     public static final int GRID_ROWS = 6;
@@ -50,6 +71,22 @@ public class ControllerMenu extends AbstractContainerMenu {
     public static final int SHOW_MEMBERS = 7;        // Chest Manager tab opened: start sending the member list
     public static final int HIDE_MEMBERS = 8;        // back to the item grid: stop sending it
     public static final int SORT_ALL = 9;            // "Sort All" button (SPEC.md 6.3)
+    public static final int CLEAR_GRID = 10;         // crafting grid "Clear" button: everything back into the network
+
+    // Slot layout (same as vanilla's crafting table)
+    public static final int RESULT_SLOT = 0;
+    public static final int CRAFT_SLOT_START = 1;
+    public static final int CRAFT_SLOT_END = 10;
+    public static final int INV_SLOT_START = 10;
+    public static final int INV_SLOT_END = 46;
+
+    // Crafting panel, right of the terminal (GUI coordinates)
+    public static final int PANEL_LEFT = 190;
+    public static final int PANEL_WIDTH = 72;
+    public static final int CRAFT_GRID_X = PANEL_LEFT + 9;
+    public static final int CRAFT_GRID_Y = 18;
+    public static final int RESULT_X = PANEL_LEFT + 28;
+    public static final int RESULT_Y = 97;
 
     private static final int PLAYER_INVENTORY_SLOTS = 36;
 
@@ -71,6 +108,13 @@ public class ControllerMenu extends AbstractContainerMenu {
     /** Sort All progress, synced by vanilla data slots: 0-100, or -1 when not sorting. */
     private final DataSlot sortProgress;
 
+    private final CraftingContainer craftSlots = new TransientCraftingContainer(this, 3, 3);
+    private final ResultContainer resultSlots = new ResultContainer();
+    private boolean placingRecipe;
+    /** The grid as it was when a shift-click on the result started; null otherwise. */
+    @Nullable
+    private ItemStack[] shiftCraftStart;
+
     /** Client constructor. */
     public ControllerMenu(int containerId, Inventory inventory, int openData) {
         this(containerId, inventory, null);
@@ -90,6 +134,12 @@ public class ControllerMenu extends AbstractContainerMenu {
         this.access = controller == null || controller.getLevel() == null ? ContainerLevelAccess.NULL
                 : ContainerLevelAccess.create(controller.getLevel(), controller.getBlockPos());
 
+        addSlot(new TerminalResultSlot(RESULT_X, RESULT_Y));
+        for (int row = 0; row < 3; row++) {
+            for (int col = 0; col < 3; col++) {
+                addSlot(new Slot(craftSlots, col + row * 3, CRAFT_GRID_X + col * 18, CRAFT_GRID_Y + row * 18));
+            }
+        }
         int inventoryTop = 18 + GRID_ROWS * 18 + 13;
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
@@ -235,6 +285,11 @@ public class ControllerMenu extends AbstractContainerMenu {
                 membersWanted = false;
                 return;
             }
+            case CLEAR_GRID -> {
+                if (!TerminalCrafting.returnGrid(craftSlots, network, player.getInventory())) {
+                    player.displayClientMessage(Component.translatable("lazystorage.message.grid_full").withStyle(ChatFormatting.RED), true);
+                }
+            }
             case SORT_ALL -> {
                 if (player instanceof ServerPlayer serverPlayer && !controller.startSortAll(serverPlayer)) {
                     player.displayClientMessage(Component.translatable("lazystorage.message.sort_all.running"), true);
@@ -325,19 +380,285 @@ public class ControllerMenu extends AbstractContainerMenu {
         }
     }
 
+    // ---- crafting (SPEC.md 4.5) ---------------------------------------------------------------------------------
+
+    public CraftingContainer craftSlots() {
+        return craftSlots;
+    }
+
+    @Override
+    public void slotsChanged(Container container) {
+        if (container == craftSlots && !placingRecipe) {
+            updateResult(null);
+        }
+    }
+
+    /** Works out the result slot, like vanilla's crafting table. */
+    private void updateResult(@Nullable RecipeHolder<CraftingRecipe> hint) {
+        Level level = player.level();
+        if (level.isClientSide() || level.getServer() == null) {
+            return;
+        }
+        CraftingInput input = craftSlots.asCraftInput();
+        ItemStack result = ItemStack.EMPTY;
+        Optional<RecipeHolder<CraftingRecipe>> recipe = level.getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, level, hint);
+        if (recipe.isPresent() && (!(player instanceof ServerPlayer serverPlayer) || resultSlots.setRecipeUsed(level, serverPlayer, recipe.get()))) {
+            ItemStack assembled = recipe.get().value().assemble(input, level.registryAccess());
+            if (assembled.isItemEnabled(level.enabledFeatures())) {
+                result = assembled;
+            }
+        }
+        resultSlots.setItem(0, result);
+        if (player instanceof ServerPlayer serverPlayer) {
+            setRemoteSlot(RESULT_SLOT, result);
+            serverPlayer.connection.send(new ClientboundContainerSetSlotPacket(containerId, incrementStateId(), RESULT_SLOT, result));
+        }
+    }
+
+    /**
+     * Recipe book click (and JEI/EMI/REI "+", which send the same packet): fill the grid from the network and the
+     * inventory. Shows the recipe as a ghost when nothing can be placed, like vanilla.
+     */
+    @Override
+    public void handlePlacement(boolean placeAll, RecipeHolder<?> recipe, ServerPlayer player) {
+        if (!(recipe.value() instanceof CraftingRecipe)) {
+            return;
+        }
+        @SuppressWarnings("unchecked")
+        RecipeHolder<CraftingRecipe> crafting = (RecipeHolder<CraftingRecipe>) recipe;
+        if (!fillRecipe(crafting, placeAll)) {
+            player.connection.send(new ClientboundPlaceGhostRecipePacket(containerId, recipe));
+        }
+    }
+
+    /** Fills the grid with {@code recipe} (see {@link TerminalCrafting#fill}). Returns false if nothing was placed. */
+    public boolean fillRecipe(RecipeHolder<CraftingRecipe> recipe, boolean max) {
+        if (controller == null) {
+            return false;
+        }
+        placingRecipe = true;
+        boolean placed;
+        try {
+            placed = TerminalCrafting.fill(craftSlots, controller.network(), player.getInventory(), recipe, max);
+        } finally {
+            placingRecipe = false;
+        }
+        updateResult(recipe);
+        lastSent = null;
+        return placed;
+    }
+
+    /** The recipe book counts what the network holds as well as the inventory and the grid. */
+    @Override
+    public void fillCraftSlotsStackedContents(StackedContents contents) {
+        craftSlots.fillStackedContents(contents);
+        List<NetworkEntry> network = controller != null ? controller.network().contents() : clientContents;
+        for (NetworkEntry entry : network) {
+            ItemStack stack = entry.prototype();
+            if (!stack.isDamaged() && !stack.isEnchanted() && !stack.has(DataComponents.CUSTOM_NAME)) {
+                int amount = (int) Math.min(entry.count(), 100_000);
+                contents.accountStack(stack.copyWithCount(amount), amount);
+            }
+        }
+    }
+
+    @Override
+    public void clearCraftingContent() {
+        craftSlots.clearContent();
+        resultSlots.clearContent();
+    }
+
+    @Override
+    public boolean recipeMatches(RecipeHolder<CraftingRecipe> recipe) {
+        return recipe.value().matches(craftSlots.asCraftInput(), player.level());
+    }
+
+    @Override
+    public int getResultSlotIndex() {
+        return RESULT_SLOT;
+    }
+
+    @Override
+    public int getGridWidth() {
+        return craftSlots.getWidth();
+    }
+
+    @Override
+    public int getGridHeight() {
+        return craftSlots.getHeight();
+    }
+
+    @Override
+    public int getSize() {
+        return CRAFT_SLOT_END;
+    }
+
+    @Override
+    public RecipeBookType getRecipeBookType() {
+        return RecipeBookType.CRAFTING;
+    }
+
+    @Override
+    public boolean shouldMoveToInventory(int slotIndex) {
+        return slotIndex != RESULT_SLOT;
+    }
+
+    /**
+     * The crafting result. After a click, a grid slot that ran out is refilled with one more of the same item from
+     * the network, so you can keep crafting, and leftovers such as empty buckets go into the network. During a
+     * shift-click nothing is refilled until it's done (see {@link #clicked}).
+     */
+    private class TerminalResultSlot extends ResultSlot {
+
+        TerminalResultSlot(int x, int y) {
+            super(ControllerMenu.this.player, craftSlots, resultSlots, 0, x, y);
+        }
+
+        @Override
+        public void onTake(Player taker, ItemStack stack) {
+            ItemStack[] before = new ItemStack[craftSlots.getContainerSize()];
+            for (int i = 0; i < before.length; i++) {
+                before[i] = craftSlots.getItem(i).copy();
+            }
+            super.onTake(taker, stack);
+            if (controller == null) {
+                return;
+            }
+            StorageNetwork network = controller.network();
+            for (int i = 0; i < before.length; i++) {
+                if (before[i].isEmpty()) {
+                    continue;
+                }
+                ItemStack now = craftSlots.getItem(i);
+                if (!now.isEmpty() && !ItemStack.isSameItemSameComponents(now, before[i])) {
+                    now = network.insert(now.copy()); // a leftover took the ingredient's place
+                    craftSlots.setItem(i, now);
+                }
+                if (now.isEmpty() && shiftCraftStart == null) {
+                    ItemStack refill = network.extract(before[i], 1);
+                    if (!refill.isEmpty()) {
+                        craftSlots.setItem(i, refill);
+                    }
+                }
+            }
+            lastSent = null;
+        }
+    }
+
     // ---- vanilla menu plumbing ----------------------------------------------------------------------------------
 
-    /** Shift-click in the player inventory stores the stack in the network. */
+    /**
+     * Shift-click: in the inventory, stores the stack in the network. On a grid slot, puts it back into the network
+     * (or the inventory). On the result, crafts as many as possible (see {@link #quickCraft}).
+     */
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
         Slot slot = slots.get(index);
-        if (controller != null && slot.hasItem()) {
-            ItemStack remainder = controller.network().insert(slot.getItem().copy());
-            slot.setByPlayer(remainder);
-            warnIfFull(remainder);
+        if (!slot.hasItem()) {
+            return ItemStack.EMPTY;
+        }
+        if (index == RESULT_SLOT) {
+            return quickCraft(player, slot);
+        }
+        if (controller == null) {
+            return ItemStack.EMPTY;
+        }
+        ItemStack remainder = controller.network().insert(slot.getItem().copy());
+        if (index < CRAFT_SLOT_END && !remainder.isEmpty()) {
+            moveItemStackTo(remainder, INV_SLOT_START, INV_SLOT_END, false);
+        }
+        slot.setByPlayer(remainder);
+        warnIfFull(remainder);
+        lastSent = null;
+        return ItemStack.EMPTY;
+    }
+
+    /**
+     * One craft into the inventory, or into the network when the inventory is full. Vanilla calls this again for
+     * as long as it returns the same item, so a shift-click crafts everything the grid holds (the grid isn't
+     * refilled until the click is over).
+     */
+    private ItemStack quickCraft(Player player, Slot slot) {
+        ItemStack stack = slot.getItem();
+        ItemStack copy = stack.copy();
+        access.execute((level, pos) -> stack.getItem().onCraftedBy(stack, level, player));
+        moveItemStackTo(stack, INV_SLOT_START, INV_SLOT_END, true);
+        if (!stack.isEmpty() && controller != null) {
+            stack.setCount(controller.network().insert(stack.copy()).getCount());
             lastSent = null;
         }
-        return ItemStack.EMPTY;
+        if (stack.getCount() == copy.getCount()) {
+            return ItemStack.EMPTY;
+        }
+        slot.onQuickCraft(stack, copy);
+        if (stack.isEmpty()) {
+            slot.setByPlayer(ItemStack.EMPTY);
+        } else {
+            slot.setChanged();
+        }
+        slot.onTake(player, stack);
+        if (!stack.isEmpty()) {
+            player.drop(stack, false);
+        }
+        return copy;
+    }
+
+    /**
+     * A shift-click on the result crafts only what's in the grid. Afterwards the grid is topped back up from the
+     * network to what it held before, so the next shift-click makes another batch.
+     */
+    @Override
+    public void clicked(int slotId, int button, ClickType clickType, Player player) {
+        if (slotId != RESULT_SLOT || clickType != ClickType.QUICK_MOVE || controller == null) {
+            super.clicked(slotId, button, clickType, player);
+            return;
+        }
+        ItemStack[] start = new ItemStack[craftSlots.getContainerSize()];
+        for (int i = 0; i < start.length; i++) {
+            start[i] = craftSlots.getItem(i).copy();
+        }
+        shiftCraftStart = start;
+        try {
+            super.clicked(slotId, button, clickType, player);
+        } finally {
+            shiftCraftStart = null;
+        }
+        StorageNetwork network = controller.network();
+        for (int i = 0; i < start.length; i++) {
+            ItemStack now = craftSlots.getItem(i);
+            if (start[i].isEmpty() || (!now.isEmpty() && !ItemStack.isSameItemSameComponents(now, start[i]))) {
+                continue;
+            }
+            int wanted = start[i].getCount() - now.getCount();
+            if (wanted > 0) {
+                ItemStack refill = network.extract(start[i], wanted);
+                if (!refill.isEmpty()) {
+                    craftSlots.setItem(i, start[i].copyWithCount(now.getCount() + refill.getCount()));
+                }
+            }
+        }
+        lastSent = null;
+    }
+
+    @Override
+    public boolean canTakeItemForPickAll(ItemStack stack, Slot slot) {
+        return slot.container != resultSlots && super.canTakeItemForPickAll(stack, slot);
+    }
+
+    /** The grid isn't saved: its contents go back into the network, or to the player if the network is full. */
+    @Override
+    public void removed(Player player) {
+        super.removed(player);
+        if (controller != null) {
+            placingRecipe = true; // no result updates for a closed menu
+            for (int i = 0; i < craftSlots.getContainerSize(); i++) {
+                ItemStack stack = craftSlots.getItem(i);
+                if (!stack.isEmpty()) {
+                    craftSlots.setItem(i, controller.network().insert(stack.copy()));
+                }
+            }
+            clearContainer(player, craftSlots);
+        }
     }
 
     @Override

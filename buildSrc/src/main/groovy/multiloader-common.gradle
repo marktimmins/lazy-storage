@@ -39,8 +39,34 @@ repositories {
         filter { includeGroup('org.parchmentmc.data') }
     }
     maven {
-        name = 'BlameJared'
+        name = 'BlameJared' // JEI
         url = 'https://maven.blamejared.com'
+    }
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'TerraformersMC' // EMI
+                url = 'https://maven.terraformersmc.com/releases'
+            }
+        }
+        filter { includeGroup('dev.emi') }
+    }
+    exclusiveContent {
+        forRepositories(
+                maven {
+                    name = 'Shedaniel' // REI, Cloth Config
+                    url = 'https://maven.shedaniel.me'
+                },
+                maven {
+                    name = 'Architectury' // REI's runtime dependency
+                    url = 'https://maven.architectury.dev'
+                }
+        )
+        filter {
+            includeGroup('me.shedaniel')
+            includeGroup('me.shedaniel.cloth')
+            includeGroup('dev.architectury')
+        }
     }
 }
 

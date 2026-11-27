@@ -145,6 +145,11 @@
   "lazystorage.message.sort_all.sorted_only.one": "Sort All finished: sorted %s chest.",
   "lazystorage.message.sort_all.overflow": "%s went to Overflow.",
   "lazystorage.message.sort_all.stuck": "%s items had nowhere better to go and stayed where they were.",
+  "lazystorage.gui.crafting": "Crafting",
+  "lazystorage.gui.crafting.clear": "Clear the grid: everything goes back into the network",
+  "lazystorage.gui.crafting.missing": "Not in the network or your inventory",
+  "lazystorage.gui.crafting.unknown_recipe": "This recipe can't be filled automatically",
+  "lazystorage.message.grid_full": "No room to clear the crafting grid",
   "lazystorage.gui.sort_all": "Sort All",
   "lazystorage.gui.sort_all.running": "Sorting %s%%",
   "lazystorage.gui.sort_all.tooltip": "Reorganise the whole network by its rules: every item moves to the storage that wants it most, Overflow drains back into filtered storages, then each Lazy Chest is sorted. Manual and excluded storages are left alone."

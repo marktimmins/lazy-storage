@@ -10,6 +10,23 @@ dependencies {
     }
     modImplementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_version}"
+
+    // Recipe viewers: compile against all three, run the dev client with dev_recipe_viewer
+    modCompileOnly "mezz.jei:jei-${minecraft_version}-fabric-api:${jei_version}"
+    modCompileOnly "dev.emi:emi-fabric:${emi_version}:api"
+    modCompileOnly "me.shedaniel:RoughlyEnoughItems-api-fabric:${rei_version}"
+    if (dev_recipe_viewer == 'jei') {
+        modLocalRuntime "mezz.jei:jei-${minecraft_version}-fabric:${jei_version}"
+    } else if (dev_recipe_viewer == 'emi') {
+        modLocalRuntime "dev.emi:emi-fabric:${emi_version}"
+    } else if (dev_recipe_viewer == 'rei') {
+        modLocalRuntime "me.shedaniel:RoughlyEnoughItems-fabric:${rei_version}"
+    }
+}
+
+// REI integration: one source folder, compiled here against REI's Fabric API
+tasks.named('compileJava', JavaCompile) {
+    source(project(':common').file('src/rei/java'))
 }
 
 loom {

@@ -16,8 +16,14 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.ImageButton;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.recipebook.RecipeBookComponent;
+import net.minecraft.client.gui.screens.recipebook.RecipeUpdateListener;
+import net.minecraft.client.renderer.Rect2i;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -40,9 +46,11 @@ import java.util.Locale;
  *     <li>Clicks (SPEC.md 4.2): left = 1 to cursor, right = half a stack to cursor, shift = a stack to the
  *     inventory, ctrl = as many as fit in the inventory. Holding an item: left stores it all, right stores one.</li>
  *     <li>Shift-click in your inventory stores the stack. Deposit stores the main inventory (not the hotbar).</li>
+ *     <li>Crafting panel on the right (SPEC.md 4.5), with the vanilla recipe book on the left like the crafting
+ *     table's.</li>
  * </ul>
  */
-public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> {
+public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> implements RecipeUpdateListener {
 
     private enum ViewSort {
         NAME, COUNT, MOD;
@@ -59,6 +67,21 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> {
     private static final int SCROLLBAR_X = 176 + 2;
     private static final int SCROLLBAR_WIDTH = 8;
     private static final int THUMB_HEIGHT = 15;
+    /** Width of the terminal itself; the crafting panel is to its right. */
+    private static final int TERMINAL_WIDTH = 176;
+    private static final int PANEL_LEFT = ControllerMenu.PANEL_LEFT;
+    private static final int PANEL_WIDTH = ControllerMenu.PANEL_WIDTH;
+    private static final int PANEL_HEIGHT = 148;
+    private static final int PANEL_COLOR = 0xFFC6C6C6;
+    /** Room for the terminal's tabs on its left. */
+    private static final int TABS_WIDTH = 22;
+    /** Width of terminal plus crafting panel, without the book. */
+    private static final int BASE_WIDTH = PANEL_LEFT + PANEL_WIDTH;
+    /**
+     * Crafting panel to recipe book: the book's category tabs (30 px showing) plus the same 14 px gap as between
+     * the terminal and the crafting panel.
+     */
+    private static final int BOOK_GAP = (PANEL_LEFT - TERMINAL_WIDTH) + 30;
 
     /** Which tab is open. Remembered while the game runs, so Back from the rules editor returns to the manager. */
     private static boolean managerOpen;
@@ -86,16 +109,45 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> {
     private String filteredQuery = "";
     private ViewSort filteredSort = ViewSort.NAME;
 
+    private final RecipeBookComponent recipeBook = new RecipeBookComponent();
+    private boolean widthTooNarrow;
+    /** Left edge of the recipe book when it's open beside the terminal. */
+    private int bookLeft;
+    private Button clearButton;
+    @Nullable
+    private List<NetworkEntry> bookContentsFrom;
+
     public ControllerScreen(ControllerMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
+        this.imageWidth = BASE_WIDTH;
         this.imageHeight = 114 + GRID_HEIGHT;
         this.inventoryLabelY = this.imageHeight - 94;
     }
 
     @Override
     protected void init() {
+        String query = searchBox != null ? searchBox.getValue() : "";
+        // The recipe book opens to the right of the crafting panel, top-aligned with it, and counts as part of the
+        // screen while open (imageWidth includes it), so JEI/EMI/REI put their item list beside it. If everything
+        // doesn't fit, the book covers the screen while it's open, as in vanilla.
+        int fullWidth = BASE_WIDTH + BOOK_GAP + RecipeBookComponent.IMAGE_WIDTH;
+        widthTooNarrow = TABS_WIDTH + fullWidth > width;
+        boolean bookBeside = minecraft.player.getRecipeBook().isOpen(menu.getRecipeBookType()) && !widthTooNarrow;
+        imageWidth = bookBeside ? fullWidth : BASE_WIDTH;
         super.init();
+        if (bookBeside) {
+            leftPos = (width - TABS_WIDTH - imageWidth) / 2 + TABS_WIDTH; // centre the tabs too
+        }
+        bookLeft = leftPos + BASE_WIDTH + BOOK_GAP;
+        // Vanilla always draws the book at ((width - 147) / 2 - 86, (height - 166) / 2). A made-up screen size puts
+        // it at (bookLeft, topPos) instead.
+        int bookWidth = widthTooNarrow ? width : 2 * (bookLeft + 86) + RecipeBookComponent.IMAGE_WIDTH;
+        int bookHeight = widthTooNarrow ? height : 2 * topPos + RecipeBookComponent.IMAGE_HEIGHT;
+        recipeBook.init(bookWidth, bookHeight, minecraft, widthTooNarrow, menu);
+        bookContentsFrom = menu.clientContents();
+
         searchBox = new EditBox(font, leftPos + 8, topPos + 4, 110, 11, Component.translatable("lazystorage.gui.search"));
+        searchBox.setValue(query);
         searchBox.setMaxLength(64);
         searchBox.setBordered(true);
         searchBox.setHint(Component.translatable("lazystorage.gui.search").withStyle(ChatFormatting.DARK_GRAY));
@@ -133,14 +185,68 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> {
         setManagerOpen(managerOpen);
         sortAllButton = addRenderableWidget(Button.builder(Component.translatable("lazystorage.gui.sort_all"),
                         b -> send(ControllerMenu.SORT_ALL, ItemStack.EMPTY))
-                .bounds(leftPos + imageWidth - 8 - 44 - 2 - 62, topPos + inventoryLabelY - 3, 62, 12)
+                .bounds(leftPos + TERMINAL_WIDTH - 8 - 44 - 2 - 62, topPos + inventoryLabelY - 3, 62, 12)
                 .tooltip(Tooltip.create(Component.translatable("lazystorage.gui.sort_all.tooltip")))
                 .build());
         addRenderableWidget(Button.builder(Component.translatable("lazystorage.gui.deposit"),
                         b -> send(ControllerMenu.DEPOSIT_INVENTORY, ItemStack.EMPTY))
-                .bounds(leftPos + imageWidth - 8 - 44, topPos + inventoryLabelY - 3, 44, 12)
+                .bounds(leftPos + TERMINAL_WIDTH - 8 - 44, topPos + inventoryLabelY - 3, 44, 12)
                 .tooltip(Tooltip.create(Component.translatable("lazystorage.gui.deposit.tooltip")))
                 .build());
+
+        clearButton = addRenderableWidget(Button.builder(Component.empty(), b -> send(ControllerMenu.CLEAR_GRID, ItemStack.EMPTY))
+                .bounds(leftPos + PANEL_LEFT + PANEL_WIDTH - 17, topPos + 4, 11, 11)
+                .tooltip(Tooltip.create(Component.translatable("lazystorage.gui.crafting.clear")))
+                .build());
+        addRenderableWidget(new ImageButton(leftPos + PANEL_LEFT + 26, topPos + 124, 20, 18, RecipeBookComponent.RECIPE_BUTTON_SPRITES, b -> {
+            recipeBook.toggleVisibility();
+            rebuildWidgets(); // the terminal moves aside for the book
+        }));
+        addWidget(recipeBook);
+    }
+
+    // ---- recipe book ------------------------------------------------------------------------------------------
+
+    @Override
+    public void recipesUpdated() {
+        recipeBook.recipesUpdated();
+    }
+
+    @Override
+    public RecipeBookComponent getRecipeBookComponent() {
+        return recipeBook;
+    }
+
+    @Override
+    protected void containerTick() {
+        super.containerTick();
+        recipeBook.tick();
+        // The book counts the network's items too, so recount when they change.
+        if (menu.clientContents() != bookContentsFrom) {
+            bookContentsFrom = menu.clientContents();
+            if (recipeBook.isVisible()) {
+                recipeBook.updateStackedContents();
+            }
+        }
+    }
+
+    @Override
+    protected boolean isHovering(int x, int y, int width, int height, double mouseX, double mouseY) {
+        return (!widthTooNarrow || !recipeBook.isVisible()) && super.isHovering(x, y, width, height, mouseX, mouseY);
+    }
+
+    @Override
+    protected void slotClicked(Slot slot, int slotId, int mouseButton, ClickType type) {
+        super.slotClicked(slot, slotId, mouseButton, type);
+        recipeBook.slotClicked(slot);
+    }
+
+    @Override
+    public boolean charTyped(char codePoint, int modifiers) {
+        if (!searchBox.isFocused() && recipeBook.charTyped(codePoint, modifiers)) {
+            return true;
+        }
+        return super.charTyped(codePoint, modifiers);
     }
 
     /** "E" in inventory-key mode; empty in typing mode, where {@link #drawKeyboardIcon} draws the icon instead. */
@@ -261,6 +367,41 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> {
         return (scrollRow + row) * ControllerMenu.GRID_COLUMNS + col;
     }
 
+    // ---- recipe viewers (integration/) -------------------------------------------------------------------------
+
+    /** The network item under the mouse in the item grid (for JEI/EMI/REI's show-recipe keys), or null. */
+    @Nullable
+    public ItemStack networkStackAt(double mouseX, double mouseY) {
+        if (managerOpen || (recipeBook.isVisible() && widthTooNarrow)) {
+            return null;
+        }
+        NetworkEntry entry = entryAt(mouseX, mouseY);
+        return entry == null ? null : entry.prototype();
+    }
+
+    /** Screen area of the grid cell under the mouse, or null. */
+    @Nullable
+    public Rect2i networkCellAt(double mouseX, double mouseY) {
+        if (!isOverGrid(mouseX, mouseY)) {
+            return null;
+        }
+        int col = (int) (mouseX - leftPos - GRID_LEFT + 1) / 18;
+        int row = (int) (mouseY - topPos - GRID_TOP + 1) / 18;
+        return new Rect2i(leftPos + GRID_LEFT + col * 18, topPos + GRID_TOP + row * 18, 16, 16);
+    }
+
+    /**
+     * Parts of the screen outside its main area that recipe viewers should keep clear of: the tabs. (The recipe
+     * book, when open beside the terminal, is inside imageWidth.)
+     */
+    public List<Rect2i> extraAreas() {
+        return List.of(new Rect2i(leftPos - 22, topPos + 4, 20, 42));
+    }
+
+    private int bookTop() {
+        return widthTooNarrow ? (height - RecipeBookComponent.IMAGE_HEIGHT) / 2 : topPos;
+    }
+
     // ---- rendering --------------------------------------------------------------------------------------------
 
     @Override
@@ -269,12 +410,45 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> {
         sortAllButton.active = progress < 0;
         sortAllButton.setMessage(progress < 0 ? Component.translatable("lazystorage.gui.sort_all")
                 : Component.translatable("lazystorage.gui.sort_all.running", progress));
-        super.render(graphics, mouseX, mouseY, partialTick);
-        if (ClientConfig.terminalSearchAutofocus()) {
-            drawKeyboardIcon(graphics);
+        if (recipeBook.isVisible() && widthTooNarrow) {
+            renderTransparentBackground(graphics); // not renderBackground: that draws the terminal too
+            recipeBook.render(graphics, mouseX, mouseY, partialTick);
+        } else {
+            super.render(graphics, mouseX, mouseY, partialTick);
+            recipeBook.render(graphics, mouseX, mouseY, partialTick);
+            recipeBook.renderGhostRecipe(graphics, leftPos, topPos, true, partialTick);
+            if (ClientConfig.terminalSearchAutofocus()) {
+                drawKeyboardIcon(graphics);
+            }
+            drawClearIcon(graphics);
+            graphics.renderItem(new ItemStack(Items.CHEST), itemsTab.getX() + 2, itemsTab.getY() + 2);
+            graphics.renderItem(new ItemStack(ModRegistry.LAZY_CHEST), managerTab.getX() + 2, managerTab.getY() + 2);
+            renderTerminalTooltips(graphics, mouseX, mouseY);
         }
-        graphics.renderItem(new ItemStack(Items.CHEST), itemsTab.getX() + 2, itemsTab.getY() + 2);
-        graphics.renderItem(new ItemStack(ModRegistry.LAZY_CHEST), managerTab.getX() + 2, managerTab.getY() + 2);
+        recipeBook.renderTooltip(graphics, leftPos, topPos, mouseX, mouseY);
+    }
+
+    /**
+     * A 5x5 cross on the Clear button.
+     * <pre>
+     * #...#
+     * .#.#.
+     * ..#..
+     * .#.#.
+     * #...#
+     * </pre>
+     */
+    private void drawClearIcon(GuiGraphics graphics) {
+        int x = clearButton.getX() + 3;
+        int y = clearButton.getY() + 3;
+        int color = clearButton.isHoveredOrFocused() ? 0xFFFFFFA0 : 0xFFE0E0E0;
+        for (int i = 0; i < 5; i++) {
+            graphics.fill(x + i, y + i, x + i + 1, y + i + 1, color);
+            graphics.fill(x + 4 - i, y + i, x + 5 - i, y + i + 1, color);
+        }
+    }
+
+    private void renderTerminalTooltips(GuiGraphics graphics, int mouseX, int mouseY) {
         if (managerOpen && !searchBox.isMouseOver(mouseX, mouseY)) {
             MemberInfo member = memberAt(mouseX, mouseY);
             if (member != null) {
@@ -305,8 +479,9 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> {
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
         int topHeight = GRID_HEIGHT + 17;
-        graphics.blit(CHEST_BG, leftPos, topPos, 0, 0, imageWidth, topHeight);
-        graphics.blit(CHEST_BG, leftPos, topPos + topHeight, 0, 126, imageWidth, 96);
+        graphics.blit(CHEST_BG, leftPos, topPos, 0, 0, TERMINAL_WIDTH, topHeight);
+        graphics.blit(CHEST_BG, leftPos, topPos + topHeight, 0, 126, TERMINAL_WIDTH, 96);
+        renderCraftingPanel(graphics);
 
         if (managerOpen) {
             renderManager(graphics, mouseX, mouseY);
@@ -344,6 +519,38 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> {
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
         // No title: the search box takes the title row.
         graphics.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, 0x404040, false);
+        graphics.drawString(font, Component.translatable("lazystorage.gui.crafting"), PANEL_LEFT + 7, 6, 0x404040, false);
+    }
+
+    /** The crafting panel: a vanilla-style raised panel with slot frames, an arrow and a big result frame. */
+    private void renderCraftingPanel(GuiGraphics graphics) {
+        int x = leftPos + PANEL_LEFT;
+        int y = topPos;
+        graphics.fill(x + 1, y, x + PANEL_WIDTH - 1, y + PANEL_HEIGHT, 0xFF000000);
+        graphics.fill(x, y + 1, x + PANEL_WIDTH, y + PANEL_HEIGHT - 1, 0xFF000000);
+        graphics.fill(x + 1, y + 1, x + PANEL_WIDTH - 1, y + PANEL_HEIGHT - 1, 0xFF555555);
+        graphics.fill(x + 1, y + 1, x + PANEL_WIDTH - 2, y + PANEL_HEIGHT - 2, 0xFFFFFFFF);
+        graphics.fill(x + 2, y + 2, x + PANEL_WIDTH - 2, y + PANEL_HEIGHT - 2, PANEL_COLOR);
+        for (int i = ControllerMenu.CRAFT_SLOT_START; i < ControllerMenu.CRAFT_SLOT_END; i++) {
+            Slot slot = menu.slots.get(i);
+            drawSlotFrame(graphics, leftPos + slot.x - 1, topPos + slot.y - 1, 18);
+        }
+        drawSlotFrame(graphics, leftPos + ControllerMenu.RESULT_X - 5, topPos + ControllerMenu.RESULT_Y - 5, 26);
+        // Down arrow from the grid to the result
+        int ax = leftPos + ControllerMenu.CRAFT_GRID_X + 27;
+        int ay = topPos + ControllerMenu.CRAFT_GRID_Y + 3 * 18 + 3;
+        graphics.fill(ax - 2, ay, ax + 2, ay + 6, 0xFF8B8B8B);
+        for (int row = 0; row < 5; row++) {
+            int half = 5 - row;
+            graphics.fill(ax - half, ay + 6 + row, ax + half, ay + 7 + row, 0xFF8B8B8B);
+        }
+    }
+
+    /** A recessed vanilla slot frame of {@code size} pixels. */
+    private static void drawSlotFrame(GuiGraphics graphics, int x, int y, int size) {
+        graphics.fill(x, y, x + size, y + size, 0xFF373737);
+        graphics.fill(x + 1, y + 1, x + size, y + size, 0xFFFFFFFF);
+        graphics.fill(x + 1, y + 1, x + size - 1, y + size - 1, 0xFF8B8B8B);
     }
 
     /**
@@ -387,6 +594,13 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (recipeBook.mouseClicked(mouseX, mouseY, button)) {
+            setFocused(recipeBook);
+            return true;
+        }
+        if (widthTooNarrow && recipeBook.isVisible()) {
+            return true;
+        }
         if (isOverGrid(mouseX, mouseY)) {
             searchBox.setFocused(false);
             if (managerOpen) {
@@ -627,12 +841,23 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> {
             searchBox.keyPressed(keyCode, scanCode, modifiers);
             return true; // so typing "e" doesn't close the screen
         }
+        if (recipeBook.keyPressed(keyCode, scanCode, modifiers)) {
+            return true;
+        }
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
+    /** Outside means outside the terminal, its scrollbar, the crafting panel and the recipe book. */
     @Override
     protected boolean hasClickedOutside(double mouseX, double mouseY, int guiLeft, int guiTop, int mouseButton) {
-        return super.hasClickedOutside(mouseX, mouseY, guiLeft, guiTop, mouseButton) && !isOverScrollbar(mouseX, mouseY);
+        boolean overTerminal = mouseX >= guiLeft && mouseX < guiLeft + TERMINAL_WIDTH && mouseY >= guiTop && mouseY < guiTop + imageHeight;
+        boolean overPanel = mouseX >= guiLeft + PANEL_LEFT && mouseX < guiLeft + PANEL_LEFT + PANEL_WIDTH
+                && mouseY >= guiTop && mouseY < guiTop + PANEL_HEIGHT;
+        boolean overBook = recipeBook.isVisible() && (widthTooNarrow
+                ? mouseX >= (width - RecipeBookComponent.IMAGE_WIDTH) / 2.0 - 30 && mouseX < (width + RecipeBookComponent.IMAGE_WIDTH) / 2.0
+                : mouseX >= bookLeft - BOOK_GAP && mouseX < bookLeft + RecipeBookComponent.IMAGE_WIDTH)
+                && mouseY >= bookTop() && mouseY < bookTop() + RecipeBookComponent.IMAGE_HEIGHT;
+        return !overTerminal && !overPanel && !overBook && !isOverScrollbar(mouseX, mouseY);
     }
 
     private void scrollToMouse(double mouseY) {

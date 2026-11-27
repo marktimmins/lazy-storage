@@ -7,8 +7,8 @@ See [SPEC.md](SPEC.md) for the full design and milestone plan.
 
 ## Status
 
-**M5: Sort All** done: one button reorganises the whole network by its rules, draining Overflow on the way. Next is
-M6: crafting from the terminal.
+**M6: Crafting** done: every terminal has a 3x3 grid that fills recipes from storage through the vanilla recipe book,
+JEI, EMI or REI. Next is M7: stack upgrades.
 
 **Player documentation:** see the [wiki](docs/wiki/Home.md). It covers recipes, every Lazy Chest mechanic and the
 controls, and it's kept up to date as features land.
