@@ -1,7 +1,6 @@
 package com.lazystorage.block;
 
 import com.lazystorage.item.LinkingWandItem;
-import com.lazystorage.platform.Services;
 import com.lazystorage.storage.ControllerMenu;
 import com.lazystorage.storage.StorageControllerBlockEntity;
 import com.mojang.serialization.MapCodec;
@@ -10,7 +9,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
-import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -38,6 +37,14 @@ public class StorageControllerBlock extends Block implements EntityBlock {
     }
 
     @Nullable
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        if (!level.isClientSide && placer != null && level.getBlockEntity(pos) instanceof StorageControllerBlockEntity controller) {
+            controller.setOwner(placer.getUUID());
+        }
+    }
+
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new StorageControllerBlockEntity(pos, state);

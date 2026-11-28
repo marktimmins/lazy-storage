@@ -59,6 +59,7 @@ public class LazyChestMenu extends AbstractContainerMenu {
     private static final int DATA_COUNT = 4;
     /** The front icon slot, left of the panel under the tabs (menu coordinates). */
     public static final int ICON_X = -20;
+    private static final int SORT_COOLDOWN_TICKS = 4;
     public static final int ICON_Y = 54;
 
     private final Container container;
@@ -68,6 +69,7 @@ public class LazyChestMenu extends AbstractContainerMenu {
     private final LazyChestBlockEntity chest;
     private final int viewRows;
     private int scrollRow;
+    private long lastSortTick = Long.MIN_VALUE / 2;
 
     /** Client constructor. */
     public LazyChestMenu(int containerId, Inventory inventory, int viewRows) {
@@ -199,13 +201,23 @@ public class LazyChestMenu extends AbstractContainerMenu {
         }
         if (id >= BUTTON_SCROLL_BASE) {
             setScrollRow(id - BUTTON_SCROLL_BASE);
+            // The client caches contents by chest slot, but the server only re-sends menu slots it thinks changed.
+            // Re-send them all, or a slot that was cached from an earlier scroll would show stale ("ghost") items.
+            sendAllDataToRemote();
             return true;
         }
         if (chest == null) {
             return false;
         }
         switch (id) {
-            case BUTTON_SORT -> chest.sortByPlayer();
+            case BUTTON_SORT -> {
+                // One sort per few ticks: a sort walks the whole chest, and a modified client could spam it.
+                long now = player.level().getGameTime();
+                if (now - lastSortTick >= SORT_COOLDOWN_TICKS) {
+                    lastSortTick = now;
+                    chest.sortByPlayer();
+                }
+            }
             case BUTTON_CYCLE_SORT_RULE -> chest.cycleSortRule();
             case BUTTON_OPEN_RULES -> {
                 if (player instanceof ServerPlayer serverPlayer) {
@@ -250,12 +262,24 @@ public class LazyChestMenu extends AbstractContainerMenu {
                 || clickType == ClickType.SWAP || clickType == ClickType.THROW;
         if (viewSlot && handled) {
             ViewSlot slot = (ViewSlot) slots.get(slotId);
-            if (chest != null && slot.isActive()) {
+            if (chest != null && slot.isActive() && validButton(clickType, button)) {
                 clickView(slot.group(), button, clickType, player);
             }
             return; // the client waits for the server
         }
         super.clicked(slotId, button, clickType, player);
+    }
+
+    /**
+     * The buttons vanilla's own click handling accepts. A modified client can send anything; without this a hotbar
+     * swap with button 41 would delete the items and 36-39 would put any stack into the armour slots.
+     */
+    private static boolean validButton(ClickType clickType, int button) {
+        return switch (clickType) {
+            case SWAP -> button >= 0 && button < Inventory.getSelectionSize() || button == Inventory.SLOT_OFFHAND;
+            case PICKUP, THROW -> button == 0 || button == 1;
+            default -> true;
+        };
     }
 
     /**

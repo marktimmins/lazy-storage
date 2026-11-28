@@ -2,6 +2,7 @@ package com.lazystorage.routing;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -61,6 +62,9 @@ public record FilterEntry(String filter, Optional<Item> icon, ItemStack source) 
             ByteBufCodecs.optional(ByteBufCodecs.registry(Registries.ITEM)), FilterEntry::icon,
             ItemStack.OPTIONAL_STREAM_CODEC, FilterEntry::source,
             FilterEntry::new);
+
+    /** Largest stack (saved NBT size) an exact filter keeps; bigger ones only offer the plain item filter. */
+    public static final int MAX_SOURCE_BYTES = 1024;
 
     public FilterEntry {
         source = source.isEmpty() ? ItemStack.EMPTY : source.copyWithCount(1);
@@ -177,11 +181,19 @@ public record FilterEntry(String filter, Optional<Item> icon, ItemStack source) 
      * An item filter made from a stack. If the stack has components (enchantments, damage, a name...), the entry
      * remembers it, so clicking the entry offers "exactly this" as well.
      */
-    public static FilterEntry ofStack(ItemStack stack) {
-        if (stack.getComponentsPatch().isEmpty()) {
+    public static FilterEntry ofStack(ItemStack stack, HolderLookup.Provider registries) {
+        if (stack.getComponentsPatch().isEmpty() || !fitsAsSource(stack, registries)) {
             return ofItem(stack.getItem());
         }
         return new FilterEntry(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(), Optional.of(stack.getItem()), stack);
+    }
+
+    /**
+     * Whether a stack is small enough to keep as an exact filter's source (decision 65). Rules are saved on the
+     * block and its item and sent to everyone viewing them, so a shulker box full of books mustn't ride along.
+     */
+    public static boolean fitsAsSource(ItemStack stack, HolderLookup.Provider registries) {
+        return stack.save(registries).sizeInBytes() <= MAX_SOURCE_BYTES;
     }
 
     /** Exactly this stack: same item and components. */

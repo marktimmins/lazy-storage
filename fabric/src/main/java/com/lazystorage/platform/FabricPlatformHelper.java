@@ -1,5 +1,6 @@
 package com.lazystorage.platform;
 
+import java.util.Optional;
 import com.lazystorage.fabric.FabricItemStorage;
 import com.lazystorage.platform.services.IPlatformHelper;
 import com.lazystorage.storage.NetworkStorage;
@@ -37,23 +38,13 @@ import java.util.function.BiFunction;
 public class FabricPlatformHelper implements IPlatformHelper {
 
     @Override
-    public String getPlatformName() {
-        return "Fabric";
-    }
-
-    @Override
     public boolean isModLoaded(String modId) {
         return FabricLoader.getInstance().isModLoaded(modId);
     }
 
     @Override
-    public java.util.Optional<String> modName(String modId) {
+    public Optional<String> modName(String modId) {
         return FabricLoader.getInstance().getModContainer(modId).map(c -> c.getMetadata().getName());
-    }
-
-    @Override
-    public boolean isDevelopmentEnvironment() {
-        return FabricLoader.getInstance().isDevelopmentEnvironment();
     }
 
     @Override

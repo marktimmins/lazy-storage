@@ -8,7 +8,7 @@ import java.util.Comparator;
 import java.util.Locale;
 
 /**
- * Per-chest sort order (SPEC.md section 6.1). Category sorting arrives with categories in M4.
+ * Per-chest sort order (SPEC.md section 6.1).
  */
 public enum SortRule {
     NAME(Comparator.comparing(SortRule::displayName)),

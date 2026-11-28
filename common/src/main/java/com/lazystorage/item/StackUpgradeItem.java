@@ -1,6 +1,5 @@
 package com.lazystorage.item;
 
-import com.lazystorage.chest.ChestUpgrades;
 import com.lazystorage.chest.LazyChestBlockEntity;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;

@@ -17,7 +17,7 @@ and rules that keep it all organised by themselves.
 - **Stack it:** Stack Upgrades from Iron (x2) to Netherite (x16) put up to 1,024 items in one slot. Tools and armour
   stack 16 to a slot, even without an upgrade.
 - **Find it:** dye it, label it, and show any item on its front in a little frame, or let it show what it holds.
-- **Tidy it:** one click (or middle-click, rebindable) sorts it. Tick *Keep sorted* and you never have to again.
+- **Tidy it:** one click (or middle-click, or a key of your choice) sorts it. Tick *Keep sorted* and you never have to again.
 
 [screenshot: 02 chest wall]
 
@@ -44,7 +44,7 @@ Give each storage a role and some filters, and items go where they belong:
   the Chest Manager to set it).
 - **General** catches everything else, **Overflow** catches what doesn't fit, **Manual** is left alone.
 - **Sort All** reorganises the whole network by your rules, spread over a few ticks so the server doesn't notice.
-- **Auto name** names a chest after its filter ("Diamond", "Ores"), and its front shows the matching item.
+- **Auto name** names a chest after its filter ("Diamond", "Ores & Raw"), and its front shows the matching item.
 
 [screenshot: 05 rules editor]
 

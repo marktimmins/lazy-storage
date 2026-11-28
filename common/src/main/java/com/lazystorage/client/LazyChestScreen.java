@@ -101,7 +101,7 @@ public class LazyChestScreen extends AbstractContainerScreen<LazyChestMenu> {
         sortButton = addRenderableWidget(Button.builder(Component.empty(), b -> sendButton(LazyChestMenu.BUTTON_SORT))
                 .bounds(TopButtons.iconX(leftPos + imageWidth), TopButtons.y(topPos), TopButtons.ICON_WIDTH, TopButtons.HEIGHT)
                 .tooltip(Tooltip.create(Component.translatable("lazystorage.gui.sort").withStyle(ChatFormatting.YELLOW).append("\n")
-                        .append(Component.translatable("lazystorage.gui.sort.tooltip", LazyKeys.SORT.getTranslatedKeyMessage())
+                        .append(Component.translatable("lazystorage.gui.sort.tooltip", LazyKeys.sortKeyName())
                                 .withStyle(ChatFormatting.GRAY))))
                 .build());
         renameBox = null;

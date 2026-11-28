@@ -49,6 +49,11 @@ public final class LazyChestInteractions {
         if (!isApplicable(stack, level.getBlockState(pos))) {
             return InteractionResult.PASS;
         }
+        // Changing a chest is building: respect adventure mode, spawn protection and the world border. (Claim mods
+        // cancel the right-click itself; each loader registers this hook late so they get to run first.)
+        if (!player.mayUseItemAt(pos, hit.getDirection(), stack) || !level.mayInteract(player, pos)) {
+            return InteractionResult.PASS;
+        }
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof LazyChestBlockEntity chest) {
             apply(player, level, pos, stack, chest);
         }

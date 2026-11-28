@@ -24,7 +24,9 @@ public final class NetworkLinking {
             return;
         }
         StorageControllerBlockEntity controller = findNeighbourController(level, pos);
-        if (controller != null && controller.link(member) == StorageControllerBlockEntity.LinkResult.LINKED
+        // Only the controller's owner auto-links (decision 66): otherwise someone outside a claim could join a
+        // chest to a network inside it just by placing it against a linked chest.
+        if (controller != null && controller.allowsAutoLink(placer) && controller.link(member) == StorageControllerBlockEntity.LinkResult.LINKED
                 && placer instanceof Player player) {
             player.displayClientMessage(Component.translatable("lazystorage.message.auto_linked",
                     controller.network().storages().size()), true);
@@ -42,7 +44,7 @@ public final class NetworkLinking {
             BlockEntity neighbour = level.getBlockEntity(pos.relative(direction));
             if (neighbour instanceof NetworkMember other && other.controllerPos() != null && level.isLoaded(other.controllerPos())
                     && level.getBlockEntity(other.controllerPos()) instanceof StorageControllerBlockEntity controller
-                    && controller.isLinked(other.getBlockPos())) {
+                    && controller.isLinked(other.memberPos())) {
                 return controller;
             }
         }

@@ -21,6 +21,8 @@ public record StorageRules(StorageRole role, boolean blacklist, List<FilterEntry
 
     /** Not a gameplay limit (the grid grows and scrolls): only a guard against absurd packets and saves. */
     public static final int MAX_FILTERS = 1000;
+    /** Filters that may keep a source stack (for exact matching); further ones are added as plain item filters. */
+    public static final int MAX_SOURCED_FILTERS = 64;
     public static final int MAX_PRIORITY = 999;
 
     public static final StorageRules DEFAULT = new StorageRules(StorageRole.GENERAL, false, List.of(), 0, false, false, false, false);
@@ -144,12 +146,28 @@ public record StorageRules(StorageRole role, boolean blacklist, List<FilterEntry
      * Filtered, because filters only apply to Filtered storages.
      */
     public StorageRules withFilterAdded(FilterEntry entry) {
-        if (filters.size() >= MAX_FILTERS || filters.stream().anyMatch(f -> f.filter().equals(entry.filter()))) {
+        if (!entry.source().isEmpty() && filters.stream().filter(f -> !f.source().isEmpty()).count() >= MAX_SOURCED_FILTERS) {
+            if (entry.kind() == FilterEntry.Kind.EXACT || entry.icon().isEmpty()) {
+                return this;
+            }
+            entry = FilterEntry.ofItem(entry.icon().get()); // keep the filter, without its (size-capped) source
+        }
+        FilterEntry added = entry;
+        if (filters.size() >= MAX_FILTERS || filters.stream().anyMatch(f -> f.filter().equals(added.filter()))) {
             return this;
         }
         List<FilterEntry> list = new ArrayList<>(filters);
         list.add(entry);
         return new StorageRules(role == StorageRole.GENERAL ? StorageRole.FILTERED : role, blacklist, list, priority, onlyExisting, locked, autoSort, autoName);
+    }
+
+    /** The same rules with no filter source stacks: enough for summaries such as the Chest Manager's rows. */
+    public StorageRules withoutSources() {
+        if (filters.stream().allMatch(f -> f.source().isEmpty())) {
+            return this;
+        }
+        List<FilterEntry> list = filters.stream().map(f -> new FilterEntry(f.filter(), f.icon())).toList();
+        return new StorageRules(role, blacklist, list, priority, onlyExisting, locked, autoSort, autoName);
     }
 
     public StorageRules withFilterReplaced(int index, FilterEntry entry) {

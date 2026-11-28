@@ -28,7 +28,7 @@ public record RenameChestPayload(String name) implements CustomPacketPayload {
 
     /** Runs on the server thread. */
     public static void handle(RenameChestPayload payload, ServerPlayer player) {
-        if (player.containerMenu instanceof LazyChestMenu menu && menu.stillValid(player)) {
+        if (player.containerMenu instanceof LazyChestMenu menu && menu.stillValid(player) && !player.isSpectator()) {
             menu.rename(payload.name());
         }
     }

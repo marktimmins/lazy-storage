@@ -3,6 +3,9 @@ package com.lazystorage.client;
 import com.lazystorage.network.LinkHighlightPayload;
 import com.lazystorage.network.NetworkContentsPayload;
 import com.lazystorage.network.NetworkGroupsPayload;
+import com.lazystorage.storage.NetworkGroup;
+import java.util.ArrayList;
+import java.util.List;
 import com.lazystorage.network.ServerConfigPayload;
 import com.lazystorage.network.NetworkMembersPayload;
 import com.lazystorage.network.RulesStatePayload;
@@ -24,7 +27,7 @@ public final class ClientPayloadHandlers {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player != null && minecraft.player.containerMenu instanceof ControllerMenu menu
                 && menu.containerId == payload.containerId()) {
-            menu.setClientContents(payload.entries(), payload.chestCount());
+            menu.receiveContentsPart(payload);
         }
     }
 
@@ -37,7 +40,11 @@ public final class ClientPayloadHandlers {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player != null && minecraft.player.containerMenu instanceof ControllerMenu menu
                 && menu.containerId == payload.containerId()) {
-            menu.setClientGroups(payload.groups());
+            List<NetworkGroup> groups = new ArrayList<>(payload.sections().size());
+            for (NetworkGroupsPayload.Section section : payload.sections()) {
+                groups.add(section.resolve(menu.clientContents()));
+            }
+            menu.setClientGroups(groups);
         }
     }
 

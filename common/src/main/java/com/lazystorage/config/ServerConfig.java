@@ -68,10 +68,10 @@ public final class ServerConfig {
         public Values copy() {
             Values copy = new Values();
             copy.range = range;
-            copy.rangeUpgrades = rangeUpgrades.clone();
+            copy.rangeUpgrades = rangeUpgrades == null ? null : rangeUpgrades.clone(); // null in a hand-edited file
             copy.maxPearls = maxPearls;
             copy.rowsPerPearl = rowsPerPearl;
-            copy.stackMultipliers = stackMultipliers.clone();
+            copy.stackMultipliers = stackMultipliers == null ? null : stackMultipliers.clone();
             copy.unstackablesPerSlot = unstackablesPerSlot;
             copy.sortAllMillisPerTick = sortAllMillisPerTick;
             return copy;
@@ -90,7 +90,8 @@ public final class ServerConfig {
             v.rowsPerPearl = clamp(rowsPerPearl, 1, MAX_ROWS_PER_PEARL);
             v.stackMultipliers = fill(stackMultipliers, defaults.stackMultipliers);
             for (int i = 0; i < v.stackMultipliers.length; i++) {
-                v.stackMultipliers[i] = clamp(v.stackMultipliers[i], 1, MAX_MULTIPLIER);
+                // Never lower than the tier below: a higher upgrade must never shrink a chest's slots.
+                v.stackMultipliers[i] = clamp(v.stackMultipliers[i], i == 0 ? 1 : v.stackMultipliers[i - 1], MAX_MULTIPLIER);
             }
             v.unstackablesPerSlot = clamp(unstackablesPerSlot, 1, MAX_UNSTACKABLES_PER_SLOT);
             v.sortAllMillisPerTick = Double.isFinite(sortAllMillisPerTick)

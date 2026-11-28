@@ -1,5 +1,6 @@
 package com.lazystorage.platform;
 
+import java.util.Optional;
 import com.lazystorage.neoforge.NeoForgeItemStorage;
 import com.lazystorage.platform.services.IPlatformHelper;
 import com.lazystorage.storage.NetworkStorage;
@@ -20,7 +21,6 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.fml.ModList;
-import net.neoforged.fml.loading.FMLLoader;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -31,23 +31,13 @@ import java.util.function.BiFunction;
 public class NeoForgePlatformHelper implements IPlatformHelper {
 
     @Override
-    public String getPlatformName() {
-        return "NeoForge";
-    }
-
-    @Override
     public boolean isModLoaded(String modId) {
         return ModList.get().isLoaded(modId);
     }
 
     @Override
-    public java.util.Optional<String> modName(String modId) {
+    public Optional<String> modName(String modId) {
         return ModList.get().getModContainerById(modId).map(c -> c.getModInfo().getDisplayName());
-    }
-
-    @Override
-    public boolean isDevelopmentEnvironment() {
-        return !FMLLoader.isProduction();
     }
 
     @Override

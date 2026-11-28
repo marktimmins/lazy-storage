@@ -44,7 +44,8 @@ Guidance for Claude (and other contributors) working on **Lazy Storage**, a Mine
 | `common/.../platform/services/IPlatformHelper.java` | Loader abstraction (menu types with open data, opening menus, sending packets, BE types, creative tabs). Implemented per loader and loaded via `META-INF/services`. |
 | `common/.../registry/ModRegistry.java` | All registration, called from each loader in this order: data components → blocks → items → block entities → menus → creative tabs |
 | `common/.../routing/` | Routing rules (SPEC 5): `StorageRules` (role, filters, priority) on every `NetworkMember`, `FilterEntry`, datapack `Categories`, the rules editor menu. The insertion order itself is `StorageNetwork.insertionOrder`. |
-| `common/.../config/` | `ServerConfig`: balance settings (range, chest size, stack multipliers, Sort All speed) |
+| `common/.../config/` | `ServerConfig`: balance settings (range, chest size, stack multipliers, Sort All speed), synced to clients on join |
+| `common/.../block/`, `item/` | The blocks and items themselves (placement, use, tooltips) |
 | `common/.../chest/` | Lazy Chest logic: block entity, menu, upgrades component, front icon, sort rules, colours |
 | `common/.../storage/` | Storage network: controller (links), `NetworkMember` (anything linkable: Lazy Chest, Connector), `NetworkStorage` (any inventory: `LazyChestStorage`, loader `FabricItemStorage` / `NeoForgeItemStorage` via `IPlatformHelper.findItemStorage`), `StorageNetwork` (merged view, routing, built fresh per operation), `SortAllJob` (Sort All, ticked by the controller), terminal menu |
 | `common/.../integration/` | Recipe viewers: `RecipeViewerSupport` (shared, no viewer imports), `jei/`, `emi/`. REI's plugin is in `common/src/rei/java` (compiled by each loader against its REI build; NeoForge adds an annotated subclass). Fabric loads them via `fabric.mod.json` entrypoints. Jade/WTHIT: `BlockInfo` (shared lines) plus plugins in `common/src/overlay/java`, compiled by each loader like REI's (Jade: `@WailaPlugin` + Fabric `jade` entrypoint; WTHIT: `waila_plugins.json`). |
@@ -66,6 +67,7 @@ Guidance for Claude (and other contributors) working on **Lazy Storage**, a Mine
 python scripts/gen_test_holders.py       # regenerate both loaders' GameTest holders
 python scripts/gen_textures.py           # regenerate all textures
 python scripts/gen_icon.py               # regenerate the mod icon (in-game 128px + docs/publishing 512px)
+python scripts/check_remap.py            # check the built Fabric jar for remapping problems (also runs in CI)
 ```
 
 - Dev clients load one recipe viewer, picked by `dev_recipe_viewer` in `gradle.properties` (`jei`, `emi`, `rei`,
@@ -82,6 +84,11 @@ python scripts/gen_icon.py               # regenerate the mod icon (in-game 128p
 - Test bodies live in `common/.../test/*Tests.java` (`LazyChestTests`, `NetworkTests`, ...) as
   `public static void name(GameTestHelper)` methods, using the empty 3x3x3 structure
   `data/lazystorage/structure/empty.nbt`. Blocks may be placed slightly outside it (e.g. x = -1) if needed.
+- In GameTest coordinates (0,0,0) is the structure block; the structure is x 0..2, y 1..3, z 0..2, surrounded by
+  barrier walls at x/z = -1 and 3 and a ceiling at y = 4. Placing at x = -1 replaces a barrier, which is fine.
+- `ServerConfig.runWith(values, body)` runs a test body under other settings; use it only around synchronous code
+  (never around `succeedWhen` / sequences). NeoForge GameTests run in `neoforge/build/gametest`, so they never read
+  the dev client's config.
 - Each loader needs an annotated holder: NeoForge uses `@GameTestHolder` + `@PrefixGameTestTemplate(false)`, and
   Fabric uses `FabricGameTest` + the `fabric-gametest` entrypoint. **Don't edit the holders by hand.** Run
   `python scripts/gen_test_holders.py` after adding, removing or renaming a test or test class. It regenerates
@@ -144,6 +151,11 @@ python scripts/gen_icon.py               # regenerate the mod icon (in-game 128p
   never hand such a stack out whole: `removeItem`, the NeoForge handler and network extraction cap at the item's
   own max.
 
+- **Never name our interface methods like Minecraft methods that classes inherit** (e.g. `getBlockPos()` on a
+  block-entity interface). In dev everything uses Mojang names, but the released Fabric jar remaps Minecraft's names
+  (`method_11016`) and not ours, so the inherited method stops matching: `AbstractMethodError` in real installs only,
+  and GameTests can't see it. Implement interface methods explicitly (`NetworkMember.memberPos()`).
+  `scripts/check_remap.py` checks the built jar.
 - **Mod jars built with a newer Fabric Loom fail the Fabric build** ("Mod was built with a newer version of Loom").
   Check a dependency's `Fabric-Loom-Version` manifest entry before bumping it (that's why JEI is pinned, SPEC decision 47).
 - **A widget registered with `addWidget`/`addRenderableWidget` takes clicks whenever `visible` is true, drawn or not.**

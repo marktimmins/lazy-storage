@@ -1,5 +1,6 @@
 package com.lazystorage.platform.services;
 
+import java.util.Optional;
 import com.lazystorage.storage.NetworkStorage;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -23,13 +24,6 @@ import java.util.function.BiFunction;
 public interface IPlatformHelper {
 
     /**
-     * Gets the name of the current platform
-     *
-     * @return The name of the current platform.
-     */
-    String getPlatformName();
-
-    /**
      * Checks if a mod with the given id is loaded.
      *
      * @param modId The mod to check if it is loaded.
@@ -38,24 +32,7 @@ public interface IPlatformHelper {
     boolean isModLoaded(String modId);
 
     /** A mod's display name ("Create" for {@code create}), or empty if it isn't loaded. */
-    java.util.Optional<String> modName(String modId);
-
-    /**
-     * Check if the game is currently in a development environment.
-     *
-     * @return True if in a development environment, false otherwise.
-     */
-    boolean isDevelopmentEnvironment();
-
-    /**
-     * Gets the name of the environment type as a string.
-     *
-     * @return The name of the environment type.
-     */
-    default String getEnvironmentName() {
-
-        return isDevelopmentEnvironment() ? "development" : "production";
-    }
+    Optional<String> modName(String modId);
 
     /**
      * Creates a creative tab builder appropriate for the current loader.

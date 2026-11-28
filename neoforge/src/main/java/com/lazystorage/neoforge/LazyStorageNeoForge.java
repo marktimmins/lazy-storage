@@ -22,6 +22,7 @@ import com.lazystorage.registry.ModRegistry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -41,7 +42,8 @@ public class LazyStorageNeoForge {
         modBus.addListener(LazyStorageNeoForge::onRegister);
         modBus.addListener(LazyStorageNeoForge::onRegisterCapabilities);
         modBus.addListener(LazyStorageNeoForge::onRegisterPayloads);
-        NeoForge.EVENT_BUS.addListener(LazyStorageNeoForge::onRightClickBlock);
+        // Low priority: protection mods (claims) get to cancel the click first.
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOW, LazyStorageNeoForge::onRightClickBlock);
         // Item categories from datapacks (SPEC.md 5.3).
         NeoForge.EVENT_BUS.addListener((AddReloadListenerEvent event) -> event.addListener(new Categories.Loader()));
         // Server config (decision 59): read when a world or server starts, sent to players when they join.

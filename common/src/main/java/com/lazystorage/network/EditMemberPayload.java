@@ -29,7 +29,8 @@ public record EditMemberPayload(BlockPos pos, int action) implements CustomPacke
 
     /** Runs on the server thread. */
     public static void handle(EditMemberPayload payload, ServerPlayer player) {
-        if (player.containerMenu instanceof ControllerMenu menu && menu.stillValid(player)) {
+        if (player.containerMenu instanceof ControllerMenu menu && menu.stillValid(player) && !player.isSpectator()
+                && menu.spendClientBudget(payload.action() == SORT ? ControllerMenu.HEAVY_COST : 1)) {
             if (payload.action() == SORT) {
                 menu.sortMember(player, payload.pos());
             } else {

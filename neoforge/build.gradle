@@ -36,6 +36,8 @@ neoForge {
         // Headless GameTest server: ./gradlew :neoforge:runGameTestServer (exits non-zero if a test fails)
         gameTestServer {
             type = 'gameTestServer'
+            // Its own folder, so tests never read the dev client's config/lazystorage-server.json (like Fabric's).
+            gameDirectory = project.file('build/gametest')
         }
     }
     mods {
@@ -73,7 +75,7 @@ dependencies {
     }
 }
 
-// REI integration: one source folder, compiled here against REI's NeoForge API
+// Optional-mod plugins compiled per loader: REI (common/src/rei) and Jade/WTHIT (common/src/overlay)
 tasks.named('compileJava', JavaCompile) {
     source(project(':common').file('src/rei/java'))
     source(project(':common').file('src/overlay/java')) // Jade and WTHIT plugins

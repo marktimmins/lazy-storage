@@ -22,7 +22,7 @@
 |---|---|
 | Click the title ✏️ | Rename (Enter = save, Esc = cancel, empty = remove label) |
 | Tabs on the left | Switch between the chest's items and its [rules](Filters-and-Routing.md) (hopper icon) |
-| **Sort** button (bars icon above the panel) / sort key over chest slots (middle-click by default) | Sort the chest. Rebind the key in Options → Controls → Key Binds → **Lazy Storage**; a keyboard key works anywhere in the chest screen. |
+| **Sort** button (bars icon above the panel) / middle-click over chest slots | Sort the chest. To use another key, bind **Sort Lazy Chest** in Options → Controls → Key Binds → **Lazy Storage** (unbound by default, which means middle-click); a keyboard key works anywhere in the chest screen. |
 | Sort-rule button (above the panel) | Cycle Name → Mod → Count → Type |
 | Click the front icon slot (left, under the tabs) holding an item | Show that item on the chest front (nothing is used up) |
 | Click the front icon slot empty-handed | Choose any item for the chest front from a searchable list |
@@ -32,9 +32,9 @@
 | Mouse wheel / drag scrollbar | Scroll a chest with more than 6 rows |
 | Click a slot holding more than a stack | See [Bigger slots](Lazy-Chest.md#bigger-slots) |
 
-**Shift + drag and Mouse Tweaks:** Lazy Storage screens have shift + drag built in, so you don't need another mod.
+**Shift + drag and Mouse Tweaks:** the Lazy Chest screen has shift + drag built in, so you don't need another mod.
 If [Mouse Tweaks](https://modrinth.com/mod/mouse-tweaks) is installed, Lazy Storage turns its own version off and
-lets Mouse Tweaks handle it, in our screens and everywhere else.
+lets Mouse Tweaks handle it, in the Lazy Chest screen and everywhere else.
 
 ## Linking Wand
 

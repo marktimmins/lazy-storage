@@ -5,17 +5,18 @@ everything in one place, and network-wide auto-sorting by filters, categories an
 
 [![Build](https://github.com/marktimmins/lazy-storage/actions/workflows/build.yml/badge.svg)](https://github.com/marktimmins/lazy-storage/actions/workflows/build.yml)
 
-See [SPEC.md](SPEC.md) for the full design and milestone plan.
-Source and issues: https://github.com/marktimmins/lazy-storage
+- **Player guide:** the [wiki](https://github.com/marktimmins/lazy-storage/wiki) (source in [docs/wiki](docs/wiki/Home.md))
+- **Changes:** [CHANGELOG.md](CHANGELOG.md) · **Issues:** https://github.com/marktimmins/lazy-storage/issues
+- **Design and decisions:** [SPEC.md](SPEC.md)
+
+## Installing
+
+Minecraft 1.21.1 on **NeoForge** or **Fabric** (with Fabric API). Install the jar on the **server and every client**.
+Server owners: see [Server Admins](docs/wiki/Server-Admins.md).
 
 ## Status
 
-**M8: Polish and integrations** done: generated textures, chest front icons and auto names, Jade/WTHIT tooltips,
-sounds, remote chest sort, By Category and By Chest terminal views, and a settings screen with server config. Next is
-M9: release 1.0.
-
-**Player documentation:** see the [wiki](docs/wiki/Home.md). It covers recipes, every Lazy Chest mechanic and the
-controls, and it's kept up to date as features land.
+**M9: Release 1.0** in progress: store pages, release workflow and docs. Milestones M0-M8 are done (see SPEC.md).
 
 ## Layout
 
@@ -28,7 +29,7 @@ Built on the [MultiLoader-Template](https://github.com/jaredlll08/MultiLoader-Te
 | `neoforge/` | NeoForge entry point and platform-service implementations. |
 
 Loader-specific behaviour goes behind interfaces in `common/.../platform/services`, implemented per loader and
-loaded with `ServiceLoader` (see `META-INF/services`).
+loaded with `ServiceLoader` (see `META-INF/services`). The package layout is described in [CLAUDE.md](CLAUDE.md).
 
 ## Building
 
@@ -49,6 +50,10 @@ Jars land in `fabric/build/libs` and `neoforge/build/libs`.
 ./gradlew :neoforge:runServer
 ```
 
+A dev server needs you to accept the [Minecraft EULA](https://aka.ms/MinecraftEULA) first (`eula=true` in its
+`eula.txt`). Dev clients load one recipe viewer and one block-info overlay, picked by `dev_recipe_viewer` and
+`dev_info_overlay` in `gradle.properties` (or per run, e.g. `-Pdev_recipe_viewer=emi`).
+
 ## Tests
 
 Headless in-game GameTests. They share test bodies in `common/.../test`, with a thin holder per loader.
@@ -59,10 +64,27 @@ Each command exits non-zero if a test fails:
 ./gradlew :fabric:runGametest
 ```
 
+## Contributing
+
+Pull requests are welcome. Before opening one:
+
+1. Both loaders build: `./gradlew build`.
+2. GameTests pass on both loaders (commands above). New behaviour gets a test: add a
+   `public static void name(GameTestHelper)` method to a `common/.../test/*Tests.java` class, then run
+   `python scripts/gen_test_holders.py` (Python 3), which generates the per-loader test holders.
+3. Player-visible changes update the wiki in `docs/wiki` (recipes, controls, mechanics), and design decisions go in
+   SPEC.md's decision log.
+4. Player text goes in `common/src/main/resources/assets/lazystorage/lang/en_us.json`, never hard-coded.
+5. Textures and the icon are drawn in code: edit `scripts/gen_textures.py` / `scripts/gen_icon.py` and rerun them;
+   don't edit the PNGs.
+
+Translations are welcome: add `assets/lazystorage/lang/<locale>.json` with the same keys as `en_us.json`.
+Releases are automated, see [docs/publishing](docs/publishing/README.md).
+
 ## Target versions
 
 Minecraft 1.21.1 · NeoForge 21.1 · Fabric Loader 0.16 + Fabric API. Versions live in `gradle.properties`.
 
 ## License
 
-MIT
+[MIT](LICENSE)

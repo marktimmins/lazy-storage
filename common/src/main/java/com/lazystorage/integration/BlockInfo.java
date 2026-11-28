@@ -35,7 +35,8 @@ public final class BlockInfo {
             tag.putInt("Multiplier", chest.multiplier());
         } else if (be instanceof StorageControllerBlockEntity controller) {
             tag.putInt("Links", controller.linkCount());
-            tag.putString("Range", controller.rangeLabel().getString());
+            // A number, translated on the client: a dedicated server has no mod language file loaded.
+            tag.putInt("Range", controller.range());
         } else if (!(be instanceof StorageConnectorBlockEntity)) {
             return;
         }
@@ -66,7 +67,9 @@ public final class BlockInfo {
         }
         if (tag.contains("Links")) {
             lines.add(Component.translatable("lazystorage.info.links", tag.getInt("Links")));
-            lines.add(Component.translatable("lazystorage.info.range", tag.getString("Range")));
+            int range = tag.getInt("Range");
+            lines.add(Component.translatable("lazystorage.info.range", range == Integer.MAX_VALUE
+                    ? Component.translatable("lazystorage.range.unlimited") : Component.translatable("lazystorage.range.blocks", range)));
         }
         if (tag.contains("Role")) {
             StorageRole[] roles = StorageRole.values();

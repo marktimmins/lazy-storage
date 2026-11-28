@@ -201,7 +201,8 @@ public final class RoutingTests {
         helper.assertValueEqual(placed.rules(), rules, "rules applied when placed");
 
         var tag = chest.saveWithoutMetadata(helper.getLevel().registryAccess());
-        LazyChestBlockEntity loaded = helper.getBlockEntity(other);
+        // A fresh block entity, so the check can't pass on rules it already had.
+        LazyChestBlockEntity loaded = new LazyChestBlockEntity(chest.getBlockPos(), helper.getLevel().getBlockState(chest.getBlockPos()));
         loaded.loadWithComponents(tag, helper.getLevel().registryAccess());
         helper.assertValueEqual(loaded.rules(), rules, "rules saved and loaded");
         helper.succeed();
@@ -308,13 +309,13 @@ public final class RoutingTests {
     public static void exactFiltersMatchComponents(GameTestHelper helper) {
         ItemStack named = new ItemStack(Items.DIAMOND);
         named.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Lucky"));
-        FilterEntry fromNamed = FilterEntry.ofStack(named);
+        FilterEntry fromNamed = FilterEntry.ofStack(named, helper.getLevel().registryAccess());
         helper.assertValueEqual(fromNamed.kind(), FilterEntry.Kind.ITEM, "starts as the plain item");
         FilterEntry exact = fromNamed.cycle();
         helper.assertValueEqual(exact.kind(), FilterEntry.Kind.EXACT, "then exactly this stack");
         helper.assertTrue(exact.matches(named), "matches the named diamond");
         helper.assertFalse(exact.matches(new ItemStack(Items.DIAMOND)), "not a plain diamond");
-        helper.assertTrue(FilterEntry.ofStack(new ItemStack(Items.DIAMOND)).cycle().kind() != FilterEntry.Kind.EXACT,
+        helper.assertTrue(FilterEntry.ofStack(new ItemStack(Items.DIAMOND), helper.getLevel().registryAccess()).cycle().kind() != FilterEntry.Kind.EXACT,
                 "a plain stack has no exact step");
 
         StorageControllerBlockEntity controller = controller(helper);
@@ -368,8 +369,12 @@ public final class RoutingTests {
         c.setRules(StorageRules.DEFAULT.withRole(StorageRole.GENERAL));
         menu.reorderMembers(List.of(a.getBlockPos(), c.getBlockPos()));
         helper.assertValueEqual(a.rules().priority(), 0, "mixed roles are ignored");
-        menu.reorderMembers(List.of(a.getBlockPos(), helper.absolutePos(new BlockPos(2, 2, 2))));
-        helper.assertValueEqual(a.rules().priority(), 0, "unlinked positions are ignored");
+        helper.setBlock(new BlockPos(2, 2, 2), ModRegistry.LAZY_CHEST); // a real chest, but not in this network
+        LazyChestBlockEntity stranger = helper.getBlockEntity(new BlockPos(2, 2, 2));
+        stranger.setRules(filtered(item(Items.COAL)).withPriority(7));
+        menu.reorderMembers(List.of(stranger.getBlockPos(), a.getBlockPos()));
+        helper.assertValueEqual(a.rules().priority(), 0, "a list with an unlinked chest is ignored");
+        helper.assertValueEqual(stranger.rules().priority(), 7, "the unlinked chest is untouched");
         helper.succeed();
     }
 

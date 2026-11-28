@@ -43,13 +43,14 @@
       "com.lazystorage.fabric.FabricLazyChestTests",
       "com.lazystorage.fabric.FabricNetworkTests",
       "com.lazystorage.fabric.FabricRoutingTests",
+      "com.lazystorage.fabric.FabricSafetyTests",
       "com.lazystorage.fabric.FabricSortAllTests",
       "com.lazystorage.fabric.FabricStackUpgradeTests"
     ]
   },
   "depends": {
     "fabricloader": ">=${fabric_loader_version}",
-    "fabric-api": "*",
+    "fabric-api": ">=0.109.0",
     "minecraft": "${minecraft_version}",
     "java": ">=${java_version}"
   },

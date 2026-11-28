@@ -38,7 +38,8 @@ public record ControllerActionPayload(int action, ItemStack prototype, Optional<
 
     /** Runs on the server thread. */
     public static void handle(ControllerActionPayload payload, ServerPlayer player) {
-        if (player.containerMenu instanceof ControllerMenu menu && menu.stillValid(player)) {
+        if (player.containerMenu instanceof ControllerMenu menu && menu.stillValid(player) && !player.isSpectator()
+                && menu.spendClientBudget(ControllerMenu.actionCost(payload.action()))) {
             menu.handleAction(payload.action(), payload.prototype().copyWithCount(1), payload.source().orElse(null));
         }
     }

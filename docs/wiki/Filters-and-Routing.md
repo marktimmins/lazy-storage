@@ -130,23 +130,23 @@ The other tabs return to the items: All Items, [By Category or By Chest](Storage
 
 ## Categories
 
-| Category | For example |
-|---|---|
-| Ores & Raw | Ores, raw iron, ancient debris |
-| Ingots & Gems | Ingots, gems, nuggets, dusts, storage blocks, coal |
-| Wood | Logs, planks, wooden slabs, stairs, doors, sticks |
-| Stone | Stone, cobblestone, sand, gravel, dirt, clay, flint |
-| Building Blocks | Slabs, stairs, walls, glass, wool, terracotta, concrete, bricks |
-| Plants & Seeds | Saplings, flowers, leaves, seeds, crops, mushrooms |
-| Food | Anything edible |
-| Mob Drops | Bones, string, gunpowder, ender pearls, slime, leather, feathers |
-| Redstone | Redstone, repeaters, pistons, hoppers, rails |
-| Tools | Pickaxes, axes, shovels, hoes, shears, buckets |
-| Weapons | Swords, bows, crossbows, tridents, maces, arrows, shields |
-| Armour | All armour, elytra, horse armour, trim templates |
-| Enchanting & Potions | Potions, enchanted books, brewing ingredients |
-| Nether | Netherrack, nether wood, quartz, glowstone, basalt |
-| End | End stone, purpur, chorus, shulker boxes |
+| Category | Type it as | For example |
+|---|---|---|
+| Ores & Raw | `%ores` | Ores, raw iron, ancient debris |
+| Ingots & Gems | `%ingots_gems` | Ingots, gems, nuggets, dusts, storage blocks, coal |
+| Wood | `%wood` | Logs, planks, wooden slabs, stairs, doors, sticks |
+| Stone | `%stone` | Stone, cobblestone, sand, gravel, dirt, clay, flint |
+| Building Blocks | `%building` | Slabs, stairs, walls, glass, wool, terracotta, concrete, bricks |
+| Plants & Seeds | `%plants` | Saplings, flowers, leaves, seeds, crops, mushrooms |
+| Food | `%food` | Anything edible |
+| Mob Drops | `%mob_drops` | Bones, string, gunpowder, ender pearls, slime, leather, feathers |
+| Redstone | `%redstone` | Redstone, repeaters, pistons, hoppers, rails |
+| Tools | `%tools` | Pickaxes, axes, shovels, hoes, shears, buckets |
+| Weapons | `%weapons` | Swords, bows, crossbows, tridents, maces, arrows, shields |
+| Armour | `%armour` | All armour, elytra, horse armour, trim templates |
+| Enchanting & Potions | `%magic` | Potions, enchanted books, brewing ingredients |
+| Nether | `%nether` | Netherrack, nether wood, quartz, glowstone, basalt |
+| End | `%end` | End stone, purpur, chorus, shulker boxes |
 
 Categories use the common `c:` tags too, so modded items fall into them automatically. An item can be in more
 than one category.

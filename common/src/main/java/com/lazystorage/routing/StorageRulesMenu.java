@@ -155,13 +155,15 @@ public class StorageRulesMenu extends AbstractContainerMenu {
         StorageRules updated = switch (action) {
             case CYCLE_ROLE -> rules.withRole(index < 0 ? rules.role().previous() : rules.role().next());
             case TOGGLE_BLACKLIST -> rules.withBlacklist(!rules.blacklist());
-            case ADD_PRIORITY -> rules.withPriority(rules.priority() + index);
+            // In long, so a huge step from a modified client clamps instead of overflowing to the other end.
+            case ADD_PRIORITY -> rules.withPriority((int) Math.max(-StorageRules.MAX_PRIORITY,
+                    Math.min(StorageRules.MAX_PRIORITY, (long) rules.priority() + index)));
             case TOGGLE_ONLY_EXISTING -> rules.withOnlyExisting(!rules.onlyExisting());
             case TOGGLE_LOCKED -> rules.withLocked(!rules.locked());
             case TOGGLE_AUTO_SORT -> member instanceof LazyChestBlockEntity ? rules.withAutoSort(!rules.autoSort()) : rules;
             case TOGGLE_AUTO_NAME -> rules.withAutoName(!rules.autoName());
             case RENAME -> text.isBlank() ? rules : rules.withAutoName(false); // a typed name wins over the auto name
-            case ADD_CARRIED -> getCarried().isEmpty() ? rules : rules.withFilterAdded(FilterEntry.ofStack(getCarried()));
+            case ADD_CARRIED -> getCarried().isEmpty() ? rules : rules.withFilterAdded(FilterEntry.ofStack(getCarried(), player.registryAccess()));
             case CYCLE_ENTRY -> {
                 FilterEntry next = index >= 0 && index < rules.filters().size() ? rules.filters().get(index).cycle() : null;
                 yield next == null ? rules : rules.withFilterReplaced(index, next);
@@ -230,7 +232,7 @@ public class StorageRulesMenu extends AbstractContainerMenu {
         Slot slot = slots.get(index);
         if (member != null && slot.hasItem() && member.rules().role() == StorageRole.FILTERED) {
             StorageRules rules = member.rules();
-            StorageRules updated = rules.withFilterAdded(FilterEntry.ofStack(slot.getItem()));
+            StorageRules updated = rules.withFilterAdded(FilterEntry.ofStack(slot.getItem(), player.registryAccess()));
             if (!updated.equals(rules)) {
                 member.setRules(updated);
             }

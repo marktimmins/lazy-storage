@@ -164,7 +164,8 @@ public class StorageConnectorBlockEntity extends BlockEntity implements NetworkM
     }
 
     private Component targetName() {
-        return level == null ? Component.literal("?") : level.getBlockState(targetPos()).getBlock().getName();
+        // Never load the faced block's chunk for a name (the Chest Manager asks every few ticks).
+        return level == null || !level.isLoaded(targetPos()) ? Component.literal("?") : level.getBlockState(targetPos()).getBlock().getName();
     }
 
     /** "Connected to Barrel", or a warning that there's no inventory. */
@@ -172,10 +173,15 @@ public class StorageConnectorBlockEntity extends BlockEntity implements NetworkM
         if (storage() == null) {
             return Component.translatable("lazystorage.connector.no_inventory", targetName()).withStyle(ChatFormatting.RED);
         }
-        if (level != null && level.getBlockEntity(targetPos()) instanceof LazyChestBlockEntity) {
+        if (level != null && level.isLoaded(targetPos()) && level.getBlockEntity(targetPos()) instanceof LazyChestBlockEntity) {
             return Component.translatable("lazystorage.connector.lazy_chest_rules", targetName());
         }
         return Component.translatable("lazystorage.connector.connected", targetName());
+    }
+
+    @Override
+    public BlockPos memberPos() {
+        return getBlockPos();
     }
 
     @Nullable

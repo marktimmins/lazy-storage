@@ -52,7 +52,8 @@ public class RangeUpgradeItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("item.lazystorage.range_upgrade.tooltip",
-                ControllerUpgrades.rangeLabel(1), ControllerUpgrades.rangeLabel(2), ControllerUpgrades.rangeLabel(3))
+                ControllerUpgrades.rangeLabel(0), ControllerUpgrades.rangeLabel(1), ControllerUpgrades.rangeLabel(2),
+                ControllerUpgrades.rangeLabel(3))
                 .withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("item.lazystorage.range_upgrade.howto").withStyle(ChatFormatting.GRAY));
     }

@@ -28,7 +28,7 @@ public record RulesActionPayload(int action, int index, String text) implements 
 
     /** Runs on the server thread. */
     public static void handle(RulesActionPayload payload, ServerPlayer player) {
-        if (player.containerMenu instanceof StorageRulesMenu menu && menu.stillValid(player)) {
+        if (player.containerMenu instanceof StorageRulesMenu menu && menu.stillValid(player) && !player.isSpectator()) {
             menu.handleAction(payload.action(), payload.index(), payload.text());
         }
     }

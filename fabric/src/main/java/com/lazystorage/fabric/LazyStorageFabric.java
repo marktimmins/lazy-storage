@@ -18,10 +18,10 @@ import com.lazystorage.network.RulesStatePayload;
 import com.lazystorage.network.RenameChestPayload;
 import com.lazystorage.registry.ModRegistry;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.fabricmc.fabric.api.transfer.v1.item.InventoryStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 import net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
@@ -72,10 +72,14 @@ public class LazyStorageFabric implements ModInitializer {
         ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(new CategoryLoader());
 
         // Sneak + right-click applies items to Lazy Chests (vanilla never gives the block that click).
-        UseBlockCallback.EVENT.register(LazyChestInteractions::onUseBlock);
+        // Late phase: protection mods (claims) listen in the default phase and must get to refuse the click first.
+        ResourceLocation late = LazyStorage.id("late");
+        UseBlockCallback.EVENT.addPhaseOrdering(Event.DEFAULT_PHASE, late);
+        UseBlockCallback.EVENT.register(late, LazyChestInteractions::onUseBlock);
 
         // Expose Lazy Chests to pipes and other mods via the Transfer API (SPEC.md 7.1).
-        ItemStorage.SIDED.registerForBlockEntity((chest, side) -> InventoryStorage.of(chest, side), ModRegistry.LAZY_CHEST_BE);
+        // Own wrapper, so counted stacks behave as on NeoForge (FabricLazyChestStorage).
+        ItemStorage.SIDED.registerForBlockEntity((chest, side) -> new FabricLazyChestStorage(chest), ModRegistry.LAZY_CHEST_BE);
     }
 
     private static final class CategoryLoader extends Categories.Loader implements IdentifiableResourceReloadListener {

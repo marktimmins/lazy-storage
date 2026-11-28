@@ -21,7 +21,7 @@ import java.util.Set;
 
 /**
  * The core of a storage network (SPEC.md 3.1). Holds the positions of the chests and connectors linked to it, in
- * link order (which is also the fill order until priorities arrive in M4), and its Range Upgrade tier.
+ * link order, and its Range Upgrade tier. Where items go is decided by {@link StorageNetwork#insertionOrder}.
  * <p>
  * Each member also remembers its controller ({@link NetworkMember#controllerPos()}); a link only counts when both
  * sides agree, so a member re-linked to another controller drops out of this one automatically, even if this
@@ -29,12 +29,22 @@ import java.util.Set;
  */
 public class StorageControllerBlockEntity extends BlockEntity {
 
-    /** Default link range in blocks (same dimension). */
-
     public enum LinkResult { LINKED, OUT_OF_RANGE }
 
     private final Set<BlockPos> links = new LinkedHashSet<>();
     private int rangeTier;
+    /** Merged contents, shared by every open terminal for up to {@link ControllerMenu#REFRESH_TICKS} ticks. */
+    @Nullable
+    private List<NetworkEntry> contentsCache;
+    private int contentsStorageCount;
+    private long contentsTick;
+    /**
+     * Who placed the controller (null for controllers placed before this was recorded). Only they auto-link
+     * storages by placing them next to the network (decision 66); everyone else uses the Linking Wand, which claim
+     * mods protect because it needs right-clicks on both blocks.
+     */
+    @Nullable
+    private java.util.UUID owner;
     /** The running Sort All, if any (not saved: an unloaded controller simply stops sorting). */
     @Nullable
     private SortAllJob sortJob;
@@ -93,7 +103,7 @@ public class StorageControllerBlockEntity extends BlockEntity {
 
     /** Links a chest or connector, taking it away from any other controller it belonged to. */
     public LinkResult link(NetworkMember member) {
-        BlockPos pos = member.getBlockPos();
+        BlockPos pos = member.memberPos();
         if (!inRange(pos)) {
             return LinkResult.OUT_OF_RANGE;
         }
@@ -158,6 +168,32 @@ public class StorageControllerBlockEntity extends BlockEntity {
         return new StorageNetwork(storages, members);
     }
 
+    /**
+     * The merged contents, rebuilt at most once per {@link ControllerMenu#REFRESH_TICKS} ticks however many players
+     * have a terminal open (a rebuild visits every slot of every storage). Terminal actions call
+     * {@link #invalidateContents} so their own changes show at once.
+     */
+    public List<NetworkEntry> cachedContents() {
+        long now = level == null ? 0 : level.getGameTime();
+        if (contentsCache == null || now - contentsTick >= ControllerMenu.REFRESH_TICKS || now < contentsTick) {
+            StorageNetwork network = network();
+            contentsCache = network.contents();
+            contentsStorageCount = network.storages().size();
+            contentsTick = now;
+        }
+        return contentsCache;
+    }
+
+    /** How many storages {@link #cachedContents} came from. */
+    public int cachedStorageCount() {
+        cachedContents();
+        return contentsStorageCount;
+    }
+
+    public void invalidateContents() {
+        contentsCache = null;
+    }
+
     // ---- Sort All (SPEC.md 6.3) ----------------------------------------------------------------------------------
 
     /** Starts Sort All. Returns false if one is already running. */
@@ -177,8 +213,11 @@ public class StorageControllerBlockEntity extends BlockEntity {
     /** Runs a whole Sort All at once and returns it (GameTests). */
     public SortAllJob sortAllNow() {
         SortAllJob job = new SortAllJob(network(), null);
-        while (!job.tick(this, Long.MAX_VALUE)) {
-            // tick() returns once done
+        // Capped, so a Sort All that never finished would fail its GameTest instead of hanging the server.
+        for (int step = 0; !job.tick(this, Long.MAX_VALUE); step++) {
+            if (step > 1_000_000) {
+                throw new IllegalStateException("Sort All did not finish");
+            }
         }
         return job;
     }
@@ -208,6 +247,22 @@ public class StorageControllerBlockEntity extends BlockEntity {
             links.add(BlockPos.of(packed));
         }
         rangeTier = Math.max(0, Math.min(tag.getInt("RangeTier"), ControllerUpgrades.MAX_RANGE_TIER));
+        owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
+    }
+
+    @Nullable
+    public java.util.UUID owner() {
+        return owner;
+    }
+
+    public void setOwner(@Nullable java.util.UUID owner) {
+        this.owner = owner;
+        setChanged();
+    }
+
+    /** Whether placing a storage next to this network may link it for {@code placer} (decision 66). */
+    public boolean allowsAutoLink(@Nullable net.minecraft.world.entity.LivingEntity placer) {
+        return owner == null || placer != null && owner.equals(placer.getUUID());
     }
 
     @Override
@@ -215,6 +270,9 @@ public class StorageControllerBlockEntity extends BlockEntity {
         super.saveAdditional(tag, registries);
         tag.putLongArray("Links", links.stream().mapToLong(BlockPos::asLong).toArray());
         tag.putInt("RangeTier", rangeTier);
+        if (owner != null) {
+            tag.putUUID("Owner", owner);
+        }
     }
 
     /** Upgrades travel with the controller item (links don't: a re-placed controller starts unlinked). */

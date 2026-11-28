@@ -8,11 +8,16 @@ import org.jetbrains.annotations.Nullable;
 /**
  * A block entity that can be linked to a Storage Controller (Lazy Chests and Storage Connectors).
  * The link is two-sided: the controller stores the member's position and the member stores the controller's.
- * Implementations are block entities, which already provide {@code getBlockPos()}.
+ * <p>
+ * Don't give this interface methods with Minecraft's names (e.g. {@code getBlockPos()}) for block entities to
+ * satisfy by inheritance: on Fabric, Minecraft's names are remapped in the released jar but ours aren't, so the
+ * inherited method no longer matches and the game throws {@code AbstractMethodError}. Implement each method
+ * explicitly instead.
  */
 public interface NetworkMember {
 
-    BlockPos getBlockPos();
+    /** The member's own position (the block entity's {@code getBlockPos()}). */
+    BlockPos memberPos();
 
     @Nullable
     BlockPos controllerPos();
@@ -30,6 +35,6 @@ public interface NetworkMember {
 
     void setLabel(@Nullable Component label);
 
-    /** The label, or a default name such as "Lazy Chest" or "Connector: Barrel". */
+    /** The auto name (decision 57) when it applies, else the label, else a default name such as "Lazy Chest" or "Connector: Barrel". */
     Component displayLabel();
 }

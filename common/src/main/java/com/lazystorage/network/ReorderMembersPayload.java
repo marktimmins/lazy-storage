@@ -28,7 +28,8 @@ public record ReorderMembersPayload(List<BlockPos> order) implements CustomPacke
 
     /** Runs on the server thread. */
     public static void handle(ReorderMembersPayload payload, ServerPlayer player) {
-        if (player.containerMenu instanceof ControllerMenu menu && menu.stillValid(player)) {
+        if (player.containerMenu instanceof ControllerMenu menu && menu.stillValid(player) && !player.isSpectator()
+                && menu.spendClientBudget(ControllerMenu.HEAVY_COST)) {
             menu.reorderMembers(payload.order());
         }
     }

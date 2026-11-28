@@ -301,7 +301,11 @@ public final class NetworkTests {
         helper.assertTrue(chest.getItem(0).is(Items.DIRT), "sorted to the front");
         helper.assertValueEqual(chest.getItem(0).getCount(), 10, "contents stay in the chest");
         helper.assertTrue(other.getItem(5).is(Items.DIRT), "other chests untouched");
-        menu.sortMember(player, helper.absolutePos(new BlockPos(2, 2, 2))); // not a member: ignored
+        helper.setBlock(new BlockPos(2, 2, 2), ModRegistry.LAZY_CHEST); // a chest that isn't in this network
+        LazyChestBlockEntity stranger = helper.getBlockEntity(new BlockPos(2, 2, 2));
+        stranger.setItem(5, new ItemStack(Items.DIRT, 10));
+        menu.sortMember(player, stranger.getBlockPos());
+        helper.assertTrue(stranger.getItem(5).is(Items.DIRT), "not a member: left unsorted");
         helper.succeed();
     }
 

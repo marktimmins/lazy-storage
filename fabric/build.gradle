@@ -40,7 +40,7 @@ dependencies {
     }
 }
 
-// REI integration: one source folder, compiled here against REI's Fabric API
+// Optional-mod plugins compiled per loader: REI (common/src/rei) and Jade/WTHIT (common/src/overlay)
 tasks.named('compileJava', JavaCompile) {
     source(project(':common').file('src/rei/java'))
     source(project(':common').file('src/overlay/java')) // Jade and WTHIT plugins

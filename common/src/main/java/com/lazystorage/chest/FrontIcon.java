@@ -57,7 +57,8 @@ public record FrontIcon(Mode mode, ItemStack pinned) {
         if (mode == Mode.PINNED && pinned.isEmpty()) {
             return DEFAULT;
         }
-        return new FrontIcon(mode, mode == Mode.PINNED ? pinned.copyWithCount(1) : ItemStack.EMPTY);
+        // Display-only copy: the icon rides along in every chunk packet (decision 65).
+        return new FrontIcon(mode, mode == Mode.PINNED ? IconStacks.forDisplay(pinned) : ItemStack.EMPTY);
     }
 
     public static FrontIcon pin(ItemStack stack) {

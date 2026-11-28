@@ -20,8 +20,10 @@ How Lazy Storage gets from `main` to GitHub, Modrinth and CurseForge.
    - tags the commit `v<version>` and creates a GitHub Release with both jars and the changelog section,
    - uploads the Fabric and NeoForge jars to Modrinth and CurseForge (each as its own file, marked with its loader).
 
-Pushes that don't change the version only run the build. To re-run a failed release, delete the tag (if it was
-created) and use **Actions → Release → Run workflow**.
+Pushes that don't change the version only run the build. To re-run a failed release, delete the GitHub Release and
+its tag (if they were created) and use **Actions → Release → Run workflow**. If Modrinth or CurseForge already took
+that version's upload, delete it there first, or bump the version instead. Versions are published on the "release"
+channel; put `alpha` or `beta` in the version (e.g. `0.2.0-beta.1`) to publish on those channels.
 
 ## One-time setup
 

@@ -60,6 +60,8 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
     private static final String BIG_COUNT_TAG = "LazyCount";
     /** The stack multiplier and unstackables-per-slot the items were saved under (decision 59). */
     private static final String LAYOUT_TAG = "Layout";
+    /** Items that didn't fit after a config change, waiting to be dropped beside the chest (decision 67). */
+    private static final String SPILL_TAG = "Spill";
     private static final String FRONT_ICON_TAG = "FrontIcon";
     /** Update tag only: the icon the front shows. */
     private static final String DISPLAY_ICON_TAG = "DisplayIcon";
@@ -77,10 +79,16 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
             return a == b || (a != null && b != null && ItemStack.isSameItemSameComponents(a, b));
         }
     };
+    /** Vanilla's item codec only saves counts of 1-99; bigger stacks store their count in {@link #BIG_COUNT_TAG}. */
     private static final int MAX_CODEC_COUNT = 99;
-    /** How many identical undamaged unstackable items one real slot holds (SPEC.md 3.4, decision 48). */
 
     private NonNullList<ItemStack> items;
+    /**
+     * Items that didn't fit even at the hard maximum size after a config change. They can't be dropped while the
+     * chest loads (the world isn't ready), so they're kept, saved, and dropped beside the chest once it's in the
+     * world ({@link #setLevel}). Never deleted.
+     */
+    private final List<ItemStack> pendingSpill = new ArrayList<>();
     private int pearls;
     private int stackTier;
     private SortRule sortRule = SortRule.NAME;
@@ -169,15 +177,6 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
         return true;
     }
 
-    /** Adds pearls until at least {@code slots} visible slots exist (or the cap is hit). */
-    public void ensureVisibleSlots(int slots) {
-        while (visibleSlots() < slots && canAddPearl()) {
-            pearls++;
-        }
-        resize();
-        markUpdated();
-    }
-
     public int stackTier() {
         return stackTier;
     }
@@ -191,6 +190,9 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
             return false;
         }
         int oldMultiplier = multiplier();
+        if (ServerConfig.multiplier(tier) < oldMultiplier) {
+            return false; // the config keeps multipliers rising, but never shrink slots (items would be lost)
+        }
         stackTier = tier;
         int newMultiplier = multiplier();
         NonNullList<ItemStack> relaid = NonNullList.withSize(realSlots(), ItemStack.EMPTY);
@@ -446,15 +448,16 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
         }
     }
 
+    /** Always a display-only copy (decision 65): it is sent in the update tag of every chunk packet. */
     private ItemStack computeIcon() {
-        return switch (frontIcon.mode()) {
+        return IconStacks.forDisplay(switch (frontIcon.mode()) {
             case PINNED -> frontIcon.pinned();
             case OFF -> ItemStack.EMPTY;
             case AUTO -> {
                 ItemStack fromFilter = AutoName.icon(rules);
                 yield fromFilter.isEmpty() ? mostCommonItem() : fromFilter;
             }
-        };
+        });
     }
 
     /** The item type with the most items in the chest (first in slot order on a tie), count 1. */
@@ -543,6 +546,11 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
     }
 
     // ---- network link -----------------------------------------------------------------------------------------
+
+    @Override
+    public BlockPos memberPos() {
+        return getBlockPos();
+    }
 
     @Nullable
     @Override
@@ -802,6 +810,15 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
      * </ul>
      */
     private void loadItems(CompoundTag tag, HolderLookup.Provider registries) {
+        if (!tag.contains(ITEMS_TAG, Tag.TAG_LIST)) {
+            // Update tags carry no contents (clients never have them): just match the size, don't rebuild.
+            resize();
+            return;
+        }
+        pendingSpill.clear();
+        for (Tag entry : tag.getList(SPILL_TAG, Tag.TAG_COMPOUND)) {
+            ItemStack.parse(registries, entry).ifPresent(pendingSpill::add);
+        }
         ListTag list = tag.getList(ITEMS_TAG, Tag.TAG_COMPOUND);
         java.util.TreeMap<Integer, ItemStack> saved = new java.util.TreeMap<>();
         for (int i = 0; i < list.size(); i++) {
@@ -831,6 +848,8 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
         saved.forEach((slot, stack) -> {
             if (slot < items.size()) {
                 items.set(slot, stack);
+            } else {
+                keepForSpill(stack); // beyond even the hard maximum size: drop it rather than lose it
             }
         });
     }
@@ -863,11 +882,50 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
                 }
             }
             lost += rest.getCount();
+            keepForSpill(rest);
         }
         if (lost > 0) {
-            LazyStorage.LOG.warn("Lazy Chest at {}: {} items didn't fit after a config change", worldPosition, lost);
+            LazyStorage.LOG.warn("Lazy Chest at {}: {} items didn't fit after a config change; they'll be dropped beside it",
+                    worldPosition, lost);
         }
         LazyStorage.LOG.info("Lazy Chest at {} repacked for new stack settings", worldPosition);
+    }
+
+    /** Keeps items to drop once the chest is in the world, in normal-sized stacks (saveable by vanilla's codec). */
+    private void keepForSpill(ItemStack stack) {
+        ItemStack rest = stack.copy();
+        while (!rest.isEmpty()) {
+            pendingSpill.add(rest.split(Math.max(1, rest.getMaxStackSize())));
+        }
+    }
+
+    /** Drops {@link #pendingSpill} once the chest is in a server world. */
+    @Override
+    public void setLevel(Level level) {
+        super.setLevel(level);
+        if (!pendingSpill.isEmpty() && level instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+            serverLevel.getServer().execute(this::spillPending); // after the chunk has finished loading
+        }
+    }
+
+    /** Drops items that didn't fit beside the chest. Public for GameTests. */
+    public void spillPending() {
+        if (level == null || level.isClientSide() || isRemoved() || pendingSpill.isEmpty()) {
+            return;
+        }
+        for (ItemStack stack : pendingSpill) {
+            net.minecraft.world.Containers.dropItemStack(level, worldPosition.getX() + 0.5, worldPosition.getY() + 1,
+                    worldPosition.getZ() + 0.5, stack);
+        }
+        LazyStorage.LOG.warn("Lazy Chest at {}: dropped {} stacks that didn't fit after a config change",
+                worldPosition, pendingSpill.size());
+        pendingSpill.clear();
+        setChanged();
+    }
+
+    /** Stacks waiting to be dropped (GameTests). */
+    public List<ItemStack> pendingSpill() {
+        return List.copyOf(pendingSpill);
     }
 
     /** Saves from builds before 0.1.0's int slots used vanilla's unsigned-byte slot index. */
@@ -892,6 +950,13 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
             }
         }
         tag.put(ITEMS_TAG, list);
+        if (!pendingSpill.isEmpty()) {
+            ListTag spill = new ListTag();
+            for (ItemStack stack : pendingSpill) {
+                spill.add(stack.save(registries));
+            }
+            tag.put(SPILL_TAG, spill);
+        }
     }
 
     @Override

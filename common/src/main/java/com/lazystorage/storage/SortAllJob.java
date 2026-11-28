@@ -42,8 +42,6 @@ import java.util.UUID;
  */
 public final class SortAllJob {
 
-    /** Work time per server tick (a tick is 50 ms). */
-
     private enum Phase { MOVE, SORT_CHESTS, DONE }
 
     @Nullable

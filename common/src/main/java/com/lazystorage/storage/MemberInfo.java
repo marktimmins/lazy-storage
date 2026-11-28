@@ -60,12 +60,13 @@ public record MemberInfo(BlockPos pos, ItemStack icon, Component name, StorageRu
                         .with(LazyChestBlock.COLOR, chest.getBlockState().getValue(LazyChestBlock.COLOR)));
             }
             // Visible slots, as the player sees them (with stack upgrades, several real slots make one).
-            return new MemberInfo(pos, icon, chest.displayLabel(), chest.rules(), chest.usedGroups(), chest.visibleSlots(), true);
+            return new MemberInfo(pos, icon, chest.displayLabel(), chest.rules().withoutSources(), chest.usedGroups(), chest.visibleSlots(), true);
         }
         if (be instanceof StorageConnectorBlockEntity connector) {
-            Item target = level.getBlockState(connector.targetPos()).getBlock().asItem();
+            // Don't load the faced block's chunk just to draw an icon (it can sit across a chunk border).
+            Item target = level.isLoaded(connector.targetPos()) ? level.getBlockState(connector.targetPos()).getBlock().asItem() : Items.AIR;
             ItemStack icon = new ItemStack(target == Items.AIR ? ModRegistry.STORAGE_CONNECTOR.asItem() : target);
-            return new MemberInfo(pos, icon, connector.displayLabel(), connector.rules(), -1, -1, true);
+            return new MemberInfo(pos, icon, connector.displayLabel(), connector.rules().withoutSources(), -1, -1, true);
         }
         return new MemberInfo(pos, ItemStack.EMPTY, Component.literal("?"), StorageRules.DEFAULT, -1, -1, false);
     }

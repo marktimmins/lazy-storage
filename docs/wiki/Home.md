@@ -3,7 +3,7 @@
 Lazy Storage makes storage management as lazy as possible. You get upgradeable chests, one place to see
 everything you own, and storage that organises itself by rules you set once.
 
-> **Status:** early development (v0.1). Pages marked 🚧 describe planned features that aren't in the mod yet.
+> **Version:** 0.1.0, for Minecraft 1.21.1.
 > The full design is in [SPEC.md](https://github.com/marktimmins/lazy-storage/blob/main/SPEC.md).
 
 ## Pages
@@ -17,6 +17,7 @@ everything you own, and storage that organises itself by rules you set once.
 | [Storage Network](Storage-Network.md) | Controller, linking, Storage Connectors for other mods' storage, the terminal, crafting, Sort All |
 | [Filters and Routing](Filters-and-Routing.md) | Roles, filters, priorities, categories, the Chest Manager and Locate |
 | [Compatibility](Compatibility.md) | Other mods, modded items, AutoModpack |
+| [Server Admins](Server-Admins.md) | Installing on a server, permissions and claims, performance, removing the mod |
 | [Configuration](Configuration.md) | The settings screen, client and server settings (range, chest size, stack upgrades) |
 
 ## Supported versions

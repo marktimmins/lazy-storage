@@ -1,6 +1,7 @@
 package com.lazystorage.storage;
 
 import com.lazystorage.network.NetworkContentsPayload;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenCustomHashMap;
 import com.lazystorage.network.NetworkGroupsPayload;
 import com.lazystorage.network.NetworkMembersPayload;
 import com.lazystorage.routing.StorageRulesMenu;
@@ -38,6 +39,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -60,6 +62,9 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
     public static final int GRID_COLUMNS = 9;
     public static final int GRID_ROWS = 6;
     public static final int REFRESH_TICKS = 10;
+    /** Client actions a terminal accepts per tick; heavy ones (sorts, deposits, reorders) cost {@link #HEAVY_COST}. */
+    public static final int ACTIONS_PER_TICK = 8;
+    public static final int HEAVY_COST = 4;
 
     // Grid actions (SPEC.md 4.2 / 4.3)
     public static final int TAKE_ONE = 0;            // left-click: 1 onto the cursor
@@ -99,6 +104,9 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
     private final ContainerLevelAccess access;
     private final Player player;
     private int ticks;
+    /** Rate limit for client actions (decision 65): game tick of the current budget, and what's been spent. */
+    private long budgetTick = Long.MIN_VALUE;
+    private int budgetSpent;
     @Nullable
     private List<NetworkEntry> lastSent;
     private boolean membersWanted;
@@ -106,6 +114,11 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
     private int groupsWanted;
     @Nullable
     private List<NetworkGroup> lastGroupsSent;
+    /** Item type → position in {@link #lastSent}, for the sections ({@link NetworkGroupsPayload}). */
+    @Nullable
+    private Map<ItemStack, Integer> lastSentIndex;
+    /** Client: contents parts received so far (see {@link NetworkContentsPayload}). */
+    private List<NetworkEntry> incomingContents = new ArrayList<>();
     @Nullable
     private List<MemberInfo> lastMembersSent;
 
@@ -204,6 +217,18 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
         this.clientMembers = members;
     }
 
+    /** Client: one part of the contents; the view updates once the last part is in. */
+    public void receiveContentsPart(NetworkContentsPayload part) {
+        if (part.first()) {
+            incomingContents = new ArrayList<>(part.entries().size());
+        }
+        incomingContents.addAll(part.entries());
+        if (part.last()) {
+            setClientContents(List.copyOf(incomingContents), part.chestCount());
+            incomingContents = new ArrayList<>();
+        }
+    }
+
     public void setClientContents(List<NetworkEntry> contents, int chestCount) {
         this.clientContents = contents;
         this.clientChestCount = chestCount;
@@ -237,11 +262,25 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
         }
     }
 
+    /** Sends the sections as positions in the contents last sent (always sent before this, on the same tick). */
     private void sendGroupsIfChanged(ServerPlayer serverPlayer) {
         List<NetworkGroup> groups = groups();
-        if (lastGroupsSent == null || !NetworkGroup.same(groups, lastGroupsSent)) {
+        if (lastSentIndex != null && (lastGroupsSent == null || !NetworkGroup.same(groups, lastGroupsSent))) {
             lastGroupsSent = groups;
-            Services.PLATFORM.sendToPlayer(serverPlayer, new NetworkGroupsPayload(containerId, groups));
+            List<NetworkGroupsPayload.Section> sections = new ArrayList<>(groups.size());
+            for (NetworkGroup group : groups) {
+                sections.add(NetworkGroupsPayload.Section.of(group, lastSentIndex));
+            }
+            Services.PLATFORM.sendToPlayer(serverPlayer, new NetworkGroupsPayload(containerId, sections));
+        }
+    }
+
+    /** Something changed through this terminal: show it on the next refresh, without waiting for the cache. */
+    private void markDirty() {
+        lastSent = null;
+        lastGroupsSent = null;
+        if (controller != null) {
+            controller.invalidateContents();
         }
     }
 
@@ -250,12 +289,37 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
         if (controller == null || controller.getLevel() == null) {
             return List.of();
         }
-        StorageNetwork network = controller.network();
         return switch (groupsWanted) {
-            case SHOW_CATEGORIES -> TerminalGroups.byCategory(network.contents());
-            case SHOW_CHESTS -> TerminalGroups.byChest(controller.getLevel(), network);
+            case SHOW_CATEGORIES -> TerminalGroups.byCategory(controller.cachedContents());
+            case SHOW_CHESTS -> TerminalGroups.byChest(controller.getLevel(), controller.network());
             default -> List.of();
         };
+    }
+
+    /** Budget cost of a terminal action sent by a client: heavy ones (deposits, Sort All) cost more. */
+    public static int actionCost(int action) {
+        return action == DEPOSIT_INVENTORY || action == DEPOSIT_STORED || action == SORT_ALL ? HEAVY_COST : 1;
+    }
+
+    /**
+     * Spends from this tick's budget for client packets; false when it's used up (decision 65). Each action rescans
+     * the network, so a modified client sending hundreds a second could otherwise stall the server. Real clicking
+     * never gets near it. Called by the payload handlers, not by the actions themselves (GameTests call those).
+     */
+    public boolean spendClientBudget(int cost) {
+        if (controller == null || controller.getLevel() == null) {
+            return true;
+        }
+        long now = controller.getLevel().getGameTime();
+        if (now != budgetTick) {
+            budgetTick = now;
+            budgetSpent = 0;
+        }
+        if (budgetSpent + cost > ACTIONS_PER_TICK) {
+            return false;
+        }
+        budgetSpent += cost;
+        return true;
     }
 
     /** Opens the rules editor for a storage linked to this controller (from the Chest Manager). */
@@ -314,12 +378,18 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
     }
 
     private void sendContentsIfChanged(ServerPlayer serverPlayer) {
-        StorageNetwork network = controller.network();
-        List<NetworkEntry> contents = network.contents();
+        List<NetworkEntry> contents = controller.cachedContents();
         if (lastSent == null || !NetworkEntry.sameContents(contents, lastSent)) {
             lastSent = contents;
-            Services.PLATFORM.sendToPlayer(serverPlayer,
-                    new NetworkContentsPayload(containerId, network.storages().size(), contents));
+            lastSentIndex = new Object2ObjectOpenCustomHashMap<>(contents.size(), NetworkEntry.ITEM_TYPE);
+            for (int i = 0; i < contents.size(); i++) {
+                lastSentIndex.put(contents.get(i).prototype(), i);
+            }
+            lastGroupsSent = null; // sections refer to positions in the contents, so they follow
+            for (NetworkContentsPayload part : NetworkContentsPayload.parts(containerId, controller.cachedStorageCount(),
+                    contents, serverPlayer.registryAccess())) {
+                Services.PLATFORM.sendToPlayer(serverPlayer, part);
+            }
         }
     }
 
@@ -412,8 +482,7 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
                 return;
             }
         }
-        lastSent = null; // force a fresh contents packet on the next tick
-        lastGroupsSent = null;
+        markDirty(); // fresh contents (and sections) on the next refresh
     }
 
     private void takeToCursor(StorageNetwork network, ItemStack prototype, int amount) {
@@ -448,9 +517,26 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
             remaining -= taken.getCount();
             inventory.add(taken);
             if (!taken.isEmpty()) {
-                network.insert(taken); // couldn't fit after all: put it back
+                putBack(network, taken); // couldn't fit after all
                 return;
             }
+        }
+    }
+
+    /**
+     * Returns items that were just taken: straight back into the storages they came from (routing could refuse, e.g.
+     * a Manual chest in the By Chest view), and onto the ground if even that fails. Never deletes them.
+     */
+    private void putBack(StorageNetwork network, ItemStack stack) {
+        ItemStack rest = stack;
+        for (NetworkStorage storage : network.storages()) {
+            if (rest.isEmpty()) {
+                return;
+            }
+            rest = storage.insert(rest);
+        }
+        if (!rest.isEmpty()) {
+            player.drop(rest, false);
         }
     }
 
@@ -560,7 +646,7 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
             placingRecipe = false;
         }
         updateResult(recipe);
-        lastSent = null;
+        markDirty();
         return placed;
     }
 
@@ -657,7 +743,7 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
                     }
                 }
             }
-            lastSent = null;
+            markDirty();
         }
     }
 
@@ -685,7 +771,7 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
         }
         slot.setByPlayer(remainder);
         warnIfFull(remainder);
-        lastSent = null;
+        markDirty();
         return ItemStack.EMPTY;
     }
 
@@ -701,7 +787,7 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
         moveItemStackTo(stack, INV_SLOT_START, INV_SLOT_END, true);
         if (!stack.isEmpty() && controller != null) {
             stack.setCount(controller.network().insert(stack.copy()).getCount());
-            lastSent = null;
+            markDirty();
         }
         if (stack.getCount() == copy.getCount()) {
             return ItemStack.EMPTY;
@@ -753,7 +839,7 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
                 }
             }
         }
-        lastSent = null;
+        markDirty();
     }
 
     @Override

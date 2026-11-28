@@ -16,6 +16,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - run: chmod +x gradlew
       - run: ./gradlew build --console=plain
+      - name: Check the released Fabric jar for remapping problems
+        run: python3 scripts/check_remap.py
       - name: GameTests (NeoForge)
         run: ./gradlew :neoforge:runGameTestServer --console=plain
       - name: GameTests (Fabric)

@@ -144,7 +144,7 @@ In the two section views:
 | Search | Finds |
 |---|---|
 | `iron` | Items with "iron" in the name |
-| `@create` | Items from the mod "create" |
+| `@create` | Items whose mod id contains "create" (the id, e.g. `@ae2`, not the display name) |
 | `#ores` | Items with a tag containing "ores", e.g. `#c:ores` |
 | `iron @minecraft` | Several words: all must match |
 
