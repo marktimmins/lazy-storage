@@ -67,8 +67,9 @@ public final class NetworkTests {
     public static void linkRangeIsEnforced(GameTestHelper helper) {
         StorageControllerBlockEntity controller = placeController(helper, CONTROLLER);
         BlockPos origin = helper.absolutePos(CONTROLLER);
-        helper.assertTrue(controller.inRange(origin.offset(StorageControllerBlockEntity.BASE_RANGE, 0, 0)), "at range edge");
-        helper.assertFalse(controller.inRange(origin.offset(StorageControllerBlockEntity.BASE_RANGE + 1, 0, 0)), "just past range");
+        int range = com.lazystorage.config.ServerConfig.range(0);
+        helper.assertTrue(controller.inRange(origin.offset(range, 0, 0)), "at range edge");
+        helper.assertFalse(controller.inRange(origin.offset(range + 1, 0, 0)), "just past range");
         helper.assertFalse(controller.inRange(origin.offset(50, 0, 50)), "range is a sphere, not a cube");
         helper.succeed();
     }

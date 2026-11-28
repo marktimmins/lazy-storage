@@ -48,7 +48,7 @@ public class LazyChestBlock extends HorizontalDirectionalBlock implements Entity
     public static final MapCodec<LazyChestBlock> CODEC = simpleCodec(LazyChestBlock::new);
     public static final EnumProperty<ChestColor> COLOR = EnumProperty.create("color", ChestColor.class);
     /** The stack upgrade tier (0 = none ... 4 = netherite), mirrored from the block entity so the corners can be tinted. */
-    public static final IntegerProperty TIER = IntegerProperty.create("tier", 0, ChestUpgrades.STACK_MULTIPLIERS.length - 1);
+    public static final IntegerProperty TIER = IntegerProperty.create("tier", 0, com.lazystorage.config.ServerConfig.STACK_TIERS - 1);
 
     public LazyChestBlock(Properties properties) {
         super(properties);
@@ -69,7 +69,7 @@ public class LazyChestBlock extends HorizontalDirectionalBlock implements Entity
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         int tier = context.getItemInHand().getOrDefault(ModRegistry.CHEST_UPGRADES, ChestUpgrades.DEFAULT).stackTier();
         return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite())
-                .setValue(TIER, Math.clamp(tier, 0, ChestUpgrades.STACK_MULTIPLIERS.length - 1));
+                .setValue(TIER, Math.clamp(tier, 0, com.lazystorage.config.ServerConfig.STACK_TIERS - 1));
     }
 
     @Nullable

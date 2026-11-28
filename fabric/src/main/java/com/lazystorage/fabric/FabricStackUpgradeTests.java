@@ -56,4 +56,14 @@ public class FabricStackUpgradeTests implements FabricGameTest {
     public void tierShowsOnBlockState(GameTestHelper helper) {
         StackUpgradeTests.tierShowsOnBlockState(helper);
     }
+
+    @GameTest(template = TEMPLATE)
+    public void configChangeRepacksChest(GameTestHelper helper) {
+        StackUpgradeTests.configChangeRepacksChest(helper);
+    }
+
+    @GameTest(template = TEMPLATE)
+    public void configLimitsApply(GameTestHelper helper) {
+        StackUpgradeTests.configLimitsApply(helper);
+    }
 }

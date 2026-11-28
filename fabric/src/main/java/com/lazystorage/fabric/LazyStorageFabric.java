@@ -6,7 +6,11 @@ import com.lazystorage.network.ControllerActionPayload;
 import com.lazystorage.network.LinkHighlightPayload;
 import com.lazystorage.network.NetworkContentsPayload;
 import com.lazystorage.network.EditMemberPayload;
+import com.lazystorage.config.ServerConfig;
 import com.lazystorage.network.NetworkGroupsPayload;
+import com.lazystorage.network.ServerConfigPayload;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import com.lazystorage.network.NetworkMembersPayload;
 import com.lazystorage.network.RulesActionPayload;
 import com.lazystorage.network.RulesStatePayload;
@@ -49,6 +53,15 @@ public class LazyStorageFabric implements ModInitializer {
         PayloadTypeRegistry.playS2C().register(NetworkContentsPayload.TYPE, NetworkContentsPayload.STREAM_CODEC);
         PayloadTypeRegistry.playS2C().register(NetworkMembersPayload.TYPE, NetworkMembersPayload.STREAM_CODEC);
         PayloadTypeRegistry.playS2C().register(NetworkGroupsPayload.TYPE, NetworkGroupsPayload.STREAM_CODEC);
+        PayloadTypeRegistry.playS2C().register(ServerConfigPayload.TYPE, ServerConfigPayload.STREAM_CODEC);
+
+        // Server config (decision 59): read when a world or server starts, sent to players when they join.
+        ServerLifecycleEvents.SERVER_STARTING.register(server -> ServerConfig.loadActive());
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            if (ServerPlayNetworking.canSend(handler.player, ServerConfigPayload.TYPE)) {
+                ServerPlayNetworking.send(handler.player, new ServerConfigPayload(ServerConfig.active()));
+            }
+        });
         PayloadTypeRegistry.playS2C().register(RulesStatePayload.TYPE, RulesStatePayload.STREAM_CODEC);
         PayloadTypeRegistry.playS2C().register(LinkHighlightPayload.TYPE, LinkHighlightPayload.STREAM_CODEC);
 

@@ -1,6 +1,7 @@
 package com.lazystorage.test;
 
 import com.lazystorage.chest.ChestUpgrades;
+import com.lazystorage.config.ServerConfig;
 import com.lazystorage.chest.ContainerInsert;
 import com.lazystorage.chest.LazyChestBlockEntity;
 import com.lazystorage.chest.LazyChestMenu;
@@ -183,6 +184,108 @@ public final class StackUpgradeTests {
         helper.assertValueEqual(helper.getBlockState(CHEST).getValue(com.lazystorage.block.LazyChestBlock.TIER), 3, "diamond");
         helper.assertTrue(helper.getBlockEntity(CHEST) == chest, "same block entity, contents kept");
         helper.succeed();
+    }
+
+    // ---- server config (decision 59) ------------------------------------------------------------------------------
+
+    /**
+     * A chest saved under other stack settings is repacked when it loads: every item kept, each real slot within the
+     * new limits, one item type per visible slot, the old order kept.
+     */
+    public static void configChangeRepacksChest(GameTestHelper helper) {
+        LazyChestBlockEntity chest = placeChest(helper);
+        chest.applyStackTier(1); // iron: x2 by default
+        chest.insertIntoGroup(0, new ItemStack(Items.DIAMOND, 128));
+        chest.insertIntoGroup(1, new ItemStack(Items.DIRT, 10));
+        chest.insertIntoGroup(2, new ItemStack(Items.IRON_SWORD, 32)); // two counted stacks of 16
+        CompoundTag tag = chest.saveWithoutMetadata(helper.getLevel().registryAccess());
+
+        ServerConfig.Values smaller = new ServerConfig.Values();
+        smaller.stackMultipliers[0] = 1; // iron now x1
+        smaller.unstackablesPerSlot = 8;
+        smaller.rowsPerPearl = 1;
+        helper.setBlock(CHEST.east(), ModRegistry.LAZY_CHEST);
+        LazyChestBlockEntity copy = helper.getBlockEntity(CHEST.east());
+        ServerConfig.runWith(smaller, () -> {
+            copy.loadWithComponents(tag, helper.getLevel().registryAccess());
+            helper.assertValueEqual(copy.multiplier(), 1, "new multiplier");
+            helper.assertValueEqual(count(copy, Items.DIAMOND), 128, "diamonds kept");
+            helper.assertValueEqual(count(copy, Items.DIRT), 10, "dirt kept");
+            helper.assertValueEqual(count(copy, Items.IRON_SWORD), 32, "swords kept");
+            for (int slot = 0; slot < copy.getContainerSize(); slot++) {
+                ItemStack stack = copy.getItem(slot);
+                helper.assertTrue(stack.getCount() <= copy.getMaxStackSize(stack), "slot " + slot + " within limits: " + stack);
+            }
+            helper.assertTrue(copy.getItem(0).is(Items.DIAMOND) && copy.getItem(1).is(Items.DIAMOND), "diamonds first, in two slots");
+            helper.assertTrue(copy.getItem(2).is(Items.DIRT), "then dirt");
+            helper.assertValueEqual(copy.getItem(3).getCount(), 8, "swords 8 to a slot now");
+
+            // Saved again, it now records the new layout and loads unchanged.
+            CompoundTag again = copy.saveWithoutMetadata(helper.getLevel().registryAccess());
+            copy.loadWithComponents(again, helper.getLevel().registryAccess());
+            helper.assertValueEqual(count(copy, Items.IRON_SWORD), 32, "stable after a second load");
+        });
+
+        // A chest that's too small for its items under the new settings grows past the max pearls.
+        ServerConfig.Values tiny = new ServerConfig.Values();
+        tiny.maxPearls = 0;
+        tiny.stackMultipliers[0] = 1;
+        helper.setBlock(CHEST.north(), ModRegistry.LAZY_CHEST);
+        LazyChestBlockEntity full = helper.getBlockEntity(CHEST.north());
+        full.applyStackTier(1);
+        for (int group = 0; group < full.visibleSlots(); group++) {
+            full.insertIntoGroup(group, new ItemStack(Items.COBBLESTONE, 128));
+        }
+        CompoundTag fullTag = full.saveWithoutMetadata(helper.getLevel().registryAccess());
+        ServerConfig.runWith(tiny, () -> {
+            helper.setBlock(CHEST.west(), ModRegistry.LAZY_CHEST);
+            LazyChestBlockEntity grown = helper.getBlockEntity(CHEST.west());
+            grown.loadWithComponents(fullTag, helper.getLevel().registryAccess());
+            helper.assertValueEqual(count(grown, Items.COBBLESTONE), 27 * 128, "nothing lost");
+            helper.assertValueEqual(grown.visibleSlots(), 54, "grown by 3 pearls to fit");
+            helper.assertFalse(grown.canAddPearl(), "but no more can be added by hand");
+        });
+        helper.succeed();
+    }
+
+    /** Range, pearl and multiplier settings apply to new actions. */
+    public static void configLimitsApply(GameTestHelper helper) {
+        ServerConfig.Values values = new ServerConfig.Values();
+        values.range = 10;
+        values.maxPearls = 1;
+        values.stackMultipliers[3] = 32;
+        ServerConfig.runWith(values, () -> {
+            helper.setBlock(new BlockPos(0, 1, 0), ModRegistry.STORAGE_CONTROLLER);
+            StorageControllerBlockEntity controller = helper.getBlockEntity(new BlockPos(0, 1, 0));
+            BlockPos origin = controller.getBlockPos();
+            helper.assertTrue(controller.inRange(origin.offset(10, 0, 0)), "at the configured range");
+            helper.assertFalse(controller.inRange(origin.offset(11, 0, 0)), "past it");
+
+            LazyChestBlockEntity chest = placeChest(helper);
+            helper.assertTrue(chest.addPearl(), "first pearl");
+            helper.assertFalse(chest.addPearl(), "max 1 pearl");
+            chest.applyStackTier(4);
+            helper.assertValueEqual(chest.multiplier(), 32, "netherite x32");
+        });
+        // Out-of-range values in the file are clamped.
+        ServerConfig.Values wild = new ServerConfig.Values();
+        wild.maxPearls = 5000;
+        wild.stackMultipliers = new int[]{0};
+        ServerConfig.Values clamped = wild.validated();
+        helper.assertValueEqual(clamped.maxPearls, ServerConfig.MAX_PEARLS_LIMIT, "pearls clamped");
+        helper.assertValueEqual(clamped.stackMultipliers.length, 4, "missing tiers filled in");
+        helper.assertValueEqual(clamped.stackMultipliers[0], 1, "multiplier at least 1");
+        helper.succeed();
+    }
+
+    private static int count(LazyChestBlockEntity chest, net.minecraft.world.item.Item item) {
+        int total = 0;
+        for (int slot = 0; slot < chest.getContainerSize(); slot++) {
+            if (chest.getItem(slot).is(item)) {
+                total += chest.getItem(slot).getCount();
+            }
+        }
+        return total;
     }
 
     private static LazyChestBlockEntity placeChest(GameTestHelper helper) {

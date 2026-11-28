@@ -71,7 +71,7 @@ public class LazyChestMenu extends AbstractContainerMenu {
 
     /** Client constructor. */
     public LazyChestMenu(int containerId, Inventory inventory, int viewRows) {
-        this(containerId, inventory, new DisplayContainer(2 * ChestUpgrades.MAX_VISIBLE_SLOTS),
+        this(containerId, inventory, new DisplayContainer(2 * ChestUpgrades.HARD_MAX_VISIBLE_SLOTS),
                 new SimpleContainerData(DATA_COUNT), null, viewRows);
     }
 
@@ -522,7 +522,7 @@ public class LazyChestMenu extends AbstractContainerMenu {
 
         @Override
         public int getMaxStackSize(ItemStack stack) {
-            int perSlot = LazyChestBlockEntity.isCounted(stack) ? LazyChestBlockEntity.COUNTED_STACK : stack.getMaxStackSize();
+            int perSlot = LazyChestBlockEntity.isCounted(stack) ? LazyChestBlockEntity.countedStack() : stack.getMaxStackSize();
             return multiplier() * perSlot;
         }
 

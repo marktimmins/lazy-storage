@@ -7,8 +7,9 @@ See [SPEC.md](SPEC.md) for the full design and milestone plan.
 
 ## Status
 
-**M7: Stack upgrades** done: Iron to Netherite upgrades make each Lazy Chest slot hold up to 1,024 items, and tools
-and armour stack to 16 per slot. Next is M8: polish and integrations.
+**M8: Polish and integrations** done: generated textures, chest front icons and auto names, Jade/WTHIT tooltips,
+sounds, remote chest sort, By Category and By Chest terminal views, and a settings screen with server config. Next is
+M9: release 1.0.
 
 **Player documentation:** see the [wiki](docs/wiki/Home.md). It covers recipes, every Lazy Chest mechanic and the
 controls, and it's kept up to date as features land.

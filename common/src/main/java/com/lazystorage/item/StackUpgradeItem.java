@@ -26,13 +26,13 @@ public class StackUpgradeItem extends Item {
         this.tier = tier;
     }
 
-    /** 1 = iron ... 4 = netherite (see {@link ChestUpgrades#STACK_MULTIPLIERS}). */
+    /** 1 = iron ... 4 = netherite (see {@link com.lazystorage.config.ServerConfig#multiplier}). */
     public int tier() {
         return tier;
     }
 
     public int multiplier() {
-        return ChestUpgrades.STACK_MULTIPLIERS[tier];
+        return com.lazystorage.config.ServerConfig.multiplier(tier);
     }
 
     /**
@@ -51,7 +51,7 @@ public class StackUpgradeItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         int m = multiplier();
         tooltip.add(Component.translatable("item.lazystorage.stack_upgrade.tooltip", m, 64 * m,
-                LazyChestBlockEntity.COUNTED_STACK * m).withStyle(ChatFormatting.GRAY));
+                LazyChestBlockEntity.countedStack() * m).withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("item.lazystorage.stack_upgrade.howto").withStyle(ChatFormatting.GRAY));
     }
 }

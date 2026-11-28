@@ -3,6 +3,7 @@ package com.lazystorage.client;
 import com.lazystorage.network.LinkHighlightPayload;
 import com.lazystorage.network.NetworkContentsPayload;
 import com.lazystorage.network.NetworkGroupsPayload;
+import com.lazystorage.network.ServerConfigPayload;
 import com.lazystorage.network.NetworkMembersPayload;
 import com.lazystorage.network.RulesStatePayload;
 import com.lazystorage.routing.StorageRulesMenu;
@@ -25,6 +26,11 @@ public final class ClientPayloadHandlers {
                 && menu.containerId == payload.containerId()) {
             menu.setClientContents(payload.entries(), payload.chestCount());
         }
+    }
+
+    /** The server's settings, so tooltips and menus match it. */
+    public static void handleServerConfig(ServerConfigPayload payload) {
+        com.lazystorage.config.ServerConfig.applySynced(payload.values());
     }
 
     public static void handleNetworkGroups(NetworkGroupsPayload payload) {

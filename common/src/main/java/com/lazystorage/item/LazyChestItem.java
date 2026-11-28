@@ -22,7 +22,7 @@ public class LazyChestItem extends BlockItem {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, context, tooltip, flag);
         ChestUpgrades upgrades = stack.getOrDefault(ModRegistry.CHEST_UPGRADES, ChestUpgrades.DEFAULT);
-        tooltip.add(Component.translatable("lazystorage.tooltip.slots", upgrades.visibleSlots(), ChestUpgrades.MAX_VISIBLE_SLOTS)
+        tooltip.add(Component.translatable("lazystorage.tooltip.slots", upgrades.visibleSlots(), ChestUpgrades.maxVisibleSlots())
                 .withStyle(ChatFormatting.GRAY));
     }
 }

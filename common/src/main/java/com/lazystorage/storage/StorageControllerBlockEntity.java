@@ -30,7 +30,6 @@ import java.util.Set;
 public class StorageControllerBlockEntity extends BlockEntity {
 
     /** Default link range in blocks (same dimension). */
-    public static final int BASE_RANGE = ControllerUpgrades.range(0);
 
     public enum LinkResult { LINKED, OUT_OF_RANGE }
 
@@ -185,7 +184,7 @@ public class StorageControllerBlockEntity extends BlockEntity {
     }
 
     public void serverTick() {
-        if (sortJob != null && sortJob.tick(this, SortAllJob.TICK_BUDGET_NANOS)) {
+        if (sortJob != null && sortJob.tick(this, com.lazystorage.config.ServerConfig.sortAllBudgetNanos())) {
             SortAllJob done = sortJob;
             sortJob = null;
             if (done.starter() != null && level != null && level.getServer() != null) {

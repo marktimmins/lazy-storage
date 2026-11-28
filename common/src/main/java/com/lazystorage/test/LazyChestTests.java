@@ -72,7 +72,7 @@ public final class LazyChestTests {
         helper.assertValueEqual(chest.getContainerSize(), 36, "slots after one pearl");
         helper.assertValueEqual(chest.getItem(26).getCount(), 5, "existing items kept");
 
-        for (int i = 1; i < ChestUpgrades.MAX_PEARLS; i++) {
+        for (int i = 1; i < com.lazystorage.config.ServerConfig.maxPearls(); i++) {
             chest.addPearl();
         }
         helper.assertValueEqual(chest.getContainerSize(), 243, "slots at cap");
@@ -100,7 +100,7 @@ public final class LazyChestTests {
     /** Items in every slot survive save/load, and contents never ride along on the item form. */
     public static void saveLoadKeepsEverySlot(GameTestHelper helper) {
         LazyChestBlockEntity chest = placeChest(helper);
-        for (int i = 0; i < ChestUpgrades.MAX_PEARLS; i++) {
+        for (int i = 0; i < com.lazystorage.config.ServerConfig.maxPearls(); i++) {
             chest.addPearl();
         }
         int last = chest.getContainerSize() - 1;

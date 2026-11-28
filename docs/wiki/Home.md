@@ -17,6 +17,7 @@ everything you own, and storage that organises itself by rules you set once.
 | [Storage Network](Storage-Network.md) | Controller, linking, Storage Connectors for other mods' storage, the terminal, crafting, Sort All |
 | [Filters and Routing](Filters-and-Routing.md) | Roles, filters, priorities, categories, the Chest Manager and Locate |
 | [Compatibility](Compatibility.md) | Other mods, modded items, AutoModpack |
+| [Configuration](Configuration.md) | The settings screen, client and server settings (range, chest size, stack upgrades) |
 
 ## Supported versions
 

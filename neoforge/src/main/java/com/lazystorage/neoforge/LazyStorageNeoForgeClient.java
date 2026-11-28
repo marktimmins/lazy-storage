@@ -2,6 +2,10 @@ package com.lazystorage.neoforge;
 
 import com.lazystorage.LazyStorage;
 import com.lazystorage.client.ControllerScreen;
+import com.lazystorage.client.LazyConfigScreen;
+import net.neoforged.fml.ModList;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import com.lazystorage.client.StorageRulesScreen;
 import com.lazystorage.client.LazyChestRenderer;
 import com.lazystorage.client.LazyChestScreen;
@@ -25,6 +29,13 @@ public final class LazyStorageNeoForgeClient {
         event.register(ModRegistry.LAZY_CHEST_MENU, LazyChestScreen::new);
         event.register(ModRegistry.CONTROLLER_MENU, ControllerScreen::new);
         event.register(ModRegistry.STORAGE_RULES_MENU, StorageRulesScreen::new);
+    }
+
+    /** The Config button in the mods list opens the mod's settings screen. */
+    @SubscribeEvent
+    static void onClientSetup(FMLClientSetupEvent event) {
+        ModList.get().getModContainerById(LazyStorage.MOD_ID).ifPresent(container -> container.registerExtensionPoint(
+                IConfigScreenFactory.class, (mod, parent) -> new LazyConfigScreen(parent)));
     }
 
     @SubscribeEvent

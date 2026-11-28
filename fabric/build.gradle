@@ -23,6 +23,10 @@ dependencies {
         modLocalRuntime "me.shedaniel:RoughlyEnoughItems-fabric:${rei_version}"
     }
 
+    // Mod Menu: optional, opens the config screen. Also in dev clients, to try that screen.
+    modCompileOnly "com.terraformersmc:modmenu:${modmenu_version}"
+    modLocalRuntime "com.terraformersmc:modmenu:${modmenu_version}"
+
     // Block info overlays: compile against both, run the dev client with dev_info_overlay
     modCompileOnly "maven.modrinth:jade:${jade_version}+fabric"
     modCompileOnly "maven.modrinth:wthit:fabric-${wthit_version}"

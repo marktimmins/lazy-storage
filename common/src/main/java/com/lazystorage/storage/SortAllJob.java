@@ -35,7 +35,7 @@ import java.util.UUID;
  *     network, and only as a last resort is dropped at the controller. Items are never deleted or duplicated.</li>
  *     <li><b>Live plan.</b> The order is recomputed from the live contents for every move, so players can keep using
  *     the network while it runs.</li>
- *     <li><b>Spread over ticks.</b> Each tick gets a time budget ({@link #TICK_BUDGET_NANOS}).</li>
+ *     <li><b>Spread over ticks.</b> Each tick gets a time budget (server config, 3 ms by default).</li>
  * </ol>
  * Manual storages and locked storages ({@code StorageRules.locked}) are left completely alone: they are neither
  * emptied nor filled, and locked Lazy Chests aren't sorted.
@@ -43,7 +43,6 @@ import java.util.UUID;
 public final class SortAllJob {
 
     /** Work time per server tick (a tick is 50 ms). */
-    public static final long TICK_BUDGET_NANOS = 3_000_000L;
 
     private enum Phase { MOVE, SORT_CHESTS, DONE }
 

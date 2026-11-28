@@ -1,5 +1,7 @@
 package com.lazystorage.chest;
 
+import com.lazystorage.LazyStorage;
+import com.lazystorage.config.ServerConfig;
 import com.lazystorage.block.LazyChestBlock;
 import com.lazystorage.registry.ModRegistry;
 import com.lazystorage.routing.AutoName;
@@ -48,7 +50,7 @@ import java.util.List;
  * real slots {@code [g * multiplier, (g + 1) * multiplier)}.
  * <p>
  * <b>Counted stacks:</b> items that don't stack (max stack size 1: tools, armour, potions) are an exception. If
- * they are undamaged, one real slot holds up to {@link #COUNTED_STACK} identical copies as a single stack with a
+ * they are undamaged, one real slot holds up to {@link #countedStack()} identical copies as a single stack with a
  * count ({@link #getMaxStackSize(ItemStack)}). Anything that takes them out gets one at a time
  * ({@link #removeItem}), and breaking the chest drops them singly ({@link #spillContents}).
  */
@@ -56,6 +58,8 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
 
     private static final String ITEMS_TAG = "Items";
     private static final String BIG_COUNT_TAG = "LazyCount";
+    /** The stack multiplier and unstackables-per-slot the items were saved under (decision 59). */
+    private static final String LAYOUT_TAG = "Layout";
     private static final String FRONT_ICON_TAG = "FrontIcon";
     /** Update tag only: the icon the front shows. */
     private static final String DISPLAY_ICON_TAG = "DisplayIcon";
@@ -75,7 +79,6 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
     };
     private static final int MAX_CODEC_COUNT = 99;
     /** How many identical undamaged unstackable items one real slot holds (SPEC.md 3.4, decision 48). */
-    public static final int COUNTED_STACK = 16;
 
     private NonNullList<ItemStack> items;
     private int pearls;
@@ -135,7 +138,12 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
     }
 
     public int multiplier() {
-        return ChestUpgrades.STACK_MULTIPLIERS[stackTier];
+        return ServerConfig.multiplier(stackTier);
+    }
+
+    /** How many undamaged unstackable items share one real slot (server config, 16 by default). */
+    public static int countedStack() {
+        return ServerConfig.unstackablesPerSlot();
     }
 
     private int realSlots() {
@@ -147,7 +155,7 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
     }
 
     public boolean canAddPearl() {
-        return pearls < ChestUpgrades.MAX_PEARLS;
+        return pearls < ServerConfig.maxPearls();
     }
 
     /** Applies one ender pearl. Returns false when already at max capacity. */
@@ -179,7 +187,7 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
      * visible slot keeps its items: visible slot g's real slots move from {@code g * old} to {@code g * new}.
      */
     public boolean applyStackTier(int tier) {
-        if (tier <= stackTier || tier >= ChestUpgrades.STACK_MULTIPLIERS.length) {
+        if (tier <= stackTier || tier >= ServerConfig.STACK_TIERS) {
             return false;
         }
         int oldMultiplier = multiplier();
@@ -244,7 +252,7 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
 
     // ---- visible slots (slot groups) ---------------------------------------------------------------------------
 
-    /** True for items that get {@link #COUNTED_STACK} per real slot: unstackable and undamaged. */
+    /** True for items that get {@link #countedStack()} per real slot: unstackable and undamaged. */
     public static boolean isCounted(ItemStack stack) {
         return !stack.isEmpty() && stack.getMaxStackSize() == 1 && !stack.isDamaged();
     }
@@ -252,7 +260,7 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
     /** How many of this item one real slot holds. */
     @Override
     public int getMaxStackSize(ItemStack stack) {
-        return isCounted(stack) ? COUNTED_STACK : Math.min(getMaxStackSize(), stack.getMaxStackSize());
+        return isCounted(stack) ? countedStack() : Math.min(getMaxStackSize(), stack.getMaxStackSize());
     }
 
     /** How many of this item one visible slot holds. */
@@ -402,8 +410,9 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
     }
 
     private void applyUpgrades(ChestUpgrades upgrades) {
-        pearls = Math.min(upgrades.pearls(), ChestUpgrades.MAX_PEARLS);
-        stackTier = Math.min(upgrades.stackTier(), ChestUpgrades.STACK_MULTIPLIERS.length - 1);
+        // Pearls above the configured max are kept: they were paid for, and the max only stops adding more.
+        pearls = Math.min(upgrades.pearls(), ChestUpgrades.HARD_MAX_PEARLS);
+        stackTier = Math.min(upgrades.stackTier(), ServerConfig.STACK_TIERS - 1);
         sortRule = SortRule.byId(upgrades.sortRule());
         resize();
     }
@@ -784,30 +793,81 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
      * Items are saved with an int slot index. Vanilla's {@code ContainerHelper} stores slots as a byte, which would
      * silently drop everything past slot 255 (and virtual stacks push real slot counts far beyond that).
      * <p>
-     * If saved items sit beyond the current capacity (e.g. the per-pearl slot count changed), pearls are added
-     * until they fit, so a balance change can never delete items.
+     * A balance change can never delete items (decision 59):
+     * <ul>
+     *     <li>If the chest was saved under another stack multiplier or unstackables-per-slot setting (its
+     *     {@code Layout}), the contents are repacked into the new layout, in their old order.</li>
+     *     <li>If items don't fit (e.g. fewer slots per pearl now), pearls are added until they do, past the configured
+     *     max if need be.</li>
+     * </ul>
      */
     private void loadItems(CompoundTag tag, HolderLookup.Provider registries) {
         ListTag list = tag.getList(ITEMS_TAG, Tag.TAG_COMPOUND);
-        int highestSlot = -1;
-        for (int i = 0; i < list.size(); i++) {
-            highestSlot = Math.max(highestSlot, slotOf(list.getCompound(i)));
-        }
-        while (highestSlot >= realSlots() && pearls < ChestUpgrades.MAX_PEARLS) {
-            pearls++;
-        }
-        items = NonNullList.withSize(realSlots(), ItemStack.EMPTY);
+        java.util.TreeMap<Integer, ItemStack> saved = new java.util.TreeMap<>();
         for (int i = 0; i < list.size(); i++) {
             CompoundTag entry = list.getCompound(i);
             int slot = slotOf(entry);
-            if (slot >= 0 && slot < items.size()) {
-                ItemStack stack = ItemStack.parse(registries, entry).orElse(ItemStack.EMPTY);
-                if (!stack.isEmpty() && entry.contains(BIG_COUNT_TAG, Tag.TAG_INT)) {
+            ItemStack stack = ItemStack.parse(registries, entry).orElse(ItemStack.EMPTY);
+            if (slot >= 0 && !stack.isEmpty()) {
+                if (entry.contains(BIG_COUNT_TAG, Tag.TAG_INT)) {
                     stack.setCount(entry.getInt(BIG_COUNT_TAG));
                 }
-                items.set(slot, stack);
+                saved.put(slot, stack);
             }
         }
+        // Saves from before the layout was recorded used the default settings.
+        int[] layout = tag.contains(LAYOUT_TAG, Tag.TAG_INT_ARRAY) ? tag.getIntArray(LAYOUT_TAG) : new int[0];
+        int savedMultiplier = layout.length > 0 ? layout[0] : defaultMultiplier(stackTier);
+        int savedCounted = layout.length > 1 ? layout[1] : new ServerConfig.Values().unstackablesPerSlot;
+        if (!saved.isEmpty() && (savedMultiplier != multiplier() || savedCounted != countedStack())) {
+            repack(saved.values());
+            return;
+        }
+        int highestSlot = saved.isEmpty() ? -1 : saved.lastKey();
+        while (highestSlot >= realSlots() && pearls < ChestUpgrades.HARD_MAX_PEARLS) {
+            pearls++;
+        }
+        items = NonNullList.withSize(realSlots(), ItemStack.EMPTY);
+        saved.forEach((slot, stack) -> {
+            if (slot < items.size()) {
+                items.set(slot, stack);
+            }
+        });
+    }
+
+    private static int defaultMultiplier(int tier) {
+        return tier == 0 ? 1 : new ServerConfig.Values().stackMultipliers[Math.min(tier, ServerConfig.STACK_TIERS - 1) - 1];
+    }
+
+    /**
+     * Lays the given stacks (in their old slot order) out again under the current settings: each goes into the next
+     * visible slot that takes it, and pearls are added as needed.
+     */
+    private void repack(java.util.Collection<ItemStack> stacks) {
+        items = NonNullList.withSize(realSlots(), ItemStack.EMPTY);
+        int group = 0;
+        int lost = 0;
+        for (ItemStack stack : stacks) {
+            ItemStack rest = stack.copy();
+            while (!rest.isEmpty()) {
+                if (group >= visibleSlots()) {
+                    if (pearls >= ChestUpgrades.HARD_MAX_PEARLS) {
+                        break;
+                    }
+                    pearls++;
+                    resize();
+                }
+                rest = insertIntoGroup(group, rest);
+                if (!rest.isEmpty()) {
+                    group++;
+                }
+            }
+            lost += rest.getCount();
+        }
+        if (lost > 0) {
+            LazyStorage.LOG.warn("Lazy Chest at {}: {} items didn't fit after a config change", worldPosition, lost);
+        }
+        LazyStorage.LOG.info("Lazy Chest at {} repacked for new stack settings", worldPosition);
     }
 
     /** Saves from builds before 0.1.0's int slots used vanilla's unsigned-byte slot index. */
@@ -816,6 +876,7 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
     }
 
     private void saveItems(CompoundTag tag, HolderLookup.Provider registries) {
+        tag.putIntArray(LAYOUT_TAG, new int[]{multiplier(), countedStack()});
         ListTag list = new ListTag();
         for (int slot = 0; slot < items.size(); slot++) {
             ItemStack stack = items.get(slot);

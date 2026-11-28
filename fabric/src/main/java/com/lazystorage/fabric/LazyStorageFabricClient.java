@@ -12,6 +12,7 @@ import com.lazystorage.network.LinkHighlightPayload;
 import com.lazystorage.registry.ModRegistry;
 import com.lazystorage.network.NetworkContentsPayload;
 import com.lazystorage.network.NetworkGroupsPayload;
+import com.lazystorage.network.ServerConfigPayload;
 import com.lazystorage.network.NetworkMembersPayload;
 import com.lazystorage.network.RulesStatePayload;
 import com.lazystorage.client.StorageRulesScreen;
@@ -29,6 +30,8 @@ public class LazyStorageFabricClient implements ClientModInitializer {
         MenuScreens.register(ModRegistry.LAZY_CHEST_MENU, LazyChestScreen::new);
         MenuScreens.register(ModRegistry.CONTROLLER_MENU, ControllerScreen::new);
         MenuScreens.register(ModRegistry.STORAGE_RULES_MENU, StorageRulesScreen::new);
+        ClientPlayNetworking.registerGlobalReceiver(ServerConfigPayload.TYPE,
+                (payload, context) -> ClientPayloadHandlers.handleServerConfig(payload));
         ClientPlayNetworking.registerGlobalReceiver(NetworkGroupsPayload.TYPE,
                 (payload, context) -> ClientPayloadHandlers.handleNetworkGroups(payload));
         ClientPlayNetworking.registerGlobalReceiver(NetworkMembersPayload.TYPE,

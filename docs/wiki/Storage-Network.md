@@ -56,6 +56,8 @@ where it goes):
 | 2 | 256 blocks |
 | 3 | The whole dimension |
 
+These are the default ranges; a server can change them (see [Configuration](Configuration.md)).
+
 The controller keeps its upgrades when broken and re-placed; its tooltip shows the range. Its links don't carry
 over: chests need re-linking after moving the controller.
 

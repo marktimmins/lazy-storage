@@ -63,7 +63,7 @@ public final class ModRegistry {
     public static Item CHEST_UPGRADE_KIT;
     public static Item RANGE_UPGRADE;
     /** Stack upgrades by tier: index 1 = iron ... 4 = netherite (index 0 unused). */
-    public static final Item[] STACK_UPGRADES = new Item[ChestUpgrades.STACK_MULTIPLIERS.length];
+    public static final Item[] STACK_UPGRADES = new Item[com.lazystorage.config.ServerConfig.STACK_TIERS];
 
     public static BlockEntityType<LazyChestBlockEntity> LAZY_CHEST_BE;
     public static BlockEntityType<StorageControllerBlockEntity> STORAGE_CONTROLLER_BE;

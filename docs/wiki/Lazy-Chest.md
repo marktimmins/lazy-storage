@@ -27,6 +27,9 @@ whatever you're holding, so pearls, dyes and name tags are never used up by acci
 | Sponge (dry or wet) | Removes the colour | No |
 | Named name tag | Labels the chest | Yes |
 
+These are the default numbers; a server can change them (see [Configuration](Configuration.md)). Item tooltips
+always show the current server's numbers.
+
 The Linking Wand is the exception: it links or unlinks the chest with a plain right-click too.
 
 **Modded dyes** work if the mod tags them with the common `c:dyes/<colour>` tags, which most mods do.
@@ -75,6 +78,8 @@ copies**, even without upgrades. They must be identical in every way, including 
 | Gold (x4) | 256 | 64 | 64 |
 | Diamond (x8) | 512 | 128 | 128 |
 | Netherite (x16) | 1,024 | 256 | 256 |
+
+Default multipliers; see [Configuration](Configuration.md).
 
 The chest's **corner brackets** show its tier: wood (no upgrade), iron, gold, diamond or netherite.
 

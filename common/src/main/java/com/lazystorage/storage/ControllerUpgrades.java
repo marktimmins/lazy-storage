@@ -15,9 +15,7 @@ import net.minecraft.network.codec.StreamCodec;
  */
 public record ControllerUpgrades(int rangeTier) {
 
-    /** Link range per tier, in blocks. The last tier means "anywhere in the same dimension". */
-    public static final int[] RANGES = {64, 128, 256, Integer.MAX_VALUE};
-    public static final int MAX_RANGE_TIER = RANGES.length - 1;
+    public static final int MAX_RANGE_TIER = com.lazystorage.config.ServerConfig.RANGE_TIERS - 1;
 
     public static final ControllerUpgrades DEFAULT = new ControllerUpgrades(0);
 
@@ -28,8 +26,9 @@ public record ControllerUpgrades(int rangeTier) {
     public static final StreamCodec<ByteBuf, ControllerUpgrades> STREAM_CODEC =
             ByteBufCodecs.VAR_INT.map(ControllerUpgrades::new, ControllerUpgrades::rangeTier);
 
+    /** Link range of a tier, in blocks (server config); {@link Integer#MAX_VALUE} means the whole dimension. */
     public static int range(int tier) {
-        return RANGES[Math.max(0, Math.min(tier, MAX_RANGE_TIER))];
+        return com.lazystorage.config.ServerConfig.range(tier);
     }
 
     public static boolean isUnlimited(int tier) {

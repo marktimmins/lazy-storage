@@ -60,4 +60,14 @@ public final class NeoForgeStackUpgradeTests {
     public static void tierShowsOnBlockState(GameTestHelper helper) {
         StackUpgradeTests.tierShowsOnBlockState(helper);
     }
+
+    @GameTest(template = LazyChestTests.EMPTY_TEMPLATE)
+    public static void configChangeRepacksChest(GameTestHelper helper) {
+        StackUpgradeTests.configChangeRepacksChest(helper);
+    }
+
+    @GameTest(template = LazyChestTests.EMPTY_TEMPLATE)
+    public static void configLimitsApply(GameTestHelper helper) {
+        StackUpgradeTests.configLimitsApply(helper);
+    }
 }

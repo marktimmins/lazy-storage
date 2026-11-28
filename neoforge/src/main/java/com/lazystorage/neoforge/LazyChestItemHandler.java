@@ -58,6 +58,6 @@ public class LazyChestItemHandler extends InvWrapper {
 
     @Override
     public int getSlotLimit(int slot) {
-        return Math.max(super.getSlotLimit(slot), LazyChestBlockEntity.COUNTED_STACK);
+        return Math.max(super.getSlotLimit(slot), LazyChestBlockEntity.countedStack());
     }
 }

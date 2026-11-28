@@ -30,6 +30,9 @@
     "jade": [
       "com.lazystorage.integration.jade.LazyJadePlugin"
     ],
+    "modmenu": [
+      "com.lazystorage.fabric.LazyModMenu"
+    ],
     "fabric-gametest": [
       "com.lazystorage.fabric.FabricConnectorTests",
       "com.lazystorage.fabric.FabricCraftingTests",

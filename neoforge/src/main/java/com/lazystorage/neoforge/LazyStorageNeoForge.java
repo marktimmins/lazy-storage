@@ -7,7 +7,12 @@ import com.lazystorage.network.ControllerActionPayload;
 import com.lazystorage.network.LinkHighlightPayload;
 import com.lazystorage.network.NetworkContentsPayload;
 import com.lazystorage.network.EditMemberPayload;
+import com.lazystorage.config.ServerConfig;
 import com.lazystorage.network.NetworkGroupsPayload;
+import com.lazystorage.network.ServerConfigPayload;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 import com.lazystorage.network.NetworkMembersPayload;
 import com.lazystorage.network.RulesActionPayload;
 import com.lazystorage.network.RulesStatePayload;
@@ -38,6 +43,15 @@ public class LazyStorageNeoForge {
         NeoForge.EVENT_BUS.addListener(LazyStorageNeoForge::onRightClickBlock);
         // Item categories from datapacks (SPEC.md 5.3).
         NeoForge.EVENT_BUS.addListener((AddReloadListenerEvent event) -> event.addListener(new Categories.Loader()));
+        // Server config (decision 59): read when a world or server starts, sent to players when they join.
+        NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent event) -> ServerConfig.loadActive());
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent event) -> {
+            // (GameTest mock players have no channels.)
+            if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player
+                    && player.connection.hasChannel(ServerConfigPayload.TYPE)) {
+                PacketDistributor.sendToPlayer(player, new ServerConfigPayload(ServerConfig.active()));
+            }
+        });
     }
 
     /** Sneak + right-click applies items to Lazy Chests (vanilla never gives the block that click). */
@@ -64,6 +78,8 @@ public class LazyStorageNeoForge {
                 (payload, context) -> ClientPayloadHandlers.handleNetworkContents(payload));
         registrar.playToClient(LinkHighlightPayload.TYPE, LinkHighlightPayload.STREAM_CODEC,
                 (payload, context) -> ClientPayloadHandlers.handleLinkHighlight(payload));
+        registrar.playToClient(ServerConfigPayload.TYPE, ServerConfigPayload.STREAM_CODEC,
+                (payload, context) -> ClientPayloadHandlers.handleServerConfig(payload));
         registrar.playToClient(NetworkGroupsPayload.TYPE, NetworkGroupsPayload.STREAM_CODEC,
                 (payload, context) -> ClientPayloadHandlers.handleNetworkGroups(payload));
         registrar.playToClient(NetworkMembersPayload.TYPE, NetworkMembersPayload.STREAM_CODEC,
