@@ -1,6 +1,7 @@
 package com.lazystorage.storage;
 
 import com.lazystorage.network.NetworkContentsPayload;
+import com.lazystorage.network.NetworkGroupsPayload;
 import com.lazystorage.network.NetworkMembersPayload;
 import com.lazystorage.routing.StorageRulesMenu;
 import net.minecraft.ChatFormatting;
@@ -72,6 +73,8 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
     public static final int HIDE_MEMBERS = 8;        // back to the item grid: stop sending it
     public static final int SORT_ALL = 9;            // "Sort All" button (SPEC.md 6.3)
     public static final int CLEAR_GRID = 10;         // crafting grid "Clear" button: everything back into the network
+    public static final int SHOW_CATEGORIES = 11;    // By Category tab opened: start sending its sections
+    public static final int SHOW_CHESTS = 12;        // By Chest tab opened: start sending its sections
 
     // Slot layout (same as vanilla's crafting table)
     public static final int RESULT_SLOT = 0;
@@ -98,6 +101,10 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
     @Nullable
     private List<NetworkEntry> lastSent;
     private boolean membersWanted;
+    /** Which sections the open tab needs: 0 none, {@link #SHOW_CATEGORIES} or {@link #SHOW_CHESTS}. */
+    private int groupsWanted;
+    @Nullable
+    private List<NetworkGroup> lastGroupsSent;
     @Nullable
     private List<MemberInfo> lastMembersSent;
 
@@ -105,6 +112,7 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
     private List<NetworkEntry> clientContents = List.of();
     private int clientChestCount;
     private List<MemberInfo> clientMembers = List.of();
+    private List<NetworkGroup> clientGroups = List.of();
     /** Sort All progress, synced by vanilla data slots: 0-100, or -1 when not sorting. */
     private final DataSlot sortProgress;
 
@@ -183,6 +191,14 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
         return clientMembers;
     }
 
+    public List<NetworkGroup> clientGroups() {
+        return clientGroups;
+    }
+
+    public void setClientGroups(List<NetworkGroup> groups) {
+        this.clientGroups = groups;
+    }
+
     public void setClientMembers(List<MemberInfo> members) {
         this.clientMembers = members;
     }
@@ -202,6 +218,9 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
             if (membersWanted) {
                 sendMembersIfChanged(serverPlayer);
             }
+            if (groupsWanted != 0) {
+                sendGroupsIfChanged(serverPlayer);
+            }
         }
     }
 
@@ -215,6 +234,27 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
             lastMembersSent = members;
             Services.PLATFORM.sendToPlayer(serverPlayer, new NetworkMembersPayload(containerId, members));
         }
+    }
+
+    private void sendGroupsIfChanged(ServerPlayer serverPlayer) {
+        List<NetworkGroup> groups = groups();
+        if (lastGroupsSent == null || !NetworkGroup.same(groups, lastGroupsSent)) {
+            lastGroupsSent = groups;
+            Services.PLATFORM.sendToPlayer(serverPlayer, new NetworkGroupsPayload(containerId, groups));
+        }
+    }
+
+    /** The sections of the open By Category / By Chest tab (server only; empty when neither is open). */
+    public List<NetworkGroup> groups() {
+        if (controller == null || controller.getLevel() == null) {
+            return List.of();
+        }
+        StorageNetwork network = controller.network();
+        return switch (groupsWanted) {
+            case SHOW_CATEGORIES -> TerminalGroups.byCategory(network.contents());
+            case SHOW_CHESTS -> TerminalGroups.byChest(controller.getLevel(), network);
+            default -> List.of();
+        };
     }
 
     /** Opens the rules editor for a storage linked to this controller (from the Chest Manager). */
@@ -255,10 +295,26 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
 
     /** Runs a grid action for this menu's player. {@code prototype} is the clicked item type (may be empty). */
     public void handleAction(int action, ItemStack prototype) {
+        handleAction(action, prototype, null);
+    }
+
+    /**
+     * Runs a grid action. With a {@code source} (a click in the By Chest view), taking uses only that storage, and
+     * storing puts the items straight into it, whatever its filters (like putting them in by hand; decision 58).
+     */
+    public void handleAction(int action, ItemStack prototype, @Nullable BlockPos source) {
         if (controller == null) {
             return;
         }
         StorageNetwork network = controller.network();
+        NetworkStorage target = null;
+        if (source != null) {
+            target = network.find(source);
+            if (target == null) {
+                return; // gone since the click
+            }
+            network = StorageNetwork.of(target);
+        }
         ItemStack carried = getCarried();
         switch (action) {
             case TAKE_ONE -> takeToCursor(network, prototype, 1);
@@ -272,14 +328,15 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
             case TAKE_ALL -> takeToInventory(network, prototype, Integer.MAX_VALUE);
             case INSERT_CARRIED -> {
                 if (!carried.isEmpty()) {
-                    ItemStack remainder = network.insert(carried.copy());
+                    ItemStack remainder = target != null ? target.insert(carried.copy()) : network.insert(carried.copy());
                     setCarried(remainder);
                     warnIfFull(remainder);
                 }
             }
             case INSERT_ONE_CARRIED -> {
                 if (!carried.isEmpty()) {
-                    if (network.insert(carried.copyWithCount(1)).isEmpty()) {
+                    ItemStack one = carried.copyWithCount(1);
+                    if ((target != null ? target.insert(one) : network.insert(one)).isEmpty()) {
                         carried.shrink(1);
                         setCarried(carried);
                     } else {
@@ -290,12 +347,21 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
             case DEPOSIT_INVENTORY -> depositMainInventory(network);
             case SHOW_MEMBERS -> {
                 membersWanted = true;
+                groupsWanted = 0;
                 lastMembersSent = null;
                 ticks = 0; // send on the next tick
                 return;
             }
             case HIDE_MEMBERS -> {
                 membersWanted = false;
+                groupsWanted = 0;
+                return;
+            }
+            case SHOW_CATEGORIES, SHOW_CHESTS -> {
+                membersWanted = false;
+                groupsWanted = action;
+                lastGroupsSent = null;
+                ticks = 0;
                 return;
             }
             case CLEAR_GRID -> {
@@ -314,6 +380,7 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
             }
         }
         lastSent = null; // force a fresh contents packet on the next tick
+        lastGroupsSent = null;
     }
 
     private void takeToCursor(StorageNetwork network, ItemStack prototype, int amount) {

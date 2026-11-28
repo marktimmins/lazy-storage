@@ -66,4 +66,14 @@ public class FabricNetworkTests implements FabricGameTest {
     public void managerSortsOneChest(GameTestHelper helper) {
         NetworkTests.managerSortsOneChest(helper);
     }
+
+    @GameTest(template = TEMPLATE)
+    public void terminalGroupsByCategory(GameTestHelper helper) {
+        NetworkTests.terminalGroupsByCategory(helper);
+    }
+
+    @GameTest(template = TEMPLATE)
+    public void terminalGroupsByChest(GameTestHelper helper) {
+        NetworkTests.terminalGroupsByChest(helper);
+    }
 }

@@ -70,4 +70,14 @@ public final class NeoForgeNetworkTests {
     public static void managerSortsOneChest(GameTestHelper helper) {
         NetworkTests.managerSortsOneChest(helper);
     }
+
+    @GameTest(template = LazyChestTests.EMPTY_TEMPLATE)
+    public static void terminalGroupsByCategory(GameTestHelper helper) {
+        NetworkTests.terminalGroupsByCategory(helper);
+    }
+
+    @GameTest(template = LazyChestTests.EMPTY_TEMPLATE)
+    public static void terminalGroupsByChest(GameTestHelper helper) {
+        NetworkTests.terminalGroupsByChest(helper);
+    }
 }

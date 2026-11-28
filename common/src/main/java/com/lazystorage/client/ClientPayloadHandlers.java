@@ -2,6 +2,7 @@ package com.lazystorage.client;
 
 import com.lazystorage.network.LinkHighlightPayload;
 import com.lazystorage.network.NetworkContentsPayload;
+import com.lazystorage.network.NetworkGroupsPayload;
 import com.lazystorage.network.NetworkMembersPayload;
 import com.lazystorage.network.RulesStatePayload;
 import com.lazystorage.routing.StorageRulesMenu;
@@ -23,6 +24,14 @@ public final class ClientPayloadHandlers {
         if (minecraft.player != null && minecraft.player.containerMenu instanceof ControllerMenu menu
                 && menu.containerId == payload.containerId()) {
             menu.setClientContents(payload.entries(), payload.chestCount());
+        }
+    }
+
+    public static void handleNetworkGroups(NetworkGroupsPayload payload) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.player != null && minecraft.player.containerMenu instanceof ControllerMenu menu
+                && menu.containerId == payload.containerId()) {
+            menu.setClientGroups(payload.groups());
         }
     }
 

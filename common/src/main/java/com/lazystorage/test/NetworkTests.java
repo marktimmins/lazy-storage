@@ -3,7 +3,11 @@ package com.lazystorage.test;
 import com.lazystorage.chest.LazyChestBlockEntity;
 import com.lazystorage.registry.ModRegistry;
 import com.lazystorage.storage.ControllerMenu;
+import com.lazystorage.routing.StorageRole;
+import com.lazystorage.routing.StorageRules;
 import com.lazystorage.storage.NetworkEntry;
+import com.lazystorage.storage.NetworkGroup;
+import com.lazystorage.storage.TerminalGroups;
 import com.lazystorage.storage.StorageControllerBlockEntity;
 import com.lazystorage.storage.StorageNetwork;
 import net.minecraft.core.BlockPos;
@@ -278,6 +282,76 @@ public final class NetworkTests {
         helper.assertTrue(other.getItem(5).is(Items.DIRT), "other chests untouched");
         menu.sortMember(player, helper.absolutePos(new BlockPos(2, 2, 2))); // not a member: ignored
         helper.succeed();
+    }
+
+    // ---- By Category / By Chest views (decision 58) -------------------------------------------------------------
+
+    /** By Category: an item shows under every category that lists it; unlisted items go under "Other". */
+    public static void terminalGroupsByCategory(GameTestHelper helper) {
+        StorageNetwork network = twoChestNetwork(helper);
+        network.chests().get(0).setItem(0, new ItemStack(Items.IRON_INGOT, 5));
+        network.chests().get(1).setItem(0, new ItemStack(Items.IRON_INGOT, 3));
+        network.chests().get(1).setItem(1, new ItemStack(Items.BARRIER, 1));
+        ControllerMenu menu = new ControllerMenu(0, helper.makeMockPlayer(GameType.SURVIVAL).getInventory(),
+                helper.<StorageControllerBlockEntity>getBlockEntity(CONTROLLER));
+        helper.assertTrue(menu.groups().isEmpty(), "nothing sent before a sectioned tab opens");
+
+        menu.handleAction(ControllerMenu.SHOW_CATEGORIES, ItemStack.EMPTY);
+        List<NetworkGroup> groups = menu.groups();
+        NetworkGroup ingots = group(helper, groups, "lazystorage:ingots_gems");
+        helper.assertValueEqual(total(ingots.entries(), new ItemStack(Items.IRON_INGOT)), 8L, "merged total under its category");
+        helper.assertTrue(ingots.source().isEmpty(), "categories take from the whole network");
+        NetworkGroup other = group(helper, groups, TerminalGroups.OTHER);
+        helper.assertValueEqual(total(other.entries(), new ItemStack(Items.BARRIER)), 1L, "unlisted item under Other");
+        helper.assertValueEqual(groups.get(groups.size() - 1).key(), TerminalGroups.OTHER, "Other comes last");
+        helper.assertValueEqual(total(other.entries(), new ItemStack(Items.IRON_INGOT)), 0L, "listed items aren't in Other");
+        helper.succeed();
+    }
+
+    /**
+     * By Chest: a section per chest (empty ones too). Taking uses only that chest; storing puts the item straight into
+     * it, even a Manual chest that routing would skip.
+     */
+    public static void terminalGroupsByChest(GameTestHelper helper) {
+        StorageNetwork network = twoChestNetwork(helper);
+        LazyChestBlockEntity a = helper.getBlockEntity(CHEST_A);
+        LazyChestBlockEntity b = helper.getBlockEntity(CHEST_B);
+        a.setItem(0, new ItemStack(Items.OAK_LOG, 10));
+        a.rename(net.minecraft.network.chat.Component.literal("Logs"));
+        b.setItem(0, new ItemStack(Items.OAK_LOG, 7));
+        b.setRules(new StorageRules(StorageRole.MANUAL, false, List.of(), 0, false, false, false, false));
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        ControllerMenu menu = new ControllerMenu(0, player.getInventory(), helper.<StorageControllerBlockEntity>getBlockEntity(CONTROLLER));
+        menu.handleAction(ControllerMenu.SHOW_CHESTS, ItemStack.EMPTY);
+
+        List<NetworkGroup> groups = menu.groups();
+        helper.assertValueEqual(groups.size(), 2, "one section per chest");
+        NetworkGroup logs = group(helper, groups, "chest:" + a.getBlockPos().asLong());
+        helper.assertValueEqual(logs.name().getString(), "Logs", "chest name");
+        helper.assertValueEqual(logs.source().orElseThrow(), a.getBlockPos(), "section knows its chest");
+        helper.assertValueEqual(total(logs.entries(), new ItemStack(Items.OAK_LOG)), 10L, "only this chest's items");
+
+        menu.handleAction(ControllerMenu.TAKE_ALL, new ItemStack(Items.OAK_LOG), a.getBlockPos());
+        helper.assertValueEqual(player.getInventory().countItem(Items.OAK_LOG), 10, "took this chest's logs");
+        helper.assertValueEqual(b.countItem(Items.OAK_LOG), 7, "the other chest untouched");
+
+        menu.setCarried(new ItemStack(Items.DIRT, 5));
+        menu.handleAction(ControllerMenu.INSERT_CARRIED, ItemStack.EMPTY, b.getBlockPos());
+        helper.assertTrue(menu.getCarried().isEmpty(), "stored");
+        helper.assertValueEqual(b.countItem(Items.DIRT), 5, "straight into the Manual chest");
+        helper.assertTrue(group(helper, menu.groups(), "chest:" + a.getBlockPos().asLong()).entries().isEmpty(),
+                "an empty chest keeps its section");
+        helper.succeed();
+    }
+
+    private static NetworkGroup group(GameTestHelper helper, List<NetworkGroup> groups, String key) {
+        for (NetworkGroup group : groups) {
+            if (group.key().equals(key)) {
+                return group;
+            }
+        }
+        helper.fail("no section " + key + " in " + groups.stream().map(NetworkGroup::key).toList());
+        throw new IllegalStateException();
     }
 
     private static void useItem(GameTestHelper helper, Player player, ItemStack stack, BlockPos target) {

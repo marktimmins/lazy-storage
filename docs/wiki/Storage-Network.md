@@ -111,11 +111,28 @@ meanwhile. When it's done, chat tells you how many items moved, how many chests 
 and how many had nowhere better to go (they stay where they were). Nothing is ever lost: an item is only taken out once its new storage has
 confirmed it has room.
 
-### Chest Manager
+### Tabs
 
-The **tabs on the left** of the terminal switch between the items and the **Chest Manager**: a list of every
-linked chest and connector, where you can edit rules, **sort** a Lazy Chest remotely and **locate** a storage (it's highlighted through walls). See
-[Filters and Routing](Filters-and-Routing.md#chest-manager).
+The **tabs on the left** of the terminal switch between four views:
+
+| Tab | Icon | Shows |
+|---|---|---|
+| **All Items** | Chest | Every item type once, with its total (the grid described above) |
+| **By Category** | Bookshelf | The same items in sections: Ores, Wood, Food, Tools and the other [categories](Filters-and-Routing.md#categories). An item that fits several categories shows in each; items that fit none are under **Other**, at the end. |
+| **By Chest** | Lazy Chest | A section per linked chest or connected inventory, with its name, colour and front icon. Each section shows only what's in that one storage. |
+| **Chest Manager** | Book and quill | A list of every linked chest and connector, where you can edit rules, **sort** a Lazy Chest remotely and **locate** a storage (it's highlighted through walls). See [Filters and Routing](Filters-and-Routing.md#chest-manager). |
+
+In the two section views:
+
+- **Click a section's header** to collapse or expand it. The terminal remembers this until you quit the game.
+- Each header shows the section's item total; hover over it for the number of item types too.
+- Items are taken and stored with the same clicks as in All Items, and the Name / Count / Mod button orders the items
+  inside each section.
+- **By Chest** works on that one chest: clicking an item takes it from **that chest only**, and clicking its section
+  while holding an item (its header or an empty cell) **stores it straight into that chest**, whatever its filters,
+  like putting it in by hand. An empty chest still has its section, so you can fill it from here.
+- The search box filters the items, and a section whose name matches shows all of its items (so `logs` finds your
+  "Logs" chest). Collapsed sections open while you search.
 
 ### Finding things
 

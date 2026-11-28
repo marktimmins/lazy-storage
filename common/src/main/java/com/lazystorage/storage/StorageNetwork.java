@@ -3,7 +3,9 @@ package com.lazystorage.storage;
 import com.lazystorage.chest.LazyChestBlockEntity;
 import com.lazystorage.routing.StorageRole;
 import com.lazystorage.routing.StorageRules;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -20,9 +22,37 @@ import java.util.Map;
 public final class StorageNetwork {
 
     private final List<NetworkStorage> storages;
+    /** For each storage, the linked block (Lazy Chest or Connector) it was reached through; empty if unknown. */
+    private final List<BlockPos> memberPositions;
 
     StorageNetwork(List<NetworkStorage> storages) {
+        this(storages, List.of());
+    }
+
+    StorageNetwork(List<NetworkStorage> storages, List<BlockPos> memberPositions) {
         this.storages = storages;
+        this.memberPositions = memberPositions;
+    }
+
+    /** The linked block storage {@code index} was reached through (for a Connector, not the inventory it faces). */
+    public BlockPos memberPos(int index) {
+        return index < memberPositions.size() ? memberPositions.get(index) : storages.get(index).pos();
+    }
+
+    /** The storage whose inventory is at {@code pos}, or null. */
+    @Nullable
+    public NetworkStorage find(BlockPos pos) {
+        for (NetworkStorage storage : storages) {
+            if (storage.pos().equals(pos)) {
+                return storage;
+            }
+        }
+        return null;
+    }
+
+    /** A network of just this one storage (By Chest view: take from a specific chest). */
+    public static StorageNetwork of(NetworkStorage storage) {
+        return new StorageNetwork(List.of(storage));
     }
 
     /** Every reachable storage, in link order. */
@@ -43,6 +73,11 @@ public final class StorageNetwork {
 
     /** Every stored item type with its total, merging identical stacks across all storages. */
     public List<NetworkEntry> contents() {
+        return contentsOf(storages);
+    }
+
+    /** Every item type in these storages with its total. */
+    public static List<NetworkEntry> contentsOf(List<NetworkStorage> storages) {
         Map<ItemKey, long[]> totals = new LinkedHashMap<>();
         for (NetworkStorage storage : storages) {
             storage.forEachStack(stack -> totals.computeIfAbsent(new ItemKey(stack), k -> new long[1])[0] += stack.getCount());

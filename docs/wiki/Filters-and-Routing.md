@@ -104,7 +104,7 @@ If nothing takes an item, it stays on your cursor or in your inventory, and you'
 
 ## Chest Manager
 
-In the controller terminal, click the **Lazy Chest tab** on the left. Every linked storage is listed with its
+In the controller terminal, click the **Chest Manager tab** (book and quill, the bottom tab on the left). Every linked storage is listed with its
 name, role, number of filters, priority, and for Lazy Chests how many slots are used. Filtered storages are listed
 first, in about the order items reach them.
 
@@ -116,7 +116,7 @@ first, in about the order items reach them.
 - The search box filters the list by name.
 - Storages in unloaded chunks show as "Not loaded". You can't edit them until you're close enough.
 
-The **chest tab** above it returns to the items.
+The other tabs return to the items: All Items, [By Category or By Chest](Storage-Network.md#tabs).
 
 ## Categories
 

@@ -61,7 +61,9 @@ lets Mouse Tweaks handle it, in our screens and everywhere else.
 | ⌨ / E button (next to the search box) | Switch between **typing mode** (default: search selected on open, E types an "e") and **inventory-key mode** (E closes the terminal; click the search box to type) |
 | Name / Count / Mod button | Change the order shown |
 | Mouse wheel / drag scrollbar | Scroll |
-| Tabs on the left | Switch between items and the **Chest Manager** |
+| Tabs on the left | Switch between **All Items**, **By Category**, **By Chest** and the **Chest Manager** |
+| Click a section header (By Category, By Chest) | Collapse / expand that section |
+| Click a section (By Chest) holding an item | Store it straight into that chest, whatever its filters |
 | **Sort All** button | Reorganise the whole network by its rules (see [Sort All](Storage-Network.md#sort-all)) |
 
 ## Terminal crafting grid

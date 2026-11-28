@@ -126,7 +126,7 @@ python scripts/gen_textures.py           # regenerate all textures
   `controllerPos`. A link only counts when both agree. `StorageControllerBlockEntity.network()` skips unloaded
   chunks (offline, not lost) and prunes loaded positions that no longer hold an agreeing chest.
 - The controller terminal grid is **virtual**: it isn't made of menu slots. Contents go server→client via
-  `NetworkContentsPayload`, and clicks go client→server via `ControllerActionPayload`. Cursor and inventory
+  `NetworkContentsPayload` (the By Category / By Chest sections via `NetworkGroupsPayload`), and clicks go client→server via `ControllerActionPayload` (with an optional storage position from By Chest). Cursor and inventory
   changes sync back through vanilla menu syncing.
 - **Sneak + right-click with an item never reaches `Block.useItemOn`** (vanilla skips the block when the
   player sneaks holding something). Item-on-chest actions live in `LazyChestInteractions` and are called from

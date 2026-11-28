@@ -131,6 +131,7 @@ public class StorageControllerBlockEntity extends BlockEntity {
      */
     public StorageNetwork network() {
         List<NetworkStorage> storages = new ArrayList<>();
+        List<BlockPos> members = new ArrayList<>();
         Set<BlockPos> seen = new HashSet<>();
         List<BlockPos> stale = new ArrayList<>();
         if (level != null) {
@@ -147,6 +148,7 @@ public class StorageControllerBlockEntity extends BlockEntity {
                         : be instanceof StorageConnectorBlockEntity connector ? connector.storage() : null;
                 if (storage != null && seen.add(storage.pos())) {
                     storages.add(storage);
+                    members.add(pos);
                 }
             }
         }
@@ -154,7 +156,7 @@ public class StorageControllerBlockEntity extends BlockEntity {
             stale.forEach(links::remove);
             setChanged();
         }
-        return new StorageNetwork(storages);
+        return new StorageNetwork(storages, members);
     }
 
     // ---- Sort All (SPEC.md 6.3) ----------------------------------------------------------------------------------

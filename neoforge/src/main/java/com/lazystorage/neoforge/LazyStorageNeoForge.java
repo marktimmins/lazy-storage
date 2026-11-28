@@ -7,6 +7,7 @@ import com.lazystorage.network.ControllerActionPayload;
 import com.lazystorage.network.LinkHighlightPayload;
 import com.lazystorage.network.NetworkContentsPayload;
 import com.lazystorage.network.EditMemberPayload;
+import com.lazystorage.network.NetworkGroupsPayload;
 import com.lazystorage.network.NetworkMembersPayload;
 import com.lazystorage.network.RulesActionPayload;
 import com.lazystorage.network.RulesStatePayload;
@@ -63,6 +64,8 @@ public class LazyStorageNeoForge {
                 (payload, context) -> ClientPayloadHandlers.handleNetworkContents(payload));
         registrar.playToClient(LinkHighlightPayload.TYPE, LinkHighlightPayload.STREAM_CODEC,
                 (payload, context) -> ClientPayloadHandlers.handleLinkHighlight(payload));
+        registrar.playToClient(NetworkGroupsPayload.TYPE, NetworkGroupsPayload.STREAM_CODEC,
+                (payload, context) -> ClientPayloadHandlers.handleNetworkGroups(payload));
         registrar.playToClient(NetworkMembersPayload.TYPE, NetworkMembersPayload.STREAM_CODEC,
                 (payload, context) -> ClientPayloadHandlers.handleNetworkMembers(payload));
         registrar.playToClient(RulesStatePayload.TYPE, RulesStatePayload.STREAM_CODEC,
