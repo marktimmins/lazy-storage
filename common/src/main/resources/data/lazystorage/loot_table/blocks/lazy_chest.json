@@ -15,7 +15,8 @@
               "include": [
                 "minecraft:custom_name",
                 "lazystorage:chest_upgrades",
-                "lazystorage:storage_rules"
+                "lazystorage:storage_rules",
+                "lazystorage:front_icon"
               ]
             },
             {

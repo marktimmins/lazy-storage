@@ -5,6 +5,7 @@ import com.lazystorage.block.LazyChestBlock;
 import com.lazystorage.block.StorageConnectorBlock;
 import com.lazystorage.block.StorageControllerBlock;
 import com.lazystorage.chest.ChestUpgrades;
+import com.lazystorage.chest.FrontIcon;
 import com.lazystorage.chest.LazyChestBlockEntity;
 import com.lazystorage.chest.LazyChestMenu;
 import com.lazystorage.item.ChestUpgradeKitItem;
@@ -52,6 +53,7 @@ public final class ModRegistry {
     public static DataComponentType<GlobalPos> LINKED_CONTROLLER;
     public static DataComponentType<ControllerUpgrades> CONTROLLER_UPGRADES;
     public static DataComponentType<StorageRules> STORAGE_RULES;
+    public static DataComponentType<FrontIcon> FRONT_ICON;
 
     public static Block STORAGE_CONTROLLER;
     public static Block LAZY_CHEST;
@@ -97,6 +99,11 @@ public final class ModRegistry {
                 .networkSynchronized(StorageRules.STREAM_CODEC)
                 .build();
         registrar.accept(LazyStorage.id("storage_rules"), STORAGE_RULES);
+        FRONT_ICON = DataComponentType.<FrontIcon>builder()
+                .persistent(FrontIcon.CODEC)
+                .networkSynchronized(FrontIcon.STREAM_CODEC)
+                .build();
+        registrar.accept(LazyStorage.id("front_icon"), FRONT_ICON);
     }
 
     public static void registerBlocks(BiConsumer<ResourceLocation, Block> registrar) {

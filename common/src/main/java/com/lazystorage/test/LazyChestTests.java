@@ -3,12 +3,17 @@ package com.lazystorage.test;
 import com.lazystorage.block.LazyChestBlock;
 import com.lazystorage.chest.ChestColor;
 import com.lazystorage.chest.ChestUpgrades;
+import com.lazystorage.chest.FrontIcon;
 import com.lazystorage.chest.LazyChestBlockEntity;
 import com.lazystorage.chest.LazyChestInteractions;
 import net.minecraft.world.InteractionResult;
 import com.lazystorage.chest.LazyChestMenu;
 import com.lazystorage.chest.SortRule;
 import com.lazystorage.registry.ModRegistry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import com.lazystorage.routing.StorageRules;
+import com.lazystorage.routing.StorageRole;
+import com.lazystorage.routing.FilterEntry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponentMap;
@@ -21,6 +26,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -194,6 +200,111 @@ public final class LazyChestTests {
         helper.assertValueEqual(chest.getCustomName().getString().length(), 50, "label capped at anvil length");
         menu.rename("   ");
         helper.assertTrue(chest.getCustomName() == null, "blank name clears the label");
+        helper.succeed();
+    }
+
+    // ---- front icon -------------------------------------------------------------------------------------------
+
+    /** Auto mode shows the item with the most items in the chest, and follows changes to the contents. */
+    public static void frontIconAutoPicksMostCommon(GameTestHelper helper) {
+        LazyChestBlockEntity chest = placeChest(helper);
+        chest.setItem(0, new ItemStack(Items.DIRT, 10));
+        chest.setItem(1, new ItemStack(Items.STONE, 6));
+        chest.setItem(5, new ItemStack(Items.STONE, 6));
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(chest.displayIcon().is(Items.STONE), "stone (12) beats dirt (10)"))
+                .thenExecute(() -> chest.setItem(2, new ItemStack(Items.DIRT, 5)))
+                .thenWaitUntil(() -> helper.assertTrue(chest.displayIcon().is(Items.DIRT), "dirt (15) now leads"))
+                .thenExecute(() -> {
+                    helper.assertValueEqual(chest.displayIcon().getCount(), 1, "icon is a single item");
+                    chest.clearContent();
+                })
+                .thenWaitUntil(() -> helper.assertTrue(chest.displayIcon().isEmpty(), "empty chest shows nothing"))
+                .thenSucceed();
+    }
+
+    /**
+     * The icon slot: clicking with an item pins it without using it up, the picker pins any item, right-click
+     * toggles Auto. A pinned icon survives save/load and rides along on the chest item.
+     */
+    public static void frontIconFromMenu(GameTestHelper helper) {
+        LazyChestBlockEntity chest = placeChest(helper);
+        chest.setItem(0, new ItemStack(Items.DIRT, 10));
+        chest.refreshIcon();
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        LazyChestMenu menu = new LazyChestMenu(0, player.getInventory(), chest);
+        int icon = menu.iconSlotIndex();
+        helper.assertTrue(menu.getSlot(icon).getItem().is(Items.DIRT), "slot shows the auto icon");
+
+        menu.setCarried(new ItemStack(Items.DIAMOND, 3));
+        menu.clicked(icon, 0, ClickType.PICKUP, player);
+        helper.assertValueEqual(chest.frontIcon().mode(), FrontIcon.Mode.PINNED, "pinned");
+        helper.assertTrue(chest.displayIcon().is(Items.DIAMOND), "shows the pinned item");
+        helper.assertValueEqual(menu.getCarried().getCount(), 3, "nothing used up");
+        menu.clicked(icon, 0, ClickType.QUICK_MOVE, player);
+        helper.assertValueEqual(chest.countItem(Items.DIAMOND), 0, "shift-click never stores the icon");
+
+        CompoundTag saved = chest.saveWithoutMetadata(helper.getLevel().registryAccess());
+        LazyChestBlockEntity copy = new LazyChestBlockEntity(chest.getBlockPos(), chest.getBlockState());
+        copy.loadWithComponents(saved, helper.getLevel().registryAccess());
+        helper.assertValueEqual(copy.frontIcon(), chest.frontIcon(), "pinned icon saved");
+        helper.assertTrue(copy.displayIcon().is(Items.DIAMOND), "shown icon restored on load");
+
+        menu.clicked(icon, 1, ClickType.PICKUP, player);
+        helper.assertValueEqual(chest.frontIcon().mode(), FrontIcon.Mode.AUTO, "right-click on a pinned icon: auto");
+        helper.assertTrue(chest.displayIcon().is(Items.DIRT), "auto icon back");
+        menu.clicked(icon, 1, ClickType.PICKUP, player);
+        helper.assertValueEqual(chest.frontIcon().mode(), FrontIcon.Mode.OFF, "right-click on auto: off");
+        helper.assertTrue(chest.displayIcon().isEmpty(), "off shows nothing");
+        menu.setCarried(ItemStack.EMPTY);
+        menu.clicked(icon, 0, ClickType.PICKUP, player);
+        helper.assertValueEqual(chest.frontIcon().mode(), FrontIcon.Mode.OFF, "empty-handed click only opens the picker (client)");
+        menu.clicked(icon, 1, ClickType.PICKUP, player);
+        helper.assertValueEqual(chest.frontIcon().mode(), FrontIcon.Mode.AUTO, "right-click on off: auto");
+
+        menu.clickMenuButton(player, LazyChestMenu.BUTTON_PICK_ICON_BASE + BuiltInRegistries.ITEM.getId(Items.EMERALD));
+        helper.assertTrue(chest.displayIcon().is(Items.EMERALD), "picker pins any item");
+        chest.clearContent();
+        BlockPos abs = helper.absolutePos(CHEST);
+        helper.getLevel().destroyBlock(abs, true);
+        ItemStack drop = helper.getEntities(EntityType.ITEM, CHEST, 2).stream().map(ItemEntity::getItem)
+                .filter(s -> s.is(ModRegistry.LAZY_CHEST.asItem())).findFirst().orElse(ItemStack.EMPTY);
+        helper.assertValueEqual(drop.get(ModRegistry.FRONT_ICON), FrontIcon.pin(new ItemStack(Items.EMERALD)), "icon kept on the item");
+        helper.succeed();
+    }
+
+    /**
+     * Auto name (decision 57): a Filtered chest with the option on is named after its first filter and its Auto icon
+     * shows that filter. A typed name turns it off; blacklists and General chests keep their usual name.
+     */
+    public static void autoNameFromFilters(GameTestHelper helper) {
+        LazyChestBlockEntity chest = placeChest(helper);
+        chest.setItem(0, new ItemStack(Items.DIRT, 10));
+        chest.rename(Component.literal("Stuff"));
+        StorageRules rules = StorageRules.DEFAULT.withFilterAdded(FilterEntry.ofItem(Items.DIAMOND));
+        chest.setRules(rules);
+        helper.assertValueEqual(chest.displayLabel().getString(), "Stuff", "off by default");
+        helper.assertTrue(chest.displayIcon().is(Items.DIRT), "auto icon: most common item");
+
+        chest.setRules(rules.withAutoName(true));
+        helper.assertValueEqual(chest.displayLabel().getString(), "Diamond", "named after the filter");
+        helper.assertTrue(chest.displayIcon().is(Items.DIAMOND), "auto icon follows the filter");
+        helper.assertValueEqual(chest.label().getString(), "Stuff", "typed label kept underneath");
+
+        chest.setRules(chest.rules().withFilterAdded(FilterEntry.parse("#minecraft:logs")));
+        helper.assertValueEqual(chest.displayLabel().getString(), "Diamond +1", "more filters");
+        chest.setRules(new StorageRules(StorageRole.FILTERED, false, List.of(FilterEntry.parse("#minecraft:logs")), 0,
+                false, false, false, true));
+        helper.assertTrue(chest.displayLabel().getString().contains("Log"), "tag name: " + chest.displayLabel().getString());
+        chest.setRules(chest.rules().withBlacklist(true));
+        helper.assertValueEqual(chest.displayLabel().getString(), "Stuff", "blacklists aren't named");
+        helper.assertTrue(chest.displayIcon().is(Items.DIRT), "and the icon goes back to the most common item");
+        chest.setRules(chest.rules().withBlacklist(false));
+
+        LazyChestMenu menu = new LazyChestMenu(0, helper.makeMockPlayer(GameType.SURVIVAL).getInventory(), chest);
+        menu.rename("Logs and more");
+        helper.assertFalse(chest.rules().autoName(), "typing a name turns auto name off");
+        helper.assertValueEqual(chest.displayLabel().getString(), "Logs and more", "typed name shown");
         helper.succeed();
     }
 

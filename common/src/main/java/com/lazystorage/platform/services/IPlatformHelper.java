@@ -37,6 +37,9 @@ public interface IPlatformHelper {
      */
     boolean isModLoaded(String modId);
 
+    /** A mod's display name ("Create" for {@code create}), or empty if it isn't loaded. */
+    java.util.Optional<String> modName(String modId);
+
     /**
      * Check if the game is currently in a development environment.
      *

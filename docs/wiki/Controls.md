@@ -24,6 +24,9 @@
 | Tabs on the left | Switch between the chest's items and its [rules](Filters-and-Routing.md) (hopper icon) |
 | **Sort** button / middle-click over chest slots | Sort the chest |
 | Sort-rule button | Cycle Name → Mod → Count → Type |
+| Click the front icon slot (left, under the tabs) holding an item | Show that item on the chest front (nothing is used up) |
+| Click the front icon slot empty-handed | Choose any item for the chest front from a searchable list |
+| Right-click the front icon slot | Auto → Off; Off or a chosen item → back to Auto |
 | Shift + click | Quick-move a stack |
 | Shift + click and drag | Quick-move every stack you drag over |
 | Mouse wheel / drag scrollbar | Scroll a chest with more than 6 rows |

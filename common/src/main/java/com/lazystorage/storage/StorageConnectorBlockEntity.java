@@ -6,6 +6,7 @@ import com.lazystorage.chest.LazyChestBlockEntity;
 import com.lazystorage.platform.Services;
 import com.lazystorage.registry.ModRegistry;
 import com.lazystorage.routing.RulesNbt;
+import com.lazystorage.routing.AutoName;
 import com.lazystorage.routing.StorageRules;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponentMap;
@@ -149,9 +150,13 @@ public class StorageConnectorBlockEntity extends BlockEntity implements NetworkM
         setChanged();
     }
 
-    /** The label, or "Connector: Barrel" after the faced block. */
+    /** The auto name (decision 57) when it applies, else the label, else "Connector: Barrel" after the faced block. */
     @Override
     public Component displayLabel() {
+        Component auto = AutoName.name(rules);
+        if (auto != null) {
+            return auto;
+        }
         if (label != null) {
             return label;
         }

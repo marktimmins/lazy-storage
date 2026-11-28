@@ -2,6 +2,7 @@ package com.lazystorage.chest;
 
 import com.lazystorage.block.LazyChestBlock;
 import com.lazystorage.registry.ModRegistry;
+import com.lazystorage.routing.AutoName;
 import com.lazystorage.routing.RulesNbt;
 import com.lazystorage.routing.StorageRules;
 import com.lazystorage.storage.NetworkMember;
@@ -12,6 +13,7 @@ import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
@@ -29,6 +31,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.entity.ContainerOpenersCounter;
 import net.minecraft.world.level.block.state.BlockState;
+import it.unimi.dsi.fastutil.Hash;
+import it.unimi.dsi.fastutil.objects.Object2IntOpenCustomHashMap;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -52,6 +56,23 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
 
     private static final String ITEMS_TAG = "Items";
     private static final String BIG_COUNT_TAG = "LazyCount";
+    private static final String FRONT_ICON_TAG = "FrontIcon";
+    /** Update tag only: the icon the front shows. */
+    private static final String DISPLAY_ICON_TAG = "DisplayIcon";
+    /** Update tag only: the auto name (decision 57). */
+    private static final String AUTO_NAME_TAG = "AutoName";
+    /** Groups stacks by item and components (like vanilla's private ItemStackLinkedSet.TYPE_AND_TAG). */
+    private static final Hash.Strategy<ItemStack> SAME_ITEM = new Hash.Strategy<>() {
+        @Override
+        public int hashCode(ItemStack stack) {
+            return ItemStack.hashItemAndComponents(stack);
+        }
+
+        @Override
+        public boolean equals(ItemStack a, ItemStack b) {
+            return a == b || (a != null && b != null && ItemStack.isSameItemSameComponents(a, b));
+        }
+    };
     private static final int MAX_CODEC_COUNT = 99;
     /** How many identical undamaged unstackable items one real slot holds (SPEC.md 3.4, decision 48). */
     public static final int COUNTED_STACK = 16;
@@ -72,6 +93,13 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
     private StorageRules rules = StorageRules.DEFAULT;
     /** True while {@link #sortChests} writes the sorted contents. */
     private boolean sorting;
+    private FrontIcon frontIcon = FrontIcon.DEFAULT;
+    /** What the front shows now. Computed on the server, synced to clients in the update tag. */
+    private ItemStack displayIcon = ItemStack.EMPTY;
+    private boolean iconDirty;
+    /** Client copy of the auto name (from the update tag). */
+    @Nullable
+    private Component syncedAutoLabel;
 
     /** Counts players with the chest open, for the open and close sounds (like a barrel). */
     private final ContainerOpenersCounter openers = new ContainerOpenersCounter() {
@@ -380,6 +408,65 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
         resize();
     }
 
+    // ---- front icon (SPEC.md 3.3) ----------------------------------------------------------------------------
+
+    public FrontIcon frontIcon() {
+        return frontIcon;
+    }
+
+    public void setFrontIcon(FrontIcon icon) {
+        frontIcon = icon;
+        setChanged();
+        refreshIcon();
+    }
+
+    /** What the front shows: the pinned item, the most common item inside (auto), or nothing. */
+    public ItemStack displayIcon() {
+        return displayIcon;
+    }
+
+    /** Server: recomputes the shown icon and tells clients if it changed. */
+    public void refreshIcon() {
+        iconDirty = false;
+        ItemStack icon = computeIcon();
+        if (!ItemStack.matches(icon, displayIcon)) {
+            displayIcon = icon;
+            if (level != null && !level.isClientSide()) {
+                level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+            }
+        }
+    }
+
+    private ItemStack computeIcon() {
+        return switch (frontIcon.mode()) {
+            case PINNED -> frontIcon.pinned();
+            case OFF -> ItemStack.EMPTY;
+            case AUTO -> {
+                ItemStack fromFilter = AutoName.icon(rules);
+                yield fromFilter.isEmpty() ? mostCommonItem() : fromFilter;
+            }
+        };
+    }
+
+    /** The item type with the most items in the chest (first in slot order on a tie), count 1. */
+    public ItemStack mostCommonItem() {
+        Object2IntOpenCustomHashMap<ItemStack> totals = new Object2IntOpenCustomHashMap<>(SAME_ITEM);
+        ItemStack best = ItemStack.EMPTY;
+        int bestCount = 0;
+        for (ItemStack stack : items) {
+            if (stack.isEmpty()) {
+                continue;
+            }
+            int total = totals.mergeInt(stack, stack.getCount(), Integer::sum);
+            if (total > bestCount) {
+                // A strictly larger total only: on a tie the item seen first keeps the spot.
+                bestCount = total;
+                best = stack;
+            }
+        }
+        return best.isEmpty() ? ItemStack.EMPTY : best.copyWithCount(1);
+    }
+
     public void rename(@Nullable Component name) {
         customName = name;
         markUpdated();
@@ -393,7 +480,8 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
     @Override
     public void setRules(StorageRules rules) {
         this.rules = rules;
-        setChanged();
+        refreshIcon();  // the auto icon can follow the first filter
+        markUpdated();  // and the auto name shows on the front
     }
 
     @Nullable
@@ -412,6 +500,22 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
         return getName();
     }
 
+    /**
+     * The name shown on the front, in menus and in the Chest Manager: the auto name (decision 57) when it applies,
+     * else the label. Null if neither.
+     */
+    @Nullable
+    public Component shownLabel() {
+        Component auto = autoLabel();
+        return auto != null ? auto : customName;
+    }
+
+    /** Worked out on the server; clients get it in the update tag. */
+    @Nullable
+    private Component autoLabel() {
+        return level != null && level.isClientSide() ? syncedAutoLabel : AutoName.name(rules);
+    }
+
     @Nullable
     @Override
     public Component getCustomName() {
@@ -420,7 +524,8 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
 
     @Override
     public Component getName() {
-        return customName != null ? customName : getDefaultName();
+        Component shown = shownLabel();
+        return shown != null ? shown : getDefaultName();
     }
 
     @Override
@@ -479,7 +584,7 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
         }
     }
 
-    private void playSound(SoundEvent sound, float pitch) {
+    void playSound(SoundEvent sound, float pitch) {
         if (level != null && !level.isClientSide) {
             level.playSound(null, worldPosition, sound, SoundSource.BLOCKS, 0.5f, pitch * (0.95f + level.random.nextFloat() * 0.1f));
         }
@@ -493,15 +598,32 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
     @Override
     public void setChanged() {
         super.setChanged();
-        if (rules.autoSort() && !sorting && level != null && !level.isClientSide()) {
+        if (level == null || level.isClientSide()) {
+            return;
+        }
+        boolean sortWanted = rules.autoSort() && !sorting;
+        if (frontIcon.mode() == FrontIcon.Mode.AUTO) {
+            iconDirty = true; // worked out once per tick, however many changes there are
+        }
+        if (sortWanted || iconDirty) {
             level.scheduleTick(worldPosition, getBlockState().getBlock(), 1);
         }
+    }
+
+    /** Vanilla's clear doesn't mark the chest changed; do, so e.g. the auto front icon follows. */
+    @Override
+    public void clearContent() {
+        super.clearContent();
+        setChanged();
     }
 
     /** Called from the block's scheduled tick. */
     public void autoSortTick() {
         if (rules.autoSort()) {
             sortContents();
+        }
+        if (iconDirty) {
+            refreshIcon();
         }
     }
 
@@ -638,7 +760,24 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
         customName = tag.contains("CustomName", 8) ? parseCustomNameSafe(tag.getString("CustomName"), registries) : null;
         controllerPos = tag.contains("Controller", Tag.TAG_LONG) ? BlockPos.of(tag.getLong("Controller")) : null;
         rules = RulesNbt.load(tag, registries);
+        frontIcon = tag.contains(FRONT_ICON_TAG)
+                ? FrontIcon.CODEC.parse(registries.createSerializationContext(NbtOps.INSTANCE), tag.get(FRONT_ICON_TAG))
+                        .result().orElse(FrontIcon.DEFAULT)
+                : FrontIcon.DEFAULT;
         loadItems(tag, registries);
+        // The client gets the shown icon in the update tag (it never has the contents); the server works it out.
+        syncedAutoLabel = tag.contains(AUTO_NAME_TAG, Tag.TAG_STRING)
+                ? parseCustomNameSafe(tag.getString(AUTO_NAME_TAG), registries) : null;
+        displayIcon = tag.contains(DISPLAY_ICON_TAG)
+                ? ItemStack.parseOptional(registries, tag.getCompound(DISPLAY_ICON_TAG))
+                : computeIcon();
+    }
+
+    private void saveFrontIcon(CompoundTag tag, HolderLookup.Provider registries) {
+        if (!frontIcon.isDefault()) {
+            FrontIcon.CODEC.encodeStart(registries.createSerializationContext(NbtOps.INSTANCE), frontIcon)
+                    .result().ifPresent(t -> tag.put(FRONT_ICON_TAG, t));
+        }
     }
 
     /**
@@ -703,6 +842,7 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
             tag.putString("CustomName", Component.Serializer.toJson(customName, registries));
         }
         saveItems(tag, registries);
+        saveFrontIcon(tag, registries);
         RulesNbt.save(tag, registries, rules);
         if (controllerPos != null) {
             tag.putLong("Controller", controllerPos.asLong());
@@ -722,6 +862,8 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
         super.applyImplicitComponents(input);
         customName = input.get(DataComponents.CUSTOM_NAME);
         rules = input.getOrDefault(ModRegistry.STORAGE_RULES, StorageRules.DEFAULT);
+        frontIcon = input.getOrDefault(ModRegistry.FRONT_ICON, FrontIcon.DEFAULT);
+        iconDirty = true;
     }
 
     @Override
@@ -738,6 +880,9 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
         if (!rules.isDefault()) {
             builder.set(ModRegistry.STORAGE_RULES, rules);
         }
+        if (!frontIcon.isDefault()) {
+            builder.set(ModRegistry.FRONT_ICON, frontIcon);
+        }
     }
 
     @Override
@@ -748,6 +893,7 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
         tag.remove("StackTier");
         tag.remove("SortRule");
         tag.remove("Rules");
+        tag.remove(FRONT_ICON_TAG);
     }
 
     // ---- client sync (label renderer only needs name + settings, never the contents) ------------------------------
@@ -765,6 +911,11 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
         writeSettings(tag);
         if (customName != null) {
             tag.putString("CustomName", Component.Serializer.toJson(customName, registries));
+        }
+        tag.put(DISPLAY_ICON_TAG, displayIcon.saveOptional(registries));
+        Component auto = AutoName.name(rules);
+        if (auto != null) {
+            tag.putString(AUTO_NAME_TAG, Component.Serializer.toJson(auto, registries));
         }
         return tag;
     }

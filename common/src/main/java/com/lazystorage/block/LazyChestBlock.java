@@ -87,7 +87,7 @@ public class LazyChestBlock extends HorizontalDirectionalBlock implements Entity
 
     // ---- interaction ------------------------------------------------------------------------------------------
 
-    /** Auto-sort: scheduled by {@link LazyChestBlockEntity#setChanged}. */
+    /** Auto-sort and the auto front icon: scheduled by {@link LazyChestBlockEntity#setChanged}. */
     @Override
     protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         if (level.getBlockEntity(pos) instanceof LazyChestBlockEntity chest) {

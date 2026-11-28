@@ -206,13 +206,35 @@ def chest_corners():
 
 def chest_front():
     c = chest_frame()
-    # Iron latch, lower centre (the label sits in the upper part, an item icon may later sit in the middle).
-    c.stamp(6, 10, [
+    # Iron latch in the middle. The front icon's frame (chest_icon_frame) covers it when the chest shows an item;
+    # the label sits above.
+    c.stamp(6, 6, [
         'KMMK',
         'MWMm',
         'mMmm',
         'KrrK',
     ], IRON)
+    return c
+
+
+# Drawn by LazyChestRenderer behind the front icon: an 8x8 iron frame around a dark backdrop, in the top-left of
+# the canvas (the renderer maps UV 0-0.5), so one texel is one block pixel when drawn half a block wide.
+FRAME_BACK = {'b': hexc('231a14'), 'B': hexc('33271e')}
+
+
+def chest_icon_frame():
+    c = Canvas()
+    c.rect(1, 1, 6, 6, FRAME_BACK['B'])
+    for i in range(1, 7):  # inner shadow under the top and left edges
+        c.set(i, 1, FRAME_BACK['b'])
+        c.set(1, i, FRAME_BACK['b'])
+    for i in range(1, 7):
+        c.set(i, 0, IRON['M'])
+        c.set(0, i, IRON['M'])
+        c.set(i, 7, IRON['r'])
+        c.set(7, i, IRON['r'])
+    for x, y in ((0, 0), (7, 0), (0, 7), (7, 7)):
+        c.set(x, y, IRON['K'])
     return c
 
 
@@ -447,6 +469,15 @@ def preview(path, vanilla_dir):
             t = hexc(tint)
             tinted = [(p[0] * t[0] // 255, p[1] * t[1] // 255, p[2] * t[2] // 255, p[3]) for p in corners]
             tiles.append([over(c, over(f, b)) for c, f, b in zip(tinted, front, planks[:256])])
+    # Chest front with the icon frame over the latch, as when it shows an item
+    if planks:
+        front, _, _ = read_png(os.path.join(ASSETS, 'block/lazy_chest_front.png'))
+        frame, _, _ = read_png(os.path.join(ASSETS, 'block/lazy_chest_icon_frame.png'))
+        moved = [CLEAR] * 256
+        for y in range(8):
+            for x in range(8):
+                moved[(y + 4) * 16 + x + 4] = frame[y * 16 + x]
+        tiles.append([over(m, over(f, b)) for m, f, b in zip(moved, front, planks[:256])])
     scale, cols, gap = 8, 8, 4
     rows = (len(tiles) + cols - 1) // cols
     w, h = cols * (16 * scale + gap) + gap, rows * (16 * scale + gap) + gap
@@ -470,6 +501,7 @@ def main():
     chest_frame().save('block/lazy_chest_frame')
     chest_front().save('block/lazy_chest_front')
     chest_corners().save('block/lazy_chest_corners')
+    chest_icon_frame().save('block/lazy_chest_icon_frame')
     controller_side().save('block/storage_controller_side')
     controller_top().save('block/storage_controller_top')
     controller_bottom().save('block/storage_controller_bottom')

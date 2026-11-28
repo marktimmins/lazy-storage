@@ -1,6 +1,7 @@
 package com.lazystorage.integration.emi;
 
 import com.lazystorage.client.ControllerScreen;
+import com.lazystorage.client.LazyChestScreen;
 import com.lazystorage.integration.RecipeViewerSupport;
 import com.lazystorage.registry.ModRegistry;
 import com.lazystorage.storage.ControllerMenu;
@@ -40,6 +41,8 @@ public class LazyEmiPlugin implements EmiPlugin {
             return stack == null ? EmiStackInteraction.EMPTY : new EmiStackInteraction(EmiStack.of(stack));
         });
         registry.addExclusionArea(ControllerScreen.class, (screen, consumer) ->
+                screen.extraAreas().forEach(r -> consumer.accept(new Bounds(r.getX(), r.getY(), r.getWidth(), r.getHeight()))));
+        registry.addExclusionArea(LazyChestScreen.class, (screen, consumer) ->
                 screen.extraAreas().forEach(r -> consumer.accept(new Bounds(r.getX(), r.getY(), r.getWidth(), r.getHeight()))));
     }
 

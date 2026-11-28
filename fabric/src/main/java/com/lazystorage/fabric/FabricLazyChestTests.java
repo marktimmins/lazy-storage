@@ -52,6 +52,21 @@ public class FabricLazyChestTests implements FabricGameTest {
     }
 
     @GameTest(template = TEMPLATE)
+    public void frontIconAutoPicksMostCommon(GameTestHelper helper) {
+        LazyChestTests.frontIconAutoPicksMostCommon(helper);
+    }
+
+    @GameTest(template = TEMPLATE)
+    public void frontIconFromMenu(GameTestHelper helper) {
+        LazyChestTests.frontIconFromMenu(helper);
+    }
+
+    @GameTest(template = TEMPLATE)
+    public void autoNameFromFilters(GameTestHelper helper) {
+        LazyChestTests.autoNameFromFilters(helper);
+    }
+
+    @GameTest(template = TEMPLATE)
     public void sneakClickAppliesItems(GameTestHelper helper) {
         LazyChestTests.sneakClickAppliesItems(helper);
     }

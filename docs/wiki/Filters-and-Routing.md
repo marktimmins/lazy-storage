@@ -16,6 +16,18 @@ The rules screen has the storage's **name** at the top (click to edit; empty mea
 connected to, its role and priority, and for Filtered storages the filters. Other roles show what they do in place
 of the filters.
 
+### Auto name
+
+The **A** button next to the name turns on **Auto name**: the storage is named after its first filter, for example
+"Diamond", "Ores & Raw" or "Create". With more filters it reads "Diamond +2". On a Lazy Chest, the
+[front icon](Lazy-Chest.md#front-icon) in Auto mode then shows the first filter's item too.
+
+- It only applies to **Filtered** storages with a **whitelist** and at least one filter. Otherwise the storage keeps
+  its usual name.
+- While it's on, the name box is read-only. Typing a name (here or on the chest screen title) turns it off.
+- The name you typed before is kept, and comes back when you turn Auto name off.
+- It's off by default, and it stays on the item when you break the storage.
+
 ## Roles
 
 | Role | Takes |

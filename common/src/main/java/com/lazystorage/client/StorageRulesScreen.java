@@ -11,6 +11,7 @@ import com.lazystorage.routing.StorageRules;
 import com.lazystorage.routing.StorageRulesMenu;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -80,7 +81,6 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
 
     private EditBox nameBox;
     private EditBox addBox;
-    private EditBox itemSearch;
     private Button roleButton;
     private Button modeButton;
     private Button minusButton;
@@ -91,6 +91,9 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
     @Nullable
     private Button rulesTab;
     private boolean nameInitialised;
+    /** Whether the name box currently shows the auto name (read-only). */
+    private boolean autoNameShown;
+    private Button autoNameButton;
     private String sentName = "";
     private Picker picker = Picker.NONE;
     private int pickerScroll;
@@ -99,14 +102,20 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
     private int addBoxErrorTicks;
     /** Pixels the panel grew upwards for extra grid rows (0 with two rows or when filters are hidden). */
     private int extra;
-    @Nullable
-    private List<Item> allItems;
-    private List<Item> pickerItems = List.of();
+    private final ItemPicker itemPicker;
 
     public StorageRulesScreen(StorageRulesMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
         this.imageHeight = StorageRulesMenu.IMAGE_HEIGHT;
         this.inventoryLabelY = imageHeight - 94;
+        this.itemPicker = new ItemPicker(Minecraft.getInstance().font, Component.translatable("lazystorage.gui.rules.item_pick"),
+                (item, shift) -> {
+                    send(StorageRulesMenu.ADD_TEXT, 0, BuiltInRegistries.ITEM.getKey(item).toString());
+                    if (!shift) {
+                        openPicker(Picker.NONE);
+                    }
+                    return shift;
+                });
     }
 
     private RulesStatePayload state() {
@@ -169,7 +178,6 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
         // Keep typed text and focus across rebuilds (the panel is rebuilt when the grid grows or shrinks).
         String name = nameBox == null ? null : nameBox.getValue();
         String add = addBox == null ? null : addBox.getValue();
-        String search = itemSearch == null ? "" : itemSearch.getValue();
         boolean nameFocused = nameBox != null && nameBox.isFocused();
         boolean addFocused = addBox != null && addBox.isFocused();
 
@@ -178,13 +186,20 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
         topPos += extra / 2; // keep the grown panel centred
         int top = panelTop();
         boolean hasBack = menu.origin() == StorageRulesMenu.ORIGIN_CONTROLLER;
-        nameBox = new EditBox(font, leftPos + 8, top + 6, hasBack ? 126 : 160, 12, Component.translatable("lazystorage.gui.rename"));
+        int nameWidth = hasBack ? 112 : 146;
+        nameBox = new EditBox(font, leftPos + 8, top + 6, nameWidth, 12, Component.translatable("lazystorage.gui.rename"));
         nameBox.setMaxLength(StorageRulesMenu.MAX_NAME_LENGTH);
         if (name != null) {
             nameBox.setValue(name);
             nameBox.setHint(state().defaultName().copy().withStyle(ChatFormatting.DARK_GRAY));
         }
         addRenderableWidget(nameBox);
+        autoNameButton = addRenderableWidget(Button.builder(Component.literal("A"), b -> {
+                    sendName(); // keep anything typed before switching
+                    send(StorageRulesMenu.TOGGLE_AUTO_NAME, 0, "");
+                })
+                .bounds(leftPos + 8 + nameWidth + 2, top + 6, 12, 12)
+                .build());
         if (hasBack) {
             addRenderableWidget(Button.builder(Component.translatable("lazystorage.gui.rules.back"), b -> {
                         sendName();
@@ -237,18 +252,14 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
                 .tooltip(Tooltip.create(Component.translatable("lazystorage.gui.rules.category.tooltip")))
                 .build());
         // Drawn by renderPicker (above the overlay), so only added as a plain child.
-        itemSearch = new EditBox(font, leftPos + 9, top + PICKER_TOP + 3, imageWidth - 18, 12, Component.translatable("lazystorage.gui.search"));
-        itemSearch.setHint(Component.translatable("lazystorage.gui.rules.item_search").withStyle(ChatFormatting.DARK_GRAY));
-        itemSearch.setValue(search);
-        itemSearch.setResponder(s -> refreshPickerItems());
-        addWidget(itemSearch);
+        addWidget(itemPicker.setBounds(pickerLeft(), pickerTopY(), pickerRight(), pickerBottom(), leftPos + GRID_LEFT));
 
         if (nameFocused) {
             setFocused(nameBox);
         } else if (addFocused) {
             setFocused(addBox);
         } else if (picker == Picker.ITEM) {
-            setFocused(itemSearch);
+            setFocused(itemPicker.search());
         }
         updateWidgets();
     }
@@ -286,6 +297,25 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
         plusButton.visible = !underPicker && receivesItems();
         addBox.visible = filtered && !underPicker;
         categoryButton.visible = filtered && !underPicker;
+        boolean autoName = rules.autoName();
+        autoNameButton.setMessage(Component.literal("A").withStyle(autoName ? ChatFormatting.GREEN : ChatFormatting.DARK_GRAY));
+        autoNameButton.setTooltip(Tooltip.create(Component.translatable(autoName
+                ? "lazystorage.gui.rules.auto_name.on" : "lazystorage.gui.rules.auto_name.off")));
+        if (nameInitialised) {
+            if (autoName) {
+                // Read-only while on: shows the auto name (or the usual name when there's no filter to name it after).
+                String shown = state().defaultName().getString();
+                nameBox.setEditable(false);
+                if (!nameBox.getValue().equals(shown)) {
+                    nameBox.setValue(shown);
+                }
+            } else if (autoNameShown) {
+                nameBox.setEditable(true);
+                sentName = state().label().map(Component::getString).orElse("");
+                nameBox.setValue(sentName);
+            }
+            autoNameShown = autoName;
+        }
         if (!nameInitialised && !state().defaultName().getString().isEmpty()) {
             nameInitialised = true;
             sentName = state().label().map(Component::getString).orElse("");
@@ -298,11 +328,16 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
         picker = next;
         pickerScroll = 0;
         if (next == Picker.ITEM) {
-            itemSearch.setValue("");
-            refreshPickerItems();
-            setFocused(itemSearch);
-        } else if (getFocused() == itemSearch) {
-            setFocused(null);
+            itemPicker.open();
+            setFocused(itemPicker.search());
+            itemPicker.search().setFocused(true);
+        } else {
+            if (itemPicker.isOpen()) {
+                itemPicker.close();
+            }
+            if (getFocused() == itemPicker.search()) {
+                setFocused(null);
+            }
         }
         if (roleButton != null) {
             updateWidgets();
@@ -549,14 +584,7 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
         return (pickerBottom() - pickerTopY() - 6) / PICKER_ROW;
     }
 
-    /** Item picker: a search box, then a 9-wide grid of items. */
-    private int itemGridTop() {
-        return pickerTopY() + 18;
-    }
 
-    private int itemRows() {
-        return (pickerBottom() - itemGridTop() - 1) / 18;
-    }
 
     private void renderPicker(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         graphics.pose().pushPose();
@@ -565,15 +593,11 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
         int right = pickerRight();
         int top = pickerTopY();
         int bottom = pickerBottom();
-        // A raised panel in the usual GUI grey with a dark outline, so it reads as a popup over the editor.
-        graphics.fill(left - 1, top - 1, right + 1, bottom + 1, 0xFF000000);
-        graphics.fill(left, top, right, bottom, 0xFFFFFFFF);
-        graphics.fill(left + 1, top + 1, right, bottom, 0xFF555555);
-        graphics.fill(left + 1, top + 1, right - 1, bottom - 1, PANEL_COLOR);
+        ItemPicker.drawPanel(graphics, left, top, right, bottom);
         if (picker == Picker.CATEGORY) {
             renderCategoryPicker(graphics, mouseX, mouseY);
         } else {
-            renderItemPicker(graphics, mouseX, mouseY, partialTick);
+            itemPicker.renderContents(graphics, mouseX, mouseY, partialTick);
         }
         graphics.pose().popPose();
     }
@@ -603,74 +627,8 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
         }
     }
 
-    private void renderItemPicker(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        itemSearch.render(graphics, mouseX, mouseY, partialTick);
-        int hovered = itemIndexAt(mouseX, mouseY);
-        // Every visible cell is drawn as a slot, filled or not, so the picker looks like an inventory.
-        for (int cell = 0; cell < itemRows() * GRID_COLUMNS; cell++) {
-            int index = pickerScroll * GRID_COLUMNS + cell;
-            int x = leftPos + GRID_LEFT + (cell % GRID_COLUMNS) * 18;
-            int y = itemGridTop() + (cell / GRID_COLUMNS) * 18;
-            drawSlot(graphics, x, y, 0xFF8B8B8B);
-            if (index >= pickerItems.size()) {
-                continue;
-            }
-            graphics.renderItem(new ItemStack(pickerItems.get(index)), x, y);
-            if (index == hovered) {
-                graphics.fill(x, y, x + 16, y + 16, 0x80FFFFFF);
-            }
-        }
-        if (pickerItems.isEmpty()) {
-            graphics.drawString(font, Component.translatable("lazystorage.gui.rules.no_items"), leftPos + GRID_LEFT + 2, itemGridTop() + 5, 0xE0E0E0, true);
-        }
-        if (hovered >= 0) {
-            ItemStack stack = new ItemStack(pickerItems.get(hovered));
-            graphics.renderComponentTooltip(font, List.of(stack.getHoverName(),
-                    Component.translatable("lazystorage.gui.rules.item_pick").withStyle(ChatFormatting.GRAY)), mouseX, mouseY);
-        }
-    }
 
-    /** Every item, in creative-inventory order where possible, then anything the creative tabs leave out. */
-    private List<Item> allItems() {
-        if (allItems == null) {
-            Set<Item> items = new LinkedHashSet<>();
-            try {
-                CreativeModeTabs.tryRebuildTabContents(minecraft.player.connection.enabledFeatures(),
-                        minecraft.player.canUseGameMasterBlocks() && minecraft.options.operatorItemsTab().get(),
-                        minecraft.player.level().registryAccess());
-                for (ItemStack stack : CreativeModeTabs.searchTab().getDisplayItems()) {
-                    items.add(stack.getItem());
-                }
-            } catch (RuntimeException e) {
-                // Fall back to the registry order below.
-            }
-            for (Item item : BuiltInRegistries.ITEM) {
-                if (item.isEnabled(minecraft.player.connection.enabledFeatures())) {
-                    items.add(item);
-                }
-            }
-            items.remove(Items.AIR);
-            allItems = List.copyOf(items);
-        }
-        return allItems;
-    }
 
-    private void refreshPickerItems() {
-        String query = itemSearch == null ? "" : itemSearch.getValue().trim().toLowerCase(Locale.ROOT);
-        if (query.isEmpty()) {
-            pickerItems = allItems();
-        } else {
-            List<Item> matches = new ArrayList<>();
-            for (Item item : allItems()) {
-                if (BuiltInRegistries.ITEM.getKey(item).toString().contains(query)
-                        || new ItemStack(item).getHoverName().getString().toLowerCase(Locale.ROOT).contains(query)) {
-                    matches.add(item);
-                }
-            }
-            pickerItems = matches;
-        }
-        pickerScroll = 0;
-    }
 
     private int categoryIndexAt(double mouseX, double mouseY) {
         int left = pickerLeft();
@@ -684,24 +642,13 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
         return index < state().categories().size() ? index : -1;
     }
 
-    private int itemIndexAt(double mouseX, double mouseY) {
-        int x = (int) Math.floor(mouseX - leftPos - GRID_LEFT + 1);
-        int y = (int) Math.floor(mouseY - itemGridTop() + 1);
-        if (x < 0 || y < 0 || x >= GRID_COLUMNS * 18 || y >= itemRows() * 18) {
-            return -1;
-        }
-        int index = (pickerScroll + y / 18) * GRID_COLUMNS + x / 18;
-        return index < pickerItems.size() ? index : -1;
-    }
 
     private boolean isOverPicker(double mouseX, double mouseY) {
         return mouseX >= pickerLeft() && mouseX < pickerRight() && mouseY >= pickerTopY() && mouseY < pickerBottom();
     }
 
     private int maxPickerScroll() {
-        return picker == Picker.CATEGORY
-                ? Math.max(0, (state().categories().size() + 1) / 2 - categoryRows())
-                : Math.max(0, (pickerItems.size() + GRID_COLUMNS - 1) / GRID_COLUMNS - itemRows());
+        return Math.max(0, (state().categories().size() + 1) / 2 - categoryRows());
     }
 
     // ---- input ------------------------------------------------------------------------------------------------
@@ -758,21 +705,7 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
             }
             return;
         }
-        if (itemSearch.isMouseOver(mouseX, mouseY)) {
-            if (button == 1) {
-                itemSearch.setValue("");
-            }
-            itemSearch.mouseClicked(mouseX, mouseY, button);
-            setFocused(itemSearch);
-            return;
-        }
-        int index = itemIndexAt(mouseX, mouseY);
-        if (index >= 0) {
-            send(StorageRulesMenu.ADD_TEXT, 0, BuiltInRegistries.ITEM.getKey(pickerItems.get(index)).toString());
-            if (!hasShiftDown()) {
-                openPicker(Picker.NONE);
-            }
-        }
+        itemPicker.mouseClicked(mouseX, mouseY, button, hasShiftDown());
     }
 
     private void clickFilter(int index, int button) {
@@ -806,7 +739,10 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         int step = -(int) Math.signum(scrollY);
-        if (picker != Picker.NONE && isOverPicker(mouseX, mouseY)) {
+        if (picker == Picker.ITEM && itemPicker.mouseScrolled(mouseX, mouseY, scrollY)) {
+            return true;
+        }
+        if (picker == Picker.CATEGORY && isOverPicker(mouseX, mouseY)) {
             pickerScroll = Math.max(0, Math.min(maxPickerScroll(), pickerScroll + step));
             return true;
         }
@@ -837,8 +773,8 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
             openPicker(Picker.NONE);
             return true;
         }
-        if (picker == Picker.ITEM && itemSearch.isFocused()) {
-            itemSearch.keyPressed(keyCode, scanCode, modifiers);
+        if (picker == Picker.ITEM && itemPicker.search().isFocused()) {
+            itemPicker.search().keyPressed(keyCode, scanCode, modifiers);
             return true; // so typing "e" doesn't close the screen
         }
         if (addBox.isFocused() && keyCode != InputConstants.KEY_ESCAPE) {
@@ -882,7 +818,7 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
     }
 
     private void sendName() {
-        if (!nameInitialised) {
+        if (!nameInitialised || autoNameShown) {
             return;
         }
         String name = nameBox.getValue().strip();

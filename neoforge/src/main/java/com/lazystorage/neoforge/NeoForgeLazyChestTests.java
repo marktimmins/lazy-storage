@@ -56,6 +56,21 @@ public final class NeoForgeLazyChestTests {
     }
 
     @GameTest(template = LazyChestTests.EMPTY_TEMPLATE)
+    public static void frontIconAutoPicksMostCommon(GameTestHelper helper) {
+        LazyChestTests.frontIconAutoPicksMostCommon(helper);
+    }
+
+    @GameTest(template = LazyChestTests.EMPTY_TEMPLATE)
+    public static void frontIconFromMenu(GameTestHelper helper) {
+        LazyChestTests.frontIconFromMenu(helper);
+    }
+
+    @GameTest(template = LazyChestTests.EMPTY_TEMPLATE)
+    public static void autoNameFromFilters(GameTestHelper helper) {
+        LazyChestTests.autoNameFromFilters(helper);
+    }
+
+    @GameTest(template = LazyChestTests.EMPTY_TEMPLATE)
     public static void sneakClickAppliesItems(GameTestHelper helper) {
         LazyChestTests.sneakClickAppliesItems(helper);
     }

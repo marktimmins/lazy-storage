@@ -54,6 +54,7 @@ public class StorageRulesMenu extends AbstractContainerMenu {
     public static final int BACK = 9;
     public static final int TOGGLE_LOCKED = 10;
     public static final int TOGGLE_AUTO_SORT = 11;
+    public static final int TOGGLE_AUTO_NAME = 12;
 
     public static final int MAX_NAME_LENGTH = 50;
     /** Top of the player inventory, in GUI coordinates. */
@@ -158,6 +159,8 @@ public class StorageRulesMenu extends AbstractContainerMenu {
             case TOGGLE_ONLY_EXISTING -> rules.withOnlyExisting(!rules.onlyExisting());
             case TOGGLE_LOCKED -> rules.withLocked(!rules.locked());
             case TOGGLE_AUTO_SORT -> member instanceof LazyChestBlockEntity ? rules.withAutoSort(!rules.autoSort()) : rules;
+            case TOGGLE_AUTO_NAME -> rules.withAutoName(!rules.autoName());
+            case RENAME -> text.isBlank() ? rules : rules.withAutoName(false); // a typed name wins over the auto name
             case ADD_CARRIED -> getCarried().isEmpty() ? rules : rules.withFilterAdded(FilterEntry.ofItem(getCarried().getItem()));
             case CYCLE_ENTRY -> {
                 FilterEntry next = index >= 0 && index < rules.filters().size() ? rules.filters().get(index).cycle() : null;

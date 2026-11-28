@@ -41,6 +41,11 @@ public class NeoForgePlatformHelper implements IPlatformHelper {
     }
 
     @Override
+    public java.util.Optional<String> modName(String modId) {
+        return ModList.get().getModContainerById(modId).map(c -> c.getModInfo().getDisplayName());
+    }
+
+    @Override
     public boolean isDevelopmentEnvironment() {
         return !FMLLoader.isProduction();
     }

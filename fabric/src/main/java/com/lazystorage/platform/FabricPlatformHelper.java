@@ -47,6 +47,11 @@ public class FabricPlatformHelper implements IPlatformHelper {
     }
 
     @Override
+    public java.util.Optional<String> modName(String modId) {
+        return FabricLoader.getInstance().getModContainer(modId).map(c -> c.getMetadata().getName());
+    }
+
+    @Override
     public boolean isDevelopmentEnvironment() {
         return FabricLoader.getInstance().isDevelopmentEnvironment();
     }

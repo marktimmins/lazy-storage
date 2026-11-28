@@ -1,5 +1,6 @@
 package com.lazystorage.client;
 
+import com.lazystorage.chest.FrontIcon;
 import com.lazystorage.chest.LazyChestMenu;
 import com.lazystorage.network.RenameChestPayload;
 import com.lazystorage.platform.Services;
@@ -11,6 +12,9 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.renderer.Rect2i;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
@@ -57,6 +61,7 @@ public class LazyChestScreen extends AbstractContainerScreen<LazyChestMenu> {
     private EditBox renameBox;
     private Button itemsTab;
     private Button rulesTab;
+    private final ItemPicker iconPicker;
     /** Slots already quick-moved during the current shift-drag. */
     private final Set<Slot> shiftDragged = new HashSet<>();
 
@@ -66,6 +71,11 @@ public class LazyChestScreen extends AbstractContainerScreen<LazyChestMenu> {
         this.imageHeight = 114 + gridHeight;
         this.inventoryLabelY = this.imageHeight - 94;
         this.displayTitle = title;
+        this.iconPicker = new ItemPicker(Minecraft.getInstance().font,
+                Component.translatable("lazystorage.gui.icon.pick"), (item, shift) -> {
+                    sendButton(LazyChestMenu.BUTTON_PICK_ICON_BASE + BuiltInRegistries.ITEM.getId(item));
+                    return false;
+                });
     }
 
     @Override
@@ -92,6 +102,9 @@ public class LazyChestScreen extends AbstractContainerScreen<LazyChestMenu> {
                 .tooltip(Tooltip.create(Component.translatable("lazystorage.gui.sort.tooltip")))
                 .build());
         renameBox = null;
+        // Over the chest grid and the main inventory: picking an icon needs neither.
+        int pickerBottom = topPos + GRID_TOP + gridHeight + 13 + 3 * 18 + 1;
+        addWidget(iconPicker.setBounds(leftPos + 6, topPos + 16, leftPos + imageWidth - 6, pickerBottom, leftPos + 8));
     }
 
     @Override
@@ -100,7 +113,13 @@ public class LazyChestScreen extends AbstractContainerScreen<LazyChestMenu> {
         super.render(graphics, mouseX, mouseY, partialTick);
         graphics.renderItem(new ItemStack(ModRegistry.LAZY_CHEST), itemsTab.getX() + 2, itemsTab.getY() + 2);
         graphics.renderItem(new ItemStack(Items.HOPPER), rulesTab.getX() + 2, rulesTab.getY() + 2);
-        renderTooltip(graphics, mouseX, mouseY);
+        if (iconPicker.isOpen()) {
+            iconPicker.render(graphics, mouseX, mouseY, partialTick);
+        } else if (isOverIcon(mouseX, mouseY)) {
+            graphics.renderComponentTooltip(font, iconTooltip(), mouseX, mouseY);
+        } else {
+            renderTooltip(graphics, mouseX, mouseY);
+        }
         if (renameBox == null && isOverTitle(mouseX, mouseY)) {
             graphics.renderTooltip(font, Component.translatable("lazystorage.gui.rename.tooltip"), mouseX, mouseY);
         }
@@ -154,6 +173,8 @@ public class LazyChestScreen extends AbstractContainerScreen<LazyChestMenu> {
             }
         }
 
+        drawIconPanel(graphics);
+
         if (canScroll()) {
             int trackX = leftPos + SCROLLBAR_X;
             int trackY = topPos + GRID_TOP;
@@ -179,6 +200,60 @@ public class LazyChestScreen extends AbstractContainerScreen<LazyChestMenu> {
             Component rows = Component.literal((menu.scrollRow() + 1) + "/" + (menu.maxScrollRow() + 1));
             graphics.drawString(font, rows, imageWidth - 8 - font.width(rows), inventoryLabelY, 0x707070, false);
         }
+    }
+
+    // ---- front icon slot -----------------------------------------------------------------------------------
+
+    /** A small raised panel under the tabs holding the front icon slot, in vanilla's panel and slot colours. */
+    private void drawIconPanel(GuiGraphics graphics) {
+        int x0 = leftPos + LazyChestMenu.ICON_X - 3;
+        int y0 = topPos + LazyChestMenu.ICON_Y - 3;
+        int x1 = x0 + 22;
+        int y1 = y0 + 22;
+        graphics.fill(x0, y0, x1, y1, 0xFF000000);
+        graphics.fill(x0 + 1, y0 + 1, x1 - 1, y1 - 1, 0xFF555555);
+        graphics.fill(x0 + 1, y0 + 1, x1 - 2, y1 - 2, 0xFFFFFFFF);
+        graphics.fill(x0 + 2, y0 + 2, x1 - 2, y1 - 2, PANEL_COLOR);
+        int sx = leftPos + LazyChestMenu.ICON_X - 1;
+        int sy = topPos + LazyChestMenu.ICON_Y - 1;
+        graphics.fill(sx, sy, sx + 18, sy + 18, 0xFFFFFFFF);
+        graphics.fill(sx, sy, sx + 17, sy + 17, 0xFF373737);
+        graphics.fill(sx + 1, sy + 1, sx + 17, sy + 17, 0xFF8B8B8B);
+        if (menu.frontIconMode() == FrontIcon.Mode.OFF) {
+            // A faint cross: the front shows nothing.
+            for (int k = 0; k < 8; k++) {
+                pixel(graphics, sx + 5 + k, sy + 5 + k, 0xFF6B6B6B);
+                pixel(graphics, sx + 12 - k, sy + 5 + k, 0xFF6B6B6B);
+            }
+        }
+    }
+
+    private List<Component> iconTooltip() {
+        List<Component> lines = new ArrayList<>();
+        lines.add(Component.translatable("lazystorage.gui.icon"));
+        FrontIcon.Mode mode = menu.frontIconMode();
+        ItemStack shown = menu.getSlot(menu.iconSlotIndex()).getItem();
+        lines.add(switch (mode) {
+            case AUTO -> Component.translatable("lazystorage.gui.icon.auto").withStyle(ChatFormatting.GRAY);
+            case PINNED -> Component.translatable("lazystorage.gui.icon.pinned", shown.getHoverName()).withStyle(ChatFormatting.GRAY);
+            case OFF -> Component.translatable("lazystorage.gui.icon.off").withStyle(ChatFormatting.GRAY);
+        });
+        lines.add(Component.translatable("lazystorage.gui.icon.hint.pin").withStyle(ChatFormatting.DARK_GRAY));
+        lines.add(Component.translatable("lazystorage.gui.icon.hint.choose").withStyle(ChatFormatting.DARK_GRAY));
+        lines.add(Component.translatable(mode == FrontIcon.Mode.AUTO ? "lazystorage.gui.icon.hint.off"
+                : "lazystorage.gui.icon.hint.auto").withStyle(ChatFormatting.DARK_GRAY));
+        return lines;
+    }
+
+    private boolean isOverIcon(double mouseX, double mouseY) {
+        int x = leftPos + LazyChestMenu.ICON_X - 1;
+        int y = topPos + LazyChestMenu.ICON_Y - 1;
+        return mouseX >= x && mouseX < x + 18 && mouseY >= y && mouseY < y + 18;
+    }
+
+    /** Areas outside the panel that recipe viewers should keep clear of: the tabs and the icon slot. */
+    public List<Rect2i> extraAreas() {
+        return List.of(new Rect2i(leftPos - 23, topPos + 4, 22, LazyChestMenu.ICON_Y + 19 - 4));
     }
 
     /** A 7x7 pixel pencil marking the title as editable. Brighter while hovered. */
@@ -231,8 +306,22 @@ public class LazyChestScreen extends AbstractContainerScreen<LazyChestMenu> {
         setFocused(null);
     }
 
+    private void closePicker() {
+        iconPicker.close();
+        setFocused(null);
+    }
+
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (iconPicker.isOpen()) {
+            if (!iconPicker.keyPressed(keyCode, scanCode, modifiers)) {
+                return super.keyPressed(keyCode, scanCode, modifiers);
+            }
+            if (!iconPicker.isOpen()) {
+                setFocused(null);
+            }
+            return true;
+        }
         if (renameBox != null) {
             if (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER) {
                 finishRename(true);
@@ -250,6 +339,22 @@ public class LazyChestScreen extends AbstractContainerScreen<LazyChestMenu> {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (iconPicker.isOpen()) {
+            if (iconPicker.mouseClicked(mouseX, mouseY, button, false)) {
+                if (!iconPicker.isOpen()) {
+                    setFocused(null);
+                }
+                return true;
+            }
+            closePicker(); // a click elsewhere closes it, and does nothing else
+            return true;
+        }
+        if (button == 0 && isOverIcon(mouseX, mouseY) && menu.getCarried().isEmpty()) {
+            iconPicker.open();
+            setFocused(iconPicker.search());
+            iconPicker.search().setFocused(true);
+            return true;
+        }
         if (renameBox != null && !renameBox.isMouseOver(mouseX, mouseY)) {
             finishRename(true); // clicking elsewhere saves, like most text fields
         }
@@ -298,6 +403,10 @@ public class LazyChestScreen extends AbstractContainerScreen<LazyChestMenu> {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (iconPicker.isOpen()) {
+            iconPicker.mouseScrolled(mouseX, mouseY, scrollY);
+            return true;
+        }
         if (canScroll() && (isOverGrid(mouseX, mouseY) || isOverScrollbar(mouseX, mouseY))) {
             scrollTo(menu.scrollRow() - (int) Math.signum(scrollY));
             return true;
@@ -307,7 +416,8 @@ public class LazyChestScreen extends AbstractContainerScreen<LazyChestMenu> {
 
     @Override
     protected boolean hasClickedOutside(double mouseX, double mouseY, int guiLeft, int guiTop, int mouseButton) {
-        return super.hasClickedOutside(mouseX, mouseY, guiLeft, guiTop, mouseButton) && !isOverScrollbar(mouseX, mouseY);
+        return super.hasClickedOutside(mouseX, mouseY, guiLeft, guiTop, mouseButton) && !isOverScrollbar(mouseX, mouseY)
+                && !isOverIcon(mouseX, mouseY);
     }
 
     private void scrollToMouse(double mouseY) {

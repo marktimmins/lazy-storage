@@ -2,6 +2,7 @@ package com.lazystorage.integration.jei;
 
 import com.lazystorage.LazyStorage;
 import com.lazystorage.client.ControllerScreen;
+import com.lazystorage.client.LazyChestScreen;
 import com.lazystorage.integration.RecipeViewerSupport;
 import com.lazystorage.registry.ModRegistry;
 import com.lazystorage.storage.ControllerMenu;
@@ -55,6 +56,12 @@ public class LazyJeiPlugin implements IModPlugin {
     @Override
     public void registerGuiHandlers(IGuiHandlerRegistration registration) {
         IIngredientManager ingredients = registration.getJeiHelpers().getIngredientManager();
+        registration.addGuiContainerHandler(LazyChestScreen.class, new IGuiContainerHandler<LazyChestScreen>() {
+            @Override
+            public List<Rect2i> getGuiExtraAreas(LazyChestScreen screen) {
+                return screen.extraAreas();
+            }
+        });
         registration.addGuiContainerHandler(ControllerScreen.class, new IGuiContainerHandler<ControllerScreen>() {
             @Override
             public List<Rect2i> getGuiExtraAreas(ControllerScreen screen) {

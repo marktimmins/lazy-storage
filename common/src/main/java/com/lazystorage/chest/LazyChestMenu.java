@@ -4,6 +4,7 @@ import com.lazystorage.network.RenameChestPayload;
 import com.lazystorage.registry.ModRegistry;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.Container;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import com.lazystorage.routing.StorageRulesMenu;
@@ -14,7 +15,10 @@ import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -42,11 +46,20 @@ public class LazyChestMenu extends AbstractContainerMenu {
     public static final int BUTTON_OPEN_RULES = 2;
     /** Button ids from this value upward set the scroll row: id = BUTTON_SCROLL_BASE + row. */
     public static final int BUTTON_SCROLL_BASE = 100;
+    /**
+     * Button ids from this value upward pin an item from the icon picker as the front icon:
+     * id = BUTTON_PICK_ICON_BASE + the item's registry id (synced between client and server).
+     */
+    public static final int BUTTON_PICK_ICON_BASE = 1_000_000;
 
     private static final int DATA_VISIBLE_SLOTS = 0;
     private static final int DATA_SORT_RULE = 1;
     private static final int DATA_MULTIPLIER = 2;
-    private static final int DATA_COUNT = 3;
+    private static final int DATA_ICON_MODE = 3;
+    private static final int DATA_COUNT = 4;
+    /** The front icon slot, left of the panel under the tabs (menu coordinates). */
+    public static final int ICON_X = -20;
+    public static final int ICON_Y = 54;
 
     private final Container container;
     private final ContainerData data;
@@ -90,6 +103,8 @@ public class LazyChestMenu extends AbstractContainerMenu {
         for (int col = 0; col < 9; col++) {
             addSlot(new Slot(inventory, col, 8 + col * 18, inventoryTop + 58));
         }
+        // Last, so the view and inventory slot indices stay as they were.
+        addSlot(new IconSlot());
         addDataSlots(data);
     }
 
@@ -106,6 +121,7 @@ public class LazyChestMenu extends AbstractContainerMenu {
                     case DATA_VISIBLE_SLOTS -> chest.visibleSlots();
                     case DATA_SORT_RULE -> chest.sortRule().ordinal();
                     case DATA_MULTIPLIER -> chest.multiplier();
+                    case DATA_ICON_MODE -> chest.frontIcon().mode().ordinal();
                     default -> 0;
                 };
             }
@@ -145,6 +161,15 @@ public class LazyChestMenu extends AbstractContainerMenu {
         return Math.max(1, data.get(DATA_MULTIPLIER));
     }
 
+    public FrontIcon.Mode frontIconMode() {
+        return FrontIcon.Mode.byId(data.get(DATA_ICON_MODE));
+    }
+
+    /** Index of the front icon slot (after the player's inventory). */
+    public int iconSlotIndex() {
+        return viewSlots() + 36;
+    }
+
     public int totalRows() {
         return (visibleSlots() + COLUMNS - 1) / COLUMNS;
     }
@@ -165,6 +190,13 @@ public class LazyChestMenu extends AbstractContainerMenu {
 
     @Override
     public boolean clickMenuButton(Player player, int id) {
+        if (id >= BUTTON_PICK_ICON_BASE) {
+            Item item = BuiltInRegistries.ITEM.byId(id - BUTTON_PICK_ICON_BASE);
+            if (chest != null && item != Items.AIR) {
+                setFrontIcon(FrontIcon.pin(new ItemStack(item)));
+            }
+            return true;
+        }
         if (id >= BUTTON_SCROLL_BASE) {
             setScrollRow(id - BUTTON_SCROLL_BASE);
             return true;
@@ -197,6 +229,9 @@ public class LazyChestMenu extends AbstractContainerMenu {
             trimmed = trimmed.substring(0, RenameChestPayload.MAX_LENGTH);
         }
         Component label = trimmed.isEmpty() ? null : Component.literal(trimmed);
+        if (label != null && chest.rules().autoName()) {
+            chest.setRules(chest.rules().withAutoName(false)); // a typed name wins over the auto name
+        }
         chest.rename(label);
     }
 
@@ -204,6 +239,12 @@ public class LazyChestMenu extends AbstractContainerMenu {
 
     @Override
     public void clicked(int slotId, int button, ClickType clickType, Player player) {
+        if (slotId == iconSlotIndex()) {
+            if (chest != null && clickType == ClickType.PICKUP) {
+                clickIcon(button);
+            }
+            return; // never takes or holds items
+        }
         boolean viewSlot = slotId >= 0 && slotId < viewSlots();
         boolean handled = clickType == ClickType.PICKUP || clickType == ClickType.QUICK_MOVE
                 || clickType == ClickType.SWAP || clickType == ClickType.THROW;
@@ -215,6 +256,28 @@ public class LazyChestMenu extends AbstractContainerMenu {
             return; // the client waits for the server
         }
         super.clicked(slotId, button, clickType, player);
+    }
+
+    /**
+     * The front icon slot (decision 56): left-click with an item pins it (nothing is used up), right-click turns
+     * Auto off, or switches back to Auto from Off or a pinned item. Left-click empty-handed opens the item picker
+     * on the client, which pins with {@link #BUTTON_PICK_ICON_BASE}.
+     */
+    private void clickIcon(int button) {
+        ItemStack carried = getCarried();
+        if (button == 1) {
+            setFrontIcon(chest.frontIcon().mode() == FrontIcon.Mode.AUTO ? FrontIcon.OFF : FrontIcon.DEFAULT);
+        } else if (!carried.isEmpty()) {
+            setFrontIcon(FrontIcon.pin(carried));
+        }
+    }
+
+    private void setFrontIcon(FrontIcon icon) {
+        if (!icon.equals(chest.frontIcon())) {
+            chest.setFrontIcon(icon);
+            chest.playSound(icon.mode() == FrontIcon.Mode.PINNED ? SoundEvents.ITEM_FRAME_ADD_ITEM
+                    : SoundEvents.ITEM_FRAME_REMOVE_ITEM, 1.0f);
+        }
     }
 
     /**
@@ -256,7 +319,7 @@ public class LazyChestMenu extends AbstractContainerMenu {
                     }
                     ItemStack taken = chest.removeFromGroup(group, Math.min(now.getCount(), now.getMaxStackSize()));
                     int before = taken.getCount();
-                    moveItemStackTo(taken, viewSlots(), slots.size(), true);
+                    moveItemStackTo(taken, viewSlots(), iconSlotIndex(), true);
                     if (!taken.isEmpty()) {
                         chest.insertIntoGroup(group, taken); // inventory full: put the rest back
                     }
@@ -294,7 +357,7 @@ public class LazyChestMenu extends AbstractContainerMenu {
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
         Slot slot = slots.get(index);
-        if (index < viewSlots() || !slot.hasItem() || chest == null) {
+        if (index < viewSlots() || index >= iconSlotIndex() || !slot.hasItem() || chest == null) {
             return ItemStack.EMPTY; // view slots are handled by clickView; the client waits for the server
         }
         ItemStack stack = slot.getItem();
@@ -341,6 +404,44 @@ public class LazyChestMenu extends AbstractContainerMenu {
         @Override
         public int getMaxStackSize() {
             return Integer.MAX_VALUE;
+        }
+    }
+
+    /**
+     * Shows the chest's front icon. Clicks never move items ({@link #clicked}); on the server it reads the
+     * chest, on the client it holds what vanilla's menu sync sent.
+     */
+    private final class IconSlot extends Slot {
+
+        IconSlot() {
+            super(new SimpleContainer(1), 0, ICON_X, ICON_Y);
+        }
+
+        @Override
+        public ItemStack getItem() {
+            return chest != null ? chest.displayIcon() : super.getItem();
+        }
+
+        @Override
+        public void set(ItemStack stack) {
+            if (chest == null) {
+                super.set(stack);
+            }
+        }
+
+        @Override
+        public ItemStack remove(int amount) {
+            return ItemStack.EMPTY;
+        }
+
+        @Override
+        public boolean mayPlace(ItemStack stack) {
+            return false;
+        }
+
+        @Override
+        public boolean mayPickup(Player player) {
+            return false;
         }
     }
 

@@ -44,6 +44,7 @@ chest screen is easier and free.
 | **Sort-rule button** (Name / Mod / Count / Type) | Chooses how this chest sorts. Each chest remembers its own rule. |
 | **Sort** | Sorts the chest. **Middle-click** over the chest slots does the same. |
 | **Scrollbar** | Appears when the chest has more than 6 rows. Use the mouse wheel or drag it. |
+| **Front icon slot** | The slot under the tabs on the left. Sets the item shown on the chest front; see [Front icon](#front-icon). |
 
 The screen is only as tall as the chest needs. A 27-slot chest shows 3 rows, and the screen tops out at 6 rows,
 then scrolls. Every pearl adds a full row, so there are never part-filled rows.
@@ -109,13 +110,25 @@ itself whenever its contents change.
 - The dropped chest **keeps** its slot and stack upgrades, colour, label, sort rule and [rules](Filters-and-Routing.md)
   (role, filters, priority). Its tooltip shows the slot count.
 
+## Front icon
+
+The chest front shows one item in a small iron frame, looking just like it does in your inventory (blocks show as a
+little cube), so you can tell chests apart at a glance. The frame sits in
+the middle of the front, over the latch, with the label above it. With no item to show, you just see the latch.
+
+| Mode | What the front shows | How to set it |
+|---|---|---|
+| **Auto** (default) | The item the chest holds the most of. Changes as the contents change; an empty chest shows nothing. With [Auto name](Filters-and-Routing.md#auto-name) on, it shows the first filter's item instead. | Right-click the icon slot (from Pinned or Off) |
+| **Pinned** | Always the item you chose, even if the chest doesn't hold it | Click the icon slot holding the item (it stays in your hand; nothing is used up), or click it empty-handed and choose any item from the list |
+| **Off** | Nothing | Right-click the icon slot while it's on Auto |
+
+The item list has a search box (item name or id). Esc or a click outside it closes it.
+
+The icon setting stays on the chest when you break and re-place it, like the label and upgrades.
+
 ## Redstone and automation
 
 - **Comparators** read how full the chest is, like vanilla.
 - **Hoppers** insert and extract. They take stacked tools and armour out one at a time.
 - **Modded pipes and conveyors** connect through the standard item APIs: NeoForge item handler capability and
   Fabric Transfer API.
-
-## Coming later 🚧
-
-- An item icon display on the chest front
