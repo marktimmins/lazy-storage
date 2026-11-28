@@ -38,7 +38,9 @@ public class LazyEmiPlugin implements EmiPlugin {
         registry.addRecipeHandler(ModRegistry.CONTROLLER_MENU, new CraftingHandler());
         registry.addStackProvider(ControllerScreen.class, (screen, x, y) -> {
             ItemStack stack = screen.networkStackAt(x, y);
-            return stack == null ? EmiStackInteraction.EMPTY : new EmiStackInteraction(EmiStack.of(stack));
+            // Not "clickable": EMI would then take mouse clicks on the item (left-click opened its recipes instead of
+            // taking the item). Its keys (R/U) still work.
+            return stack == null ? EmiStackInteraction.EMPTY : new EmiStackInteraction(EmiStack.of(stack), null, false);
         });
         registry.addExclusionArea(ControllerScreen.class, (screen, consumer) ->
                 screen.extraAreas().forEach(r -> consumer.accept(new Bounds(r.getX(), r.getY(), r.getWidth(), r.getHeight()))));
