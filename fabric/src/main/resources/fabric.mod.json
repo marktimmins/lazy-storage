@@ -27,6 +27,9 @@
     "rei_client": [
       "com.lazystorage.integration.rei.LazyReiPlugin"
     ],
+    "jade": [
+      "com.lazystorage.integration.jade.LazyJadePlugin"
+    ],
     "fabric-gametest": [
       "com.lazystorage.fabric.FabricConnectorTests",
       "com.lazystorage.fabric.FabricCraftingTests",

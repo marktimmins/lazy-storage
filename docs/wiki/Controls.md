@@ -78,6 +78,7 @@ lets Mouse Tweaks handle it, in our screens and everywhere else.
 | Input | Action |
 |---|---|
 | Click a row | Edit that storage's rules (**Back** returns here) |
+| Click the sort icon on a Lazy Chest's row | Sort that chest (same as its own **Sort** button) |
 | Click the target icon on a row | Locate the storage: highlighted through walls for 10 seconds |
 | Type | Filter the list by name |
 

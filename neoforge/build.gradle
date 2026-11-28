@@ -59,9 +59,22 @@ dependencies {
     } else if (dev_recipe_viewer == 'rei') {
         runtimeOnly "me.shedaniel:RoughlyEnoughItems-neoforge:${rei_version}"
     }
+
+    // Block info overlays: compile against both, run the dev client with dev_info_overlay
+    compileOnly "maven.modrinth:jade:${jade_version}+neoforge"
+    compileOnly "maven.modrinth:wthit:neo-${wthit_version}"
+    // Not on GameTest runs: the overlays talk to joining players, which the tests' mock players can't take.
+    def overlay = gradle.startParameter.taskNames.any { it.toLowerCase().contains('gametest') } ? 'none' : dev_info_overlay
+    if (overlay == 'jade') {
+        runtimeOnly "maven.modrinth:jade:${jade_version}+neoforge"
+    } else if (overlay == 'wthit') {
+        runtimeOnly "maven.modrinth:wthit:neo-${wthit_version}"
+        runtimeOnly "maven.modrinth:badpackets:neo-${badpackets_version}"
+    }
 }
 
 // REI integration: one source folder, compiled here against REI's NeoForge API
 tasks.named('compileJava', JavaCompile) {
     source(project(':common').file('src/rei/java'))
+    source(project(':common').file('src/overlay/java')) // Jade and WTHIT plugins
 }

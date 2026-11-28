@@ -41,6 +41,18 @@ the mod's stack size.
 - The show-recipe and show-uses keys (usually **R** and **U**) work on items in the terminal grid.
 - Recipes the viewer makes up for display (some special recipes) can't be filled automatically.
 
+## Jade and WTHIT
+
+Looking at a Lazy Storage block with **Jade** or **WTHIT** installed shows extra lines, on both loaders:
+
+| Block | Shows |
+|---|---|
+| Lazy Chest | Slots used / total, stack upgrade, role (filters, priority, locked), whether it's linked |
+| Storage Connector | Role, whether it's linked |
+| Storage Controller | Number of linked storages, link range |
+
+Jade can switch the lines off in its plugin settings.
+
 ## Inventory-tweak mods
 
 - **Mouse Tweaks:** supported. Lazy Chest screens have shift + drag built in. When Mouse Tweaks is installed,

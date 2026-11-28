@@ -261,6 +261,25 @@ public final class NetworkTests {
         helper.succeed();
     }
 
+    /** The Chest Manager's Sort sorts that one chest in place (SPEC.md 6.2). */
+    public static void managerSortsOneChest(GameTestHelper helper) {
+        StorageNetwork network = twoChestNetwork(helper);
+        LazyChestBlockEntity chest = network.chests().get(0);
+        LazyChestBlockEntity other = network.chests().get(1);
+        chest.setItem(5, new ItemStack(Items.DIRT, 10));
+        other.setItem(5, new ItemStack(Items.DIRT, 10));
+        StorageControllerBlockEntity controller = helper.getBlockEntity(CONTROLLER);
+        net.minecraft.server.level.ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        ControllerMenu menu = new ControllerMenu(0, player.getInventory(), controller);
+
+        menu.sortMember(player, chest.getBlockPos());
+        helper.assertTrue(chest.getItem(0).is(Items.DIRT), "sorted to the front");
+        helper.assertValueEqual(chest.getItem(0).getCount(), 10, "contents stay in the chest");
+        helper.assertTrue(other.getItem(5).is(Items.DIRT), "other chests untouched");
+        menu.sortMember(player, helper.absolutePos(new BlockPos(2, 2, 2))); // not a member: ignored
+        helper.succeed();
+    }
+
     private static void useItem(GameTestHelper helper, Player player, ItemStack stack, BlockPos target) {
         useWand(helper, player, stack, target);
     }

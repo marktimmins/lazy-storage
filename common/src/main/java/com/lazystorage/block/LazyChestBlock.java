@@ -91,6 +91,7 @@ public class LazyChestBlock extends HorizontalDirectionalBlock implements Entity
     @Override
     protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         if (level.getBlockEntity(pos) instanceof LazyChestBlockEntity chest) {
+            chest.recheckOpen();
             chest.autoSortTick();
         }
     }

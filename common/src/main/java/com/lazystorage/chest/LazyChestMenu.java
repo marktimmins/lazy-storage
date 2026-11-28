@@ -173,7 +173,7 @@ public class LazyChestMenu extends AbstractContainerMenu {
             return false;
         }
         switch (id) {
-            case BUTTON_SORT -> chest.sortContents();
+            case BUTTON_SORT -> chest.sortByPlayer();
             case BUTTON_CYCLE_SORT_RULE -> chest.cycleSortRule();
             case BUTTON_OPEN_RULES -> {
                 if (player instanceof ServerPlayer serverPlayer) {
@@ -310,6 +310,11 @@ public class LazyChestMenu extends AbstractContainerMenu {
     @Override
     public boolean stillValid(Player player) {
         return container.stillValid(player);
+    }
+
+    /** Whether this menu shows the given chest (server side). */
+    public boolean isFor(LazyChestBlockEntity chest) {
+        return container == chest;
     }
 
     @Override

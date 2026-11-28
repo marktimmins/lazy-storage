@@ -97,6 +97,8 @@ name, role, number of filters, priority, and for Lazy Chests how many slots are 
 first, in about the order items reach them.
 
 - **Click a row** to edit that storage's rules. **Back** returns to the Chest Manager.
+- **Click the sort icon** (three bars) on a Lazy Chest's row to **sort** that chest by its own sort rule, without
+  walking to it. Its items stay in that chest; to move items between chests, use **Sort All**.
 - **Click the target icon** on the right of a row to **locate** it: the terminal closes, the storage is
   highlighted through walls for 10 seconds, and chat tells you where it is and how far away.
 - The search box filters the list by name.

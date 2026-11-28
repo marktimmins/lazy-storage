@@ -22,11 +22,24 @@ dependencies {
     } else if (dev_recipe_viewer == 'rei') {
         modLocalRuntime "me.shedaniel:RoughlyEnoughItems-fabric:${rei_version}"
     }
+
+    // Block info overlays: compile against both, run the dev client with dev_info_overlay
+    modCompileOnly "maven.modrinth:jade:${jade_version}+fabric"
+    modCompileOnly "maven.modrinth:wthit:fabric-${wthit_version}"
+    // Not on GameTest runs: the overlays talk to joining players, which the tests' mock players can't take.
+    def overlay = gradle.startParameter.taskNames.any { it.toLowerCase().contains('gametest') } ? 'none' : dev_info_overlay
+    if (overlay == 'jade') {
+        modLocalRuntime "maven.modrinth:jade:${jade_version}+fabric"
+    } else if (overlay == 'wthit') {
+        modLocalRuntime "maven.modrinth:wthit:fabric-${wthit_version}"
+        modLocalRuntime "maven.modrinth:badpackets:fabric-${badpackets_version}"
+    }
 }
 
 // REI integration: one source folder, compiled here against REI's Fabric API
 tasks.named('compileJava', JavaCompile) {
     source(project(':common').file('src/rei/java'))
+    source(project(':common').file('src/overlay/java')) // Jade and WTHIT plugins
 }
 
 loom {

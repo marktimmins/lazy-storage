@@ -190,6 +190,8 @@ public class StorageControllerBlockEntity extends BlockEntity {
                 ServerPlayer player = level.getServer().getPlayerList().getPlayer(done.starter());
                 if (player != null) {
                     player.sendSystemMessage(done.report());
+                    player.playNotifySound(net.minecraft.sounds.SoundEvents.PLAYER_LEVELUP,
+                            net.minecraft.sounds.SoundSource.BLOCKS, 0.3f, 1.6f);
                 }
             }
         }

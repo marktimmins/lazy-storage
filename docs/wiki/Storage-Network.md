@@ -114,7 +114,7 @@ confirmed it has room.
 ### Chest Manager
 
 The **tabs on the left** of the terminal switch between the items and the **Chest Manager**: a list of every
-linked chest and connector, where you can edit rules and **locate** a storage (it's highlighted through walls). See
+linked chest and connector, where you can edit rules, **sort** a Lazy Chest remotely and **locate** a storage (it's highlighted through walls). See
 [Filters and Routing](Filters-and-Routing.md#chest-manager).
 
 ### Finding things

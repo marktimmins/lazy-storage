@@ -1,0 +1,12 @@
+{
+  "lazystorage:info": {
+    "entrypoints": {
+      "common": "com.lazystorage.integration.wthit.LazyWthitPlugin$Common",
+      "client": "com.lazystorage.integration.wthit.LazyWthitPlugin$Client"
+    },
+    "side": "*",
+    "required": [
+      "lazystorage"
+    ]
+  }
+}

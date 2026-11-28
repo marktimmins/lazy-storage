@@ -1,6 +1,5 @@
 package com.lazystorage.chest;
 
-import net.minecraft.world.level.block.Block;
 import com.lazystorage.block.LazyChestBlock;
 import com.lazystorage.registry.ModRegistry;
 import com.lazystorage.routing.RulesNbt;
@@ -21,7 +20,14 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
+import net.minecraft.world.level.block.entity.ContainerOpenersCounter;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
@@ -66,6 +72,28 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
     private StorageRules rules = StorageRules.DEFAULT;
     /** True while {@link #sortChests} writes the sorted contents. */
     private boolean sorting;
+
+    /** Counts players with the chest open, for the open and close sounds (like a barrel). */
+    private final ContainerOpenersCounter openers = new ContainerOpenersCounter() {
+        @Override
+        protected void onOpen(Level level, BlockPos pos, BlockState state) {
+            playSound(SoundEvents.BARREL_OPEN, 1.1f);
+        }
+
+        @Override
+        protected void onClose(Level level, BlockPos pos, BlockState state) {
+            playSound(SoundEvents.BARREL_CLOSE, 1.1f);
+        }
+
+        @Override
+        protected void openerCountChanged(Level level, BlockPos pos, BlockState state, int count, int openCount) {
+        }
+
+        @Override
+        protected boolean isOwnContainer(Player player) {
+            return player.containerMenu instanceof LazyChestMenu menu && menu.isFor(LazyChestBlockEntity.this);
+        }
+    };
 
     public LazyChestBlockEntity(BlockPos pos, BlockState state) {
         super(ModRegistry.LAZY_CHEST_BE, pos, state);
@@ -419,6 +447,42 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
     /** Sorts this chest (see {@link #sortChests}). Returns whether anything changed. */
     public boolean sortContents() {
         return sortChests(List.of(this));
+    }
+
+    /** A sort the player asked for (Sort button, middle-click, Chest Manager): sorts and plays the sort sound. */
+    public boolean sortByPlayer() {
+        boolean changed = sortContents();
+        playSound(SoundEvents.BUNDLE_INSERT, changed ? 0.9f : 1.3f);
+        return changed;
+    }
+
+    // ---- open / close sounds ----------------------------------------------------------------------------------
+
+    @Override
+    public void startOpen(Player player) {
+        if (!remove && !player.isSpectator() && level != null) {
+            openers.incrementOpeners(player, level, worldPosition, getBlockState());
+        }
+    }
+
+    @Override
+    public void stopOpen(Player player) {
+        if (!remove && !player.isSpectator() && level != null) {
+            openers.decrementOpeners(player, level, worldPosition, getBlockState());
+        }
+    }
+
+    /** Called from the block's scheduled tick: notices players who left without closing the chest. */
+    public void recheckOpen() {
+        if (!remove && level != null) {
+            openers.recheckOpeners(level, worldPosition, getBlockState());
+        }
+    }
+
+    private void playSound(SoundEvent sound, float pitch) {
+        if (level != null && !level.isClientSide) {
+            level.playSound(null, worldPosition, sound, SoundSource.BLOCKS, 0.5f, pitch * (0.95f + level.random.nextFloat() * 0.1f));
+        }
     }
 
     /**

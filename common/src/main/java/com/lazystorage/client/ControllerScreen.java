@@ -88,6 +88,8 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
     private static final int MANAGER_ROWS = ControllerMenu.GRID_ROWS;
     private static final int ROW_WIDTH = ControllerMenu.GRID_COLUMNS * 18;
     private static final int LOCATE_X = ROW_WIDTH - 12;
+    /** The Sort button, left of Locate (Lazy Chests only). */
+    private static final int SORT_X = LOCATE_X - 11;
 
     private EditBox searchBox;
     private Button itemsTab;
@@ -452,7 +454,7 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
         if (managerOpen && !searchBox.isMouseOver(mouseX, mouseY)) {
             MemberInfo member = memberAt(mouseX, mouseY);
             if (member != null) {
-                graphics.renderComponentTooltip(font, memberTooltip(member, isOverLocate(mouseX)), mouseX, mouseY);
+                graphics.renderComponentTooltip(font, memberTooltip(member, isOverLocate(mouseX), isOverSort(member, mouseX)), mouseX, mouseY);
             } else {
                 renderTooltip(graphics, mouseX, mouseY);
             }
@@ -666,6 +668,16 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
         return mouseX >= leftPos + GRID_LEFT + LOCATE_X - 1;
     }
 
+    /** Only Lazy Chests that are loaded can be sorted from here (SPEC.md 6.2). */
+    private static boolean canSort(MemberInfo member) {
+        return member.online() && member.totalSlots() > 0;
+    }
+
+    private boolean isOverSort(MemberInfo member, double mouseX) {
+        double x = mouseX - leftPos - GRID_LEFT;
+        return canSort(member) && x >= SORT_X - 1 && x < LOCATE_X - 1;
+    }
+
     private void renderManager(GuiGraphics graphics, int mouseX, int mouseY) {
         int left = leftPos + GRID_LEFT - 1;
         int top = topPos + GRID_TOP - 1;
@@ -686,11 +698,17 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
             int y = top + row * 18;
             graphics.fill(left, y, left + ROW_WIDTH, y + 18, member == hovered ? 0xFFA8A8A8 : (row % 2 == 0 ? 0xFF9A9A9A : 0xFF8F8F8F));
             graphics.renderItem(member.icon(), left + 1, y + 1);
-            graphics.drawString(font, font.plainSubstrByWidth(member.name().getString(), 112), left + 20, y + 1, 0xFFFFFF, true);
-            graphics.drawString(font, summary(member), left + 20, y + 10, member.online() ? roleColor(member.rules().role()) | 0xFF000000 : 0xFF505050, false);
+            int nameRight = left + LOCATE_X - 2;
             if (member.totalSlots() > 0) {
                 String slots = member.usedSlots() + "/" + member.totalSlots();
-                graphics.drawString(font, slots, left + LOCATE_X - 2 - font.width(slots), y + 1, 0xFFE0E0E0, false);
+                nameRight = left + SORT_X - 3 - font.width(slots);
+                graphics.drawString(font, slots, nameRight, y + 1, 0xFFE0E0E0, false);
+                nameRight -= 3;
+            }
+            graphics.drawString(font, font.plainSubstrByWidth(member.name().getString(), nameRight - left - 20), left + 20, y + 1, 0xFFFFFF, true);
+            graphics.drawString(font, summary(member), left + 20, y + 10, member.online() ? roleColor(member.rules().role()) | 0xFF000000 : 0xFF505050, false);
+            if (canSort(member)) {
+                drawSortIcon(graphics, left + SORT_X + 1, y + 6, member == hovered && isOverSort(member, mouseX));
             }
             drawLocateIcon(graphics, left + LOCATE_X + 2, y + 5, member == hovered && isOverLocate(mouseX));
         }
@@ -701,22 +719,10 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
         if (!member.online()) {
             return Component.translatable("lazystorage.gui.manager.offline");
         }
-        StorageRules rules = member.rules();
-        net.minecraft.network.chat.MutableComponent text = Component.translatable("lazystorage.role." + rules.role().key());
-        if (rules.role() == StorageRole.FILTERED) {
-            text.append(" · ").append(Component.translatable(rules.blacklist() ? "lazystorage.gui.manager.blacklist" : "lazystorage.gui.manager.filters",
-                    rules.filters().size()));
-        }
-        if (rules.priority() != 0) {
-            text.append(" · ").append(Component.translatable("lazystorage.gui.manager.priority", rules.priority()));
-        }
-        if (rules.locked() && rules.role() != StorageRole.MANUAL) {
-            text.append(" · ").append(Component.translatable("lazystorage.gui.manager.locked"));
-        }
-        return text;
+        return com.lazystorage.routing.RulesSummary.of(member.rules());
     }
 
-    private List<Component> memberTooltip(MemberInfo member, boolean overLocate) {
+    private List<Component> memberTooltip(MemberInfo member, boolean overLocate, boolean overSort) {
         List<Component> lines = new ArrayList<>();
         lines.add(member.name());
         BlockPos pos = member.pos();
@@ -724,7 +730,7 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
         if (member.online() && member.rules().onlyExisting()) {
             lines.add(Component.translatable("lazystorage.gui.rules.only_existing").withStyle(ChatFormatting.GRAY));
         }
-        lines.add(Component.translatable(overLocate ? "lazystorage.gui.manager.locate" : member.online()
+        lines.add(Component.translatable(overLocate ? "lazystorage.gui.manager.locate" : overSort ? "lazystorage.gui.manager.sort" : member.online()
                 ? "lazystorage.gui.manager.edit" : "lazystorage.gui.manager.offline_edit").withStyle(ChatFormatting.YELLOW));
         return lines;
     }
@@ -739,9 +745,12 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
             int distance = (int) Math.round(Math.sqrt(minecraft.player.blockPosition().distSqr(pos)));
             minecraft.player.displayClientMessage(Component.translatable("lazystorage.message.located",
                     member.name(), pos.getX(), pos.getY(), pos.getZ(), distance), false);
+            minecraft.player.playSound(net.minecraft.sounds.SoundEvents.EXPERIENCE_ORB_PICKUP, 0.4f, 1.4f);
             minecraft.player.closeContainer();
+        } else if (isOverSort(member, mouseX)) {
+            Services.PLATFORM.sendToServer(new EditMemberPayload(member.pos(), EditMemberPayload.SORT));
         } else if (member.online()) {
-            Services.PLATFORM.sendToServer(new EditMemberPayload(member.pos()));
+            Services.PLATFORM.sendToServer(new EditMemberPayload(member.pos(), EditMemberPayload.EDIT));
         }
     }
 
@@ -768,6 +777,23 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
         graphics.fill(x, y + 3, x + 1, y + 4, color);
         graphics.fill(x + 6, y + 3, x + 7, y + 4, color);
         graphics.fill(x + 3, y + 3, x + 4, y + 4, color);
+    }
+
+    /**
+     * A 7x5 "sort" mark (bars getting shorter), for the Chest Manager's Sort button.
+     * <pre>
+     * #######
+     * .
+     * #####
+     * .
+     * ###
+     * </pre>
+     */
+    private static void drawSortIcon(GuiGraphics graphics, int x, int y, boolean hovered) {
+        int color = hovered ? 0xFFFFFF60 : 0xFFE0E0E0;
+        graphics.fill(x, y, x + 7, y + 1, color);
+        graphics.fill(x, y + 2, x + 5, y + 3, color);
+        graphics.fill(x, y + 4, x + 3, y + 5, color);
     }
 
     private void send(int action, ItemStack prototype) {

@@ -45,6 +45,15 @@ repositories {
     exclusiveContent {
         forRepository {
             maven {
+                name = 'Modrinth' // Jade, WTHIT (and WTHIT's Bad Packets)
+                url = 'https://api.modrinth.com/maven'
+            }
+        }
+        filter { includeGroup('maven.modrinth') }
+    }
+    exclusiveContent {
+        forRepository {
+            maven {
                 name = 'TerraformersMC' // EMI
                 url = 'https://maven.terraformersmc.com/releases'
             }

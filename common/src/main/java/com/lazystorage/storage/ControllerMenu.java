@@ -228,6 +228,19 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
         }
     }
 
+    /** Chest Manager "Sort": the chest's own local sort (SPEC.md 6.2). Its contents stay in that chest. */
+    public void sortMember(ServerPlayer player, BlockPos pos) {
+        if (controller == null || controller.getLevel() == null || !controller.isLinked(pos) || !controller.getLevel().isLoaded(pos)) {
+            return;
+        }
+        if (controller.getLevel().getBlockEntity(pos) instanceof com.lazystorage.chest.LazyChestBlockEntity chest
+                && controller.getBlockPos().equals(chest.controllerPos())) {
+            boolean changed = chest.sortByPlayer();
+            player.displayClientMessage(net.minecraft.network.chat.Component.translatable(changed
+                    ? "lazystorage.message.sorted_chest" : "lazystorage.message.already_sorted", chest.displayLabel()), true);
+        }
+    }
+
     private void sendContentsIfChanged(ServerPlayer serverPlayer) {
         StorageNetwork network = controller.network();
         List<NetworkEntry> contents = network.contents();
