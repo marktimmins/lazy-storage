@@ -7,6 +7,7 @@ import com.lazystorage.network.ControllerActionPayload;
 import com.lazystorage.network.LinkHighlightPayload;
 import com.lazystorage.network.NetworkContentsPayload;
 import com.lazystorage.network.EditMemberPayload;
+import com.lazystorage.network.ReorderMembersPayload;
 import com.lazystorage.config.ServerConfig;
 import com.lazystorage.network.NetworkGroupsPayload;
 import com.lazystorage.network.ServerConfigPayload;
@@ -71,6 +72,8 @@ public class LazyStorageNeoForge {
                 (payload, context) -> ControllerActionPayload.handle(payload, (ServerPlayer) context.player()));
         registrar.playToServer(RulesActionPayload.TYPE, RulesActionPayload.STREAM_CODEC,
                 (payload, context) -> RulesActionPayload.handle(payload, (ServerPlayer) context.player()));
+        registrar.playToServer(ReorderMembersPayload.TYPE, ReorderMembersPayload.STREAM_CODEC,
+                (payload, context) -> ReorderMembersPayload.handle(payload, (ServerPlayer) context.player()));
         registrar.playToServer(EditMemberPayload.TYPE, EditMemberPayload.STREAM_CODEC,
                 (payload, context) -> EditMemberPayload.handle(payload, (ServerPlayer) context.player()));
         // The handler only runs on clients; the client class is resolved lazily, so dedicated servers never load it.

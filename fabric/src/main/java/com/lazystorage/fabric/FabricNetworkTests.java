@@ -58,6 +58,11 @@ public class FabricNetworkTests implements FabricGameTest {
     }
 
     @GameTest(template = TEMPLATE)
+    public void depositOnlyStored(GameTestHelper helper) {
+        NetworkTests.depositOnlyStored(helper);
+    }
+
+    @GameTest(template = TEMPLATE)
     public void rangeUpgradeBySneakClick(GameTestHelper helper) {
         NetworkTests.rangeUpgradeBySneakClick(helper);
     }

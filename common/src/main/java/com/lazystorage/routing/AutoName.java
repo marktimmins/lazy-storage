@@ -58,7 +58,7 @@ public final class AutoName {
     /** "Diamond", "Ores" for {@code #c:ores}, "Create" for {@code @create}, a category's name. */
     public static Component entryName(FilterEntry entry) {
         return switch (entry.kind()) {
-            case ITEM -> entry.displayStack().getHoverName();
+            case ITEM, EXACT -> entry.displayStack().getHoverName();
             case TAG -> {
                 ResourceLocation id = ResourceLocation.tryParse(entry.value());
                 if (id == null) {

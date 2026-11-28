@@ -59,7 +59,8 @@ Jade can switch the lines off in its plugin settings.
   Lazy Storage switches its own version off so the two never both act. *Still to be checked in play:* Mouse
   Tweaks' scroll-wheel item moving might take over the mouse wheel, which the chest screen uses to scroll.
 - **Inventory sorting mods** (e.g. Inventory Profiles Next): may also react to middle-click. If both sort at
-  once, use the **Sort** button instead. A config option to turn off middle-click sorting is planned.
+  once, use the **Sort** button instead, or rebind Lazy Storage's sort key (Options → Controls → Key Binds →
+  Lazy Storage) to something else.
 
 ## Modded storage
 

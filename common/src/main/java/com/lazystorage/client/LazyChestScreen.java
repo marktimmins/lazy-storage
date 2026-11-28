@@ -33,7 +33,7 @@ import java.util.Set;
 /**
  * Lazy Chest GUI: vanilla chest look, only as tall as the chest needs (up to 6 rows, then a scrollbar).
  * <ul>
- *     <li>Sort button, or middle-click anywhere in the chest area (SPEC.md 6.1)</li>
+ *     <li>Sort button, or the sort key ({@link LazyKeys#SORT}, middle-click by default) in the chest area (SPEC.md 6.1)</li>
  *     <li>Sort-rule button</li>
  *     <li>Tabs on the left: the chest's items, and its routing rules</li>
  *     <li>Click the title (marked with a pencil) to rename: Enter saves, Esc cancels, empty clears the label</li>
@@ -48,13 +48,14 @@ public class LazyChestScreen extends AbstractContainerScreen<LazyChestMenu> {
     private static final int SCROLLBAR_X = 176 + 2;
     private static final int SCROLLBAR_WIDTH = 8;
     private static final int THUMB_HEIGHT = 15;
-    private static final int TITLE_WIDTH = 78;
+    private static final int TITLE_WIDTH = 148; // the whole title row now (the sort buttons sit above the panel)
     private static final int PENCIL_SIZE = 7;
     /** Mouse Tweaks does shift-drag (and more) in every screen; when present, let it own the gesture. */
     private static final boolean MOUSE_TWEAKS = Services.PLATFORM.isModLoaded("mousetweaks");
 
     private final int gridHeight;
     private Button sortRuleButton;
+    private Button sortButton;
     private boolean draggingScrollbar;
     private Component displayTitle;
     @Nullable
@@ -91,15 +92,17 @@ public class LazyChestScreen extends AbstractContainerScreen<LazyChestMenu> {
                 .bounds(leftPos - 22, topPos + 26, 20, 20)
                 .tooltip(Tooltip.create(Component.translatable("lazystorage.gui.tab.rules")))
                 .build());
+        // Above the panel, right-aligned like the terminal's (decision 64): the sort rule, then Sort.
         sortRuleButton = addRenderableWidget(Button.builder(menu.sortRule().label(),
                         b -> sendButton(LazyChestMenu.BUTTON_CYCLE_SORT_RULE))
-                .bounds(leftPos + 96, topPos + 3, 44, 12)
+                .bounds(TopButtons.labelX(leftPos + imageWidth), TopButtons.y(topPos), TopButtons.LABEL_WIDTH, TopButtons.HEIGHT)
                 .tooltip(Tooltip.create(Component.translatable("lazystorage.gui.sort_rule.tooltip")))
                 .build());
-        addRenderableWidget(Button.builder(Component.translatable("lazystorage.gui.sort"),
-                        b -> sendButton(LazyChestMenu.BUTTON_SORT))
-                .bounds(leftPos + 142, topPos + 3, 30, 12)
-                .tooltip(Tooltip.create(Component.translatable("lazystorage.gui.sort.tooltip")))
+        sortButton = addRenderableWidget(Button.builder(Component.empty(), b -> sendButton(LazyChestMenu.BUTTON_SORT))
+                .bounds(TopButtons.iconX(leftPos + imageWidth), TopButtons.y(topPos), TopButtons.ICON_WIDTH, TopButtons.HEIGHT)
+                .tooltip(Tooltip.create(Component.translatable("lazystorage.gui.sort").withStyle(ChatFormatting.YELLOW).append("\n")
+                        .append(Component.translatable("lazystorage.gui.sort.tooltip", LazyKeys.SORT.getTranslatedKeyMessage())
+                                .withStyle(ChatFormatting.GRAY))))
                 .build());
         renameBox = null;
         // Over the chest grid and the main inventory: picking an icon needs neither.
@@ -113,6 +116,7 @@ public class LazyChestScreen extends AbstractContainerScreen<LazyChestMenu> {
         super.render(graphics, mouseX, mouseY, partialTick);
         graphics.renderItem(new ItemStack(ModRegistry.LAZY_CHEST), itemsTab.getX() + 2, itemsTab.getY() + 2);
         graphics.renderItem(new ItemStack(Items.HOPPER), rulesTab.getX() + 2, rulesTab.getY() + 2);
+        TopButtons.drawSortIcon(graphics, sortButton, false);
         if (iconPicker.isOpen()) {
             iconPicker.render(graphics, mouseX, mouseY, partialTick);
         } else if (isOverIcon(mouseX, mouseY)) {
@@ -253,7 +257,8 @@ public class LazyChestScreen extends AbstractContainerScreen<LazyChestMenu> {
 
     /** Areas outside the panel that recipe viewers should keep clear of: the tabs and the icon slot. */
     public List<Rect2i> extraAreas() {
-        return List.of(new Rect2i(leftPos - 23, topPos + 4, 22, LazyChestMenu.ICON_Y + 19 - 4));
+        return List.of(new Rect2i(leftPos - 23, topPos + 4, 22, LazyChestMenu.ICON_Y + 19 - 4),
+                TopButtons.area(leftPos + imageWidth, topPos));
     }
 
     /** A 7x7 pixel pencil marking the title as editable. Brighter while hovered. */
@@ -332,6 +337,10 @@ public class LazyChestScreen extends AbstractContainerScreen<LazyChestMenu> {
             }
             return true; // swallow everything else so e.g. "E" doesn't close the screen while typing
         }
+        if (LazyKeys.sortMatchesKey(keyCode, scanCode)) {
+            sendButton(LazyChestMenu.BUTTON_SORT); // the sort key bound to a keyboard key
+            return true;
+        }
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
@@ -362,7 +371,9 @@ public class LazyChestScreen extends AbstractContainerScreen<LazyChestMenu> {
             startRename();
             return true;
         }
-        if (button == 2 && isOverGrid(mouseX, mouseY) && !(minecraft.player.isCreative() && hoveredSlot != null && hoveredSlot.hasItem())) {
+        // The sort key (middle-click by default, rebindable). In creative, middle-clicking an item still picks it.
+        if (LazyKeys.sortMatchesMouse(button) && isOverGrid(mouseX, mouseY)
+                && !(button == 2 && minecraft.player.isCreative() && hoveredSlot != null && hoveredSlot.hasItem())) {
             sendButton(LazyChestMenu.BUTTON_SORT);
             return true;
         }

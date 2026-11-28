@@ -44,8 +44,8 @@ chest screen is easier and free.
 | Part | What it does |
 |---|---|
 | **Title ✏️** | Click the name (or its pencil icon) to rename. Enter saves, Esc cancels, and saving an empty name removes the label. Up to 50 characters. |
-| **Sort-rule button** (Name / Mod / Count / Type) | Chooses how this chest sorts. Each chest remembers its own rule. |
-| **Sort** | Sorts the chest. **Middle-click** over the chest slots does the same. |
+| **Sort-rule button** (Name / Mod / Count / Type, above the top-right corner of the panel) | Chooses how this chest sorts. Each chest remembers its own rule. |
+| **Sort** (bars icon, next to the sort-rule button) | Sorts the chest. The **sort key** (middle-click by default) over the chest slots does the same. |
 | **Scrollbar** | Appears when the chest has more than 6 rows. Use the mouse wheel or drag it. |
 | **Front icon slot** | The slot under the tabs on the left. Sets the item shown on the chest front; see [Front icon](#front-icon). |
 
@@ -105,7 +105,7 @@ itself whenever its contents change.
 |---|---|
 | Shift + click | Move a stack between the chest and your inventory. From your inventory it goes into the whole chest, not just the rows in view. |
 | **Shift + click and drag** | Move every stack you drag over. If [Mouse Tweaks](Compatibility.md#inventory-tweak-mods) is installed, it handles this instead. |
-| Middle-click (over chest slots) | Sort. In creative mode, middle-clicking an item still picks it, as in vanilla. |
+| Sort key: middle-click by default (over chest slots) | Sort. In creative mode, middle-clicking an item still picks it, as in vanilla. Rebind it in Options → Controls → Key Binds → **Lazy Storage** (for example if another inventory mod uses middle-click). |
 | Mouse wheel | Scroll |
 
 ## Breaking a Lazy Chest

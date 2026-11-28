@@ -49,6 +49,7 @@ a time, and scrolls once it has more than 4 rows. Each filter is:
 | Filter | Example | Matches |
 |---|---|---|
 | Item | Diamond | That item (enchantments, damage and names don't matter) |
+| Exact item | Exactly: Enchanted Book (Mending) | Only that item with the same enchantments, damage, name and other details |
 | Tag | `#c:ores` | Every item with the tag, including modded ones |
 | Mod | `@create` | Every item from that mod |
 | Category | Ores & Raw | A ready-made group, see below |
@@ -66,6 +67,9 @@ a time, and scrolls once it has more than 4 rows. Each filter is:
 - **Click** a filter that was made from an item to switch it to that item's tags, its mod or its categories, and
   back. For example: Raw Iron → `#c:raw_materials` → ... → Minecraft → Ores & Raw → Raw Iron. Tags are tinted blue,
   mods purple, categories green.
+- If the item had enchantments, damage or a name (an enchanted book, a renamed sword), the first click switches it
+  to an **exact** filter (tinted gold): only items with the same details match. Hover it to see them. Exact filters
+  can only be made from a real item (cursor or Shift + click), not typed or picked from the list.
 - **Right-click** a filter to remove it.
 
 **Whitelist / Blacklist** (the button next to the role): a whitelist takes only matching items. A blacklist takes *everything except* matching
@@ -87,12 +91,14 @@ for them.
 
 Higher priority fills first. Use **-** and **+** (Shift: by 10). The default is 0, and negative numbers work too. Manual storages have no priority (or "only items it already holds"), since they never receive items.
 
+Or **drag** storages into order in the [Chest Manager](#chest-manager): the top one gets the highest priority.
+
 ## Where an item goes
 
 When you store an item, the network tries storages in this order:
 
-1. **Filtered storages that want it.** The most specific filter wins: an exact item beats a tag, a tag beats a
-   mod, a mod beats a category, and a blacklist comes last. So a "Diamonds" chest fills before a "Gems" chest,
+1. **Filtered storages that want it.** The most specific filter wins: an exact item beats an item, an item beats a
+   tag, a tag beats a mod, a mod beats a category, and a blacklist comes last. So a "Diamonds" chest fills before a "Gems" chest,
    even if the Gems chest has a higher priority. Equally specific storages fill by priority.
 2. **Overflow storages**, if step 1 found a storage that wants the item but it's full.
 3. **General storages.**
@@ -109,6 +115,10 @@ name, role, number of filters, priority, and for Lazy Chests how many slots are 
 first, in about the order items reach them.
 
 - **Click a row** to edit that storage's rules. **Back** returns to the Chest Manager.
+- **Drag a row** up or down to change its priority. Rows move within their role (Filtered, Overflow, General,
+  Manual); when you let go, that role's storages are renumbered so the top one has the highest priority (for three
+  storages: 2, 1, 0). Specificity still comes first for Filtered storages. Dragging is off while the search box has
+  text, and for storages that aren't loaded.
 - **Click the sort icon** (three bars) on a Lazy Chest's row to **sort** that chest by its own sort rule, without
   walking to it. Its items stay in that chest; to move items between chests, use **Sort All**.
 - **Click the target icon** on the right of a row to **locate** it: the terminal closes, the storage is

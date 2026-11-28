@@ -3,7 +3,10 @@
 Lazy, rule-driven storage for Minecraft Java: upgradeable chests, a wireless Storage Controller that shows
 everything in one place, and network-wide auto-sorting by filters, categories and priorities.
 
+[![Build](https://github.com/marktimmins/lazy-storage/actions/workflows/build.yml/badge.svg)](https://github.com/marktimmins/lazy-storage/actions/workflows/build.yml)
+
 See [SPEC.md](SPEC.md) for the full design and milestone plan.
+Source and issues: https://github.com/marktimmins/lazy-storage
 
 ## Status
 

@@ -301,6 +301,78 @@ public final class RoutingTests {
         helper.succeed();
     }
 
+    /**
+     * Exact filters (decision 60): an entry made from a named/enchanted/damaged stack can cycle to "exactly this",
+     * which only matches that stack and beats a plain item filter. It survives save/load and the item copy.
+     */
+    public static void exactFiltersMatchComponents(GameTestHelper helper) {
+        ItemStack named = new ItemStack(Items.DIAMOND);
+        named.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Lucky"));
+        FilterEntry fromNamed = FilterEntry.ofStack(named);
+        helper.assertValueEqual(fromNamed.kind(), FilterEntry.Kind.ITEM, "starts as the plain item");
+        FilterEntry exact = fromNamed.cycle();
+        helper.assertValueEqual(exact.kind(), FilterEntry.Kind.EXACT, "then exactly this stack");
+        helper.assertTrue(exact.matches(named), "matches the named diamond");
+        helper.assertFalse(exact.matches(new ItemStack(Items.DIAMOND)), "not a plain diamond");
+        helper.assertTrue(FilterEntry.ofStack(new ItemStack(Items.DIAMOND)).cycle().kind() != FilterEntry.Kind.EXACT,
+                "a plain stack has no exact step");
+
+        StorageControllerBlockEntity controller = controller(helper);
+        LazyChestBlockEntity any = chest(helper, controller, 0, filtered(item(Items.DIAMOND)).withPriority(10));
+        LazyChestBlockEntity lucky = chest(helper, controller, 2, filtered(exact));
+        controller.network().insert(named.copyWithCount(2));
+        controller.network().insert(new ItemStack(Items.DIAMOND, 5));
+        helper.assertValueEqual(lucky.countItem(Items.DIAMOND), 2, "exact beats item, even at lower priority");
+        helper.assertValueEqual(any.countItem(Items.DIAMOND), 5, "plain diamonds to the item filter");
+
+        // Damage counts too.
+        ItemStack worn = new ItemStack(Items.IRON_PICKAXE);
+        worn.setDamageValue(10);
+        FilterEntry wornExact = FilterEntry.exact(worn);
+        helper.assertTrue(wornExact.matches(worn.copy()), "same damage");
+        helper.assertFalse(wornExact.matches(new ItemStack(Items.IRON_PICKAXE)), "undamaged doesn't match");
+
+        var tag = lucky.saveWithoutMetadata(helper.getLevel().registryAccess());
+        BlockPos other = new BlockPos(2, 1, 2);
+        helper.setBlock(other, ModRegistry.LAZY_CHEST);
+        LazyChestBlockEntity loaded = helper.getBlockEntity(other);
+        loaded.loadWithComponents(tag, helper.getLevel().registryAccess());
+        helper.assertValueEqual(loaded.rules(), lucky.rules(), "exact filter saved and loaded");
+        helper.assertTrue(loaded.rules().filters().get(0).matches(named), "still matches after loading");
+
+        // Adding from the cursor keeps the stack, so the exact step is there.
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        StorageRulesMenu menu = new StorageRulesMenu(0, player.getInventory(), any, null, StorageRulesMenu.ORIGIN_CHEST);
+        menu.setCarried(worn.copy());
+        menu.handleAction(StorageRulesMenu.ADD_CARRIED, 0, "");
+        menu.handleAction(StorageRulesMenu.CYCLE_ENTRY, 1, "");
+        helper.assertValueEqual(any.rules().filters().get(1).kind(), FilterEntry.Kind.EXACT, "cursor stack cycled to exact");
+        helper.succeed();
+    }
+
+    /** Dragging in the Chest Manager renumbers the priorities of one role's storages (decision 62). */
+    public static void managerReorderSetsPriorities(GameTestHelper helper) {
+        StorageControllerBlockEntity controller = controller(helper);
+        LazyChestBlockEntity a = chest(helper, controller, 0, filtered(item(Items.DIAMOND)).withPriority(7));
+        LazyChestBlockEntity b = chest(helper, controller, 1, filtered(item(Items.EMERALD)));
+        LazyChestBlockEntity c = chest(helper, controller, 2, filtered(item(Items.GOLD_INGOT)).withPriority(3));
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        com.lazystorage.storage.ControllerMenu menu = new com.lazystorage.storage.ControllerMenu(0, player.getInventory(), controller);
+
+        menu.reorderMembers(List.of(b.getBlockPos(), c.getBlockPos(), a.getBlockPos()));
+        helper.assertValueEqual(b.rules().priority(), 2, "top gets the highest");
+        helper.assertValueEqual(c.rules().priority(), 1, "middle");
+        helper.assertValueEqual(a.rules().priority(), 0, "bottom");
+        helper.assertValueEqual(b.rules().filters().size(), 1, "filters untouched");
+
+        c.setRules(StorageRules.DEFAULT.withRole(StorageRole.GENERAL));
+        menu.reorderMembers(List.of(a.getBlockPos(), c.getBlockPos()));
+        helper.assertValueEqual(a.rules().priority(), 0, "mixed roles are ignored");
+        menu.reorderMembers(List.of(a.getBlockPos(), helper.absolutePos(new BlockPos(2, 2, 2))));
+        helper.assertValueEqual(a.rules().priority(), 0, "unlinked positions are ignored");
+        helper.succeed();
+    }
+
     // ---- helpers ----------------------------------------------------------------------------------------------
 
     private static StorageControllerBlockEntity controller(GameTestHelper helper) {

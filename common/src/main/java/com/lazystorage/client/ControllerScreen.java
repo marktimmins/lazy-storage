@@ -80,6 +80,8 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
     private static final int PANEL_WIDTH = ControllerMenu.PANEL_WIDTH;
     private static final int PANEL_HEIGHT = 148;
     private static final int PANEL_COLOR = 0xFFC6C6C6;
+    /** Icon buttons (Deposit, Only stored, Sort All) on the right of the "Inventory" label row; tooltips say what they do. */
+    private static final int ICON_BUTTON = 11;
     /** Room for the terminal's tabs on its left. */
     private static final int TABS_WIDTH = 22;
     /** Width of terminal plus crafting panel, without the book. */
@@ -133,6 +135,12 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
 
     private EditBox searchBox;
     private final List<Button> tabButtons = new ArrayList<>();
+    /** Chest Manager drag-to-reorder (decision 62): the row pressed, where, and whether it's being dragged yet. */
+    @Nullable
+    private MemberInfo pressedMember;
+    private double pressedY;
+    private double dragMouseY;
+    private boolean draggingMember;
     private List<MemberInfo> managerView = List.of();
     @Nullable
     private List<MemberInfo> managerViewFrom;
@@ -140,6 +148,8 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
     private Button searchModeButton;
     private Button sortButton;
     private Button sortAllButton;
+    private Button depositButton;
+    private Button onlyStoredButton;
     private ViewSort viewSort = ViewSort.NAME;
     private int scrollRow;
     private boolean draggingScrollbar;
@@ -202,7 +212,7 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
         recipeBook.init(bookWidth, bookHeight, minecraft, widthTooNarrow, menu);
         bookContentsFrom = menu.clientContents();
 
-        searchBox = new EditBox(font, leftPos + 8, topPos + 4, 110, 11, Component.translatable("lazystorage.gui.search"));
+        searchBox = new EditBox(font, leftPos + 8, topPos + 4, 150, 11, Component.translatable("lazystorage.gui.search"));
         searchBox.setValue(query);
         searchBox.setMaxLength(64);
         searchBox.setBordered(true);
@@ -220,14 +230,14 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
                     searchBox.setFocused(typing);
                     setFocused(typing ? searchBox : null);
                 })
-                .bounds(leftPos + 120, topPos + 3, 13, 13)
+                .bounds(leftPos + 161, topPos + 4, 11, 11)
                 .tooltip(searchModeTooltip())
                 .build());
         sortButton = addRenderableWidget(Button.builder(viewSort.label(), b -> {
                     viewSort = ViewSort.values()[(viewSort.ordinal() + 1) % ViewSort.values().length];
                     b.setMessage(viewSort.label());
                 })
-                .bounds(leftPos + 135, topPos + 3, 37, 13)
+                .bounds(TopButtons.labelX(leftPos + TERMINAL_WIDTH), TopButtons.y(topPos), TopButtons.LABEL_WIDTH, TopButtons.HEIGHT)
                 .tooltip(Tooltip.create(Component.translatable("lazystorage.gui.view_sort.tooltip")))
                 .build());
         tabButtons.clear();
@@ -238,16 +248,24 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
                     .build()));
         }
         setTab(tab);
-        sortAllButton = addRenderableWidget(Button.builder(Component.translatable("lazystorage.gui.sort_all"),
-                        b -> send(ControllerMenu.SORT_ALL, ItemStack.EMPTY))
-                .bounds(leftPos + TERMINAL_WIDTH - 8 - 44 - 2 - 62, topPos + inventoryLabelY - 3, 62, 12)
-                .tooltip(Tooltip.create(Component.translatable("lazystorage.gui.sort_all.tooltip")))
+        // Above the terminal, right-aligned (decision 64): the view order, then Sort All.
+        sortAllButton = addRenderableWidget(Button.builder(Component.empty(), b -> send(ControllerMenu.SORT_ALL, ItemStack.EMPTY))
+                .bounds(TopButtons.iconX(leftPos + TERMINAL_WIDTH), TopButtons.y(topPos), TopButtons.ICON_WIDTH, TopButtons.HEIGHT)
                 .build());
-        addRenderableWidget(Button.builder(Component.translatable("lazystorage.gui.deposit"),
-                        b -> send(ControllerMenu.DEPOSIT_INVENTORY, ItemStack.EMPTY))
-                .bounds(leftPos + TERMINAL_WIDTH - 8 - 44, topPos + inventoryLabelY - 3, 44, 12)
-                .tooltip(Tooltip.create(Component.translatable("lazystorage.gui.deposit.tooltip")))
+        // Right of the inventory label: Deposit, then Only stored.
+        int buttonY = topPos + inventoryLabelY - 2; // a pixel clear of the grids above and below
+        int right = leftPos + TERMINAL_WIDTH - 8;
+        onlyStoredButton = addRenderableWidget(Button.builder(Component.empty(), b -> {
+                    ClientConfig.setDepositOnlyStored(!ClientConfig.depositOnlyStored());
+                    updateDepositButtons();
+                })
+                .bounds(right - ICON_BUTTON, buttonY, ICON_BUTTON, ICON_BUTTON)
                 .build());
+        depositButton = addRenderableWidget(Button.builder(Component.empty(),
+                        b -> send(ClientConfig.depositOnlyStored() ? ControllerMenu.DEPOSIT_STORED : ControllerMenu.DEPOSIT_INVENTORY, ItemStack.EMPTY))
+                .bounds(right - 2 * ICON_BUTTON - 1, buttonY, ICON_BUTTON, ICON_BUTTON)
+                .build());
+        updateDepositButtons();
 
         clearButton = addRenderableWidget(Button.builder(Component.empty(), b -> send(ControllerMenu.CLEAR_GRID, ItemStack.EMPTY))
                 .bounds(leftPos + PANEL_LEFT + PANEL_WIDTH - 17, topPos + 4, 11, 11)
@@ -275,6 +293,14 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
     @Override
     protected void containerTick() {
         super.containerTick();
+        if (draggingMember) {
+            int top = topPos + GRID_TOP - 1;
+            if (dragMouseY < top + 6) {
+                scrollRow = Math.max(0, scrollRow - 1);
+            } else if (dragMouseY > top + GRID_HEIGHT - 6) {
+                scrollRow = Math.min(maxScrollRow(), scrollRow + 1);
+            }
+        }
         recipeBook.tick();
         // The book counts the network's items too, so recount when they change.
         if (menu.clientContents() != bookContentsFrom) {
@@ -535,7 +561,8 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
      * book, when open beside the terminal, is inside imageWidth.)
      */
     public List<Rect2i> extraAreas() {
-        return List.of(new Rect2i(leftPos - 22, topPos + 4, 20, Tab.values().length * TAB_SPACING - 2));
+        return List.of(new Rect2i(leftPos - 22, topPos + 4, 20, Tab.values().length * TAB_SPACING - 2),
+                TopButtons.area(leftPos + TERMINAL_WIDTH, topPos));
     }
 
     private int bookTop() {
@@ -548,8 +575,10 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         int progress = menu.sortProgress();
         sortAllButton.active = progress < 0;
-        sortAllButton.setMessage(progress < 0 ? Component.translatable("lazystorage.gui.sort_all")
-                : Component.translatable("lazystorage.gui.sort_all.running", progress));
+        sortAllButton.setTooltip(Tooltip.create(progress < 0
+                ? Component.translatable("lazystorage.gui.sort_all").withStyle(ChatFormatting.YELLOW).append("\n")
+                        .append(Component.translatable("lazystorage.gui.sort_all.tooltip").withStyle(ChatFormatting.GRAY))
+                : Component.translatable("lazystorage.gui.sort_all.running", progress)));
         if (recipeBook.isVisible() && widthTooNarrow) {
             renderTransparentBackground(graphics); // not renderBackground: that draws the terminal too
             recipeBook.render(graphics, mouseX, mouseY, partialTick);
@@ -561,6 +590,7 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
                 drawKeyboardIcon(graphics);
             }
             drawClearIcon(graphics);
+            drawStorageIcons(graphics, menu.sortProgress());
             for (Tab t : Tab.values()) {
                 Button button = tabButtons.get(t.ordinal());
                 graphics.renderItem(t.icon(), button.getX() + 2, button.getY() + 2);
@@ -591,6 +621,9 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
     }
 
     private void renderTerminalTooltips(GuiGraphics graphics, int mouseX, int mouseY) {
+        if (draggingMember) {
+            return;
+        }
         if (managerOpen() && !searchBox.isMouseOver(mouseX, mouseY)) {
             MemberInfo member = memberAt(mouseX, mouseY);
             if (member != null) {
@@ -771,13 +804,7 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
 
     /** The crafting panel: a vanilla-style raised panel with slot frames, an arrow and a big result frame. */
     private void renderCraftingPanel(GuiGraphics graphics) {
-        int x = leftPos + PANEL_LEFT;
-        int y = topPos;
-        graphics.fill(x + 1, y, x + PANEL_WIDTH - 1, y + PANEL_HEIGHT, 0xFF000000);
-        graphics.fill(x, y + 1, x + PANEL_WIDTH, y + PANEL_HEIGHT - 1, 0xFF000000);
-        graphics.fill(x + 1, y + 1, x + PANEL_WIDTH - 1, y + PANEL_HEIGHT - 1, 0xFF555555);
-        graphics.fill(x + 1, y + 1, x + PANEL_WIDTH - 2, y + PANEL_HEIGHT - 2, 0xFFFFFFFF);
-        graphics.fill(x + 2, y + 2, x + PANEL_WIDTH - 2, y + PANEL_HEIGHT - 2, PANEL_COLOR);
+        drawPanel(graphics, leftPos + PANEL_LEFT, topPos, PANEL_WIDTH, PANEL_HEIGHT);
         for (int i = ControllerMenu.CRAFT_SLOT_START; i < ControllerMenu.CRAFT_SLOT_END; i++) {
             Slot slot = menu.slots.get(i);
             drawSlotFrame(graphics, leftPos + slot.x - 1, topPos + slot.y - 1, 18);
@@ -791,6 +818,74 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
             int half = 5 - row;
             graphics.fill(ax - half, ay + 6 + row, ax + half, ay + 7 + row, 0xFF8B8B8B);
         }
+    }
+
+    /** Deposit's and Only stored's tooltips follow the saved mode (decision 63). */
+    private void updateDepositButtons() {
+        boolean only = ClientConfig.depositOnlyStored();
+        depositButton.setTooltip(Tooltip.create(Component.translatable("lazystorage.gui.deposit").withStyle(ChatFormatting.YELLOW)
+                .append("\n").append(Component.translatable(only ? "lazystorage.gui.deposit.tooltip.stored"
+                        : "lazystorage.gui.deposit.tooltip").withStyle(ChatFormatting.GRAY))));
+        onlyStoredButton.setTooltip(Tooltip.create(Component.translatable("lazystorage.gui.deposit.only_stored")
+                .withStyle(ChatFormatting.YELLOW).append("\n").append(Component.translatable(only
+                        ? "lazystorage.gui.deposit.only_stored.on" : "lazystorage.gui.deposit.only_stored.off")
+                        .withStyle(ChatFormatting.GRAY))));
+    }
+
+    /**
+     * Pixel icons on the three buttons (7x7 each):
+     * <pre>
+     * Deposit        Only stored    Sort All
+     * ...#...        #######        #######
+     * ...#...        .#####.        .......
+     * .#.#.#.        ..###..        #####..
+     * ..###..        ...#...        .......
+     * ...#...        ...#...        ###....
+     * #.....#        ...#...        .......
+     * #######        ....... (lit green when on)
+     * </pre>
+     * Sort All shows a progress bar along its bottom while sorting.
+     */
+    private void drawStorageIcons(GuiGraphics graphics, int progress) {
+        int idle = 0xFFE0E0E0;
+        int hover = 0xFFFFFFA0;
+
+        int x = depositButton.getX() + 2;
+        int y = depositButton.getY() + 2;
+        int c = depositButton.isHoveredOrFocused() ? hover : idle;
+        graphics.fill(x + 3, y, x + 4, y + 5, c);
+        graphics.fill(x + 1, y + 2, x + 2, y + 3, c);
+        graphics.fill(x + 5, y + 2, x + 6, y + 3, c);
+        graphics.fill(x + 2, y + 3, x + 5, y + 4, c);
+        graphics.fill(x, y + 5, x + 1, y + 7, c);
+        graphics.fill(x + 6, y + 5, x + 7, y + 7, c);
+        graphics.fill(x, y + 6, x + 7, y + 7, c);
+
+        x = onlyStoredButton.getX() + 2;
+        y = onlyStoredButton.getY() + 2;
+        c = ClientConfig.depositOnlyStored() ? 0xFF55FF55 : onlyStoredButton.isHoveredOrFocused() ? hover : 0xFF8A8A8A;
+        graphics.fill(x, y, x + 7, y + 1, c);
+        graphics.fill(x + 1, y + 1, x + 6, y + 2, c);
+        graphics.fill(x + 2, y + 2, x + 5, y + 3, c);
+        graphics.fill(x + 3, y + 3, x + 4, y + 6, c);
+
+        TopButtons.drawSortIcon(graphics, sortAllButton, progress >= 0);
+        if (progress >= 0) {
+            int left = sortAllButton.getX() + 2;
+            int width = sortAllButton.getWidth() - 4;
+            int bottom = sortAllButton.getY() + sortAllButton.getHeight() - 1;
+            graphics.fill(left, bottom - 2, left + width, bottom, 0xFF303030);
+            graphics.fill(left, bottom - 2, left + width * progress / 100, bottom, 0xFF55FF55);
+        }
+    }
+
+    /** A vanilla-style raised panel. */
+    private static void drawPanel(GuiGraphics graphics, int x, int y, int width, int height) {
+        graphics.fill(x + 1, y, x + width - 1, y + height, 0xFF000000);
+        graphics.fill(x, y + 1, x + width, y + height - 1, 0xFF000000);
+        graphics.fill(x + 1, y + 1, x + width - 1, y + height - 1, 0xFF555555);
+        graphics.fill(x + 1, y + 1, x + width - 2, y + height - 2, 0xFFFFFFFF);
+        graphics.fill(x + 2, y + 2, x + width - 2, y + height - 2, PANEL_COLOR);
     }
 
     /** A recessed vanilla slot frame of {@code size} pixels. */
@@ -814,7 +909,15 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
         if (isOverGrid(mouseX, mouseY)) {
             searchBox.setFocused(false);
             if (managerOpen()) {
-                clickMember(memberAt(mouseX, mouseY), mouseX, button);
+                MemberInfo member = memberAt(mouseX, mouseY);
+                if (button == 0 && member != null && canDrag(member) && !isOverLocate(mouseX) && !isOverSort(member, mouseX)) {
+                    pressedMember = member; // a click (edit) or the start of a drag: decided on release
+                    pressedY = mouseY;
+                    dragMouseY = mouseY;
+                    draggingMember = false;
+                } else {
+                    clickMember(member, mouseX, button);
+                }
             } else if (tab.grouped()) {
                 clickSection(rowAt(mouseX, mouseY), entryAt(mouseX, mouseY), button);
             } else {
@@ -968,11 +1071,13 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
             }
             return;
         }
-        MemberInfo hovered = memberAt(mouseX, mouseY);
+        MemberInfo hovered = draggingMember ? null : memberAt(mouseX, mouseY);
         for (int row = 0; row < MANAGER_ROWS && scrollRow + row < view.size(); row++) {
             MemberInfo member = view.get(scrollRow + row);
             int y = top + row * 18;
-            graphics.fill(left, y, left + ROW_WIDTH, y + 18, member == hovered ? 0xFFA8A8A8 : (row % 2 == 0 ? 0xFF9A9A9A : 0xFF8F8F8F));
+            boolean lifted = draggingMember && pressedMember != null && member.pos().equals(pressedMember.pos());
+            graphics.fill(left, y, left + ROW_WIDTH, y + 18, lifted ? 0xFF6F6F6F
+                    : member == hovered ? 0xFFA8A8A8 : (row % 2 == 0 ? 0xFF9A9A9A : 0xFF8F8F8F));
             graphics.renderItem(member.icon(), left + 1, y + 1);
             int nameRight = left + LOCATE_X - 2;
             if (member.totalSlots() > 0) {
@@ -988,6 +1093,74 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
             }
             drawLocateIcon(graphics, left + LOCATE_X + 2, y + 5, member == hovered && isOverLocate(mouseX));
         }
+        if (draggingMember && pressedMember != null) {
+            int target = dropIndex(pressedMember, dragMouseY);
+            int lineY = top + (target - scrollRow) * 18;
+            if (lineY >= top - 1 && lineY <= top + GRID_HEIGHT) {
+                graphics.fill(left, lineY - 1, left + ROW_WIDTH, lineY + 1, 0xFFFFFF60);
+            }
+            // The lifted row follows the mouse.
+            int ghostY = (int) dragMouseY - 9;
+            graphics.pose().pushPose();
+            graphics.pose().translate(0, 0, 200);
+            graphics.fill(left, ghostY, left + ROW_WIDTH, ghostY + 18, 0xC0303030);
+            graphics.renderItem(pressedMember.icon(), left + 1, ghostY + 1);
+            graphics.drawString(font, font.plainSubstrByWidth(pressedMember.name().getString(), ROW_WIDTH - 24), left + 20, ghostY + 5, 0xFFFFFF, true);
+            graphics.pose().popPose();
+        }
+    }
+
+    /** Rows can be dragged when the storage is loaded and no search is narrowing the list. */
+    private boolean canDrag(MemberInfo member) {
+        return member.online() && searchBox.getValue().trim().isEmpty();
+    }
+
+    /** The [start, end) range of rows sharing the dragged row's role (drags stay inside it). */
+    private int[] roleRange(MemberInfo member) {
+        List<MemberInfo> view = managerView();
+        int start = -1;
+        int end = -1;
+        for (int i = 0; i < view.size(); i++) {
+            MemberInfo m = view.get(i);
+            if (m.online() && m.rules().role() == member.rules().role()) {
+                if (start < 0) {
+                    start = i;
+                }
+                end = i + 1;
+            }
+        }
+        return new int[]{Math.max(0, start), Math.max(0, end)};
+    }
+
+    /** The row boundary (0 = above the first row) the dragged row would drop at, kept within its role. */
+    private int dropIndex(MemberInfo member, double mouseY) {
+        int top = topPos + GRID_TOP - 1;
+        int boundary = (int) Math.floor((mouseY - top) / 18.0 + 0.5) + scrollRow;
+        int[] range = roleRange(member);
+        return Math.max(range[0], Math.min(range[1], boundary));
+    }
+
+    /** Sends the role's new order; the server renumbers priorities to match (decision 62). */
+    private void dropMember(MemberInfo member, double mouseY) {
+        List<MemberInfo> view = managerView();
+        int[] range = roleRange(member);
+        List<BlockPos> order = new ArrayList<>();
+        for (int i = range[0]; i < range[1]; i++) {
+            order.add(view.get(i).pos());
+        }
+        int from = order.indexOf(member.pos());
+        int to = dropIndex(member, mouseY) - range[0];
+        if (from < 0) {
+            return;
+        }
+        if (to > from) {
+            to--;
+        }
+        if (to == from) {
+            return;
+        }
+        order.add(to, order.remove(from));
+        Services.PLATFORM.sendToServer(new com.lazystorage.network.ReorderMembersPayload(order));
     }
 
     /** "Filtered · P5 · 3 filters", or "Not loaded". */
@@ -1008,6 +1181,9 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
         }
         lines.add(Component.translatable(overLocate ? "lazystorage.gui.manager.locate" : overSort ? "lazystorage.gui.manager.sort" : member.online()
                 ? "lazystorage.gui.manager.edit" : "lazystorage.gui.manager.offline_edit").withStyle(ChatFormatting.YELLOW));
+        if (!overLocate && !overSort && canDrag(member)) {
+            lines.add(Component.translatable("lazystorage.gui.manager.drag").withStyle(ChatFormatting.YELLOW));
+        }
         return lines;
     }
 
@@ -1082,6 +1258,13 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (pressedMember != null) {
+            dragMouseY = mouseY;
+            if (!draggingMember && Math.abs(mouseY - pressedY) > 4) {
+                draggingMember = true;
+            }
+            return true;
+        }
         if (draggingScrollbar) {
             scrollToMouse(mouseY);
             return true;
@@ -1091,6 +1274,18 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (pressedMember != null && button == 0) {
+            MemberInfo member = pressedMember;
+            boolean dragged = draggingMember;
+            pressedMember = null;
+            draggingMember = false;
+            if (dragged) {
+                dropMember(member, mouseY);
+            } else {
+                clickMember(member, mouseX, 0);
+            }
+            return true;
+        }
         draggingScrollbar = false;
         return super.mouseReleased(mouseX, mouseY, button);
     }

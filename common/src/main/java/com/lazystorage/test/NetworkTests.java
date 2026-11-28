@@ -218,6 +218,26 @@ public final class NetworkTests {
         helper.succeed();
     }
 
+    /** Deposit with "Only stored" on stores only item types the network already holds; the hotbar stays put. */
+    public static void depositOnlyStored(GameTestHelper helper) {
+        StorageNetwork network = twoChestNetwork(helper);
+        network.chests().get(0).setItem(0, new ItemStack(Items.COBBLESTONE, 10));
+        StorageControllerBlockEntity controller = helper.getBlockEntity(CONTROLLER);
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        ControllerMenu menu = new ControllerMenu(0, player.getInventory(), controller);
+        player.getInventory().items.set(9, new ItemStack(Items.COBBLESTONE, 20));
+        player.getInventory().items.set(10, new ItemStack(Items.DIAMOND, 3));
+        player.getInventory().items.set(0, new ItemStack(Items.COBBLESTONE, 5)); // hotbar
+
+        menu.handleAction(ControllerMenu.DEPOSIT_STORED, ItemStack.EMPTY);
+        helper.assertValueEqual(controller.network().count(new ItemStack(Items.COBBLESTONE)), 30L, "stored cobblestone deposited");
+        helper.assertValueEqual(player.getInventory().countItem(Items.DIAMOND), 3, "new diamonds stay with the player");
+        helper.assertValueEqual(player.getInventory().countItem(Items.COBBLESTONE), 5, "hotbar left alone");
+        menu.handleAction(ControllerMenu.DEPOSIT_INVENTORY, ItemStack.EMPTY);
+        helper.assertValueEqual(player.getInventory().countItem(Items.DIAMOND), 0, "plain Deposit stores everything");
+        helper.succeed();
+    }
+
     // ---- helpers ----------------------------------------------------------------------------------------------
 
     private static StorageNetwork twoChestNetwork(GameTestHelper helper) {

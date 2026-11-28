@@ -52,7 +52,8 @@ Guidance for Claude (and other contributors) working on **Lazy Storage**, a Mine
 | `common/.../network/` | Custom payloads (registered in both loader entry points). S2C payload handlers live in `client/ClientPayloadHandlers`. |
 | `common/.../test/` | GameTest bodies, shared by both loaders |
 | `docs/wiki/` | Player wiki (GitHub-wiki file names, so it can be pushed to a GitHub wiki unchanged) |
-| `scripts/` | Dev helper scripts |
+| `scripts/` | Dev helper scripts (`gen_textures.py`, `gen_icon.py`, `gen_test_holders.py`) |
+| `docs/publishing/` | Store page text, icon, screenshot list, release setup. Releases: `.github/workflows/release.yml` publishes when `version` in `gradle.properties` changes on `main` (add a `CHANGELOG.md` section first). |
 
 ## Commands
 
@@ -64,6 +65,7 @@ Guidance for Claude (and other contributors) working on **Lazy Storage**, a Mine
 ./gradlew :fabric:runGametest
 python scripts/gen_test_holders.py       # regenerate both loaders' GameTest holders
 python scripts/gen_textures.py           # regenerate all textures
+python scripts/gen_icon.py               # regenerate the mod icon (in-game 128px + docs/publishing 512px)
 ```
 
 - Dev clients load one recipe viewer, picked by `dev_recipe_viewer` in `gradle.properties` (`jei`, `emi`, `rei`,
@@ -144,6 +146,9 @@ python scripts/gen_textures.py           # regenerate all textures
 
 - **Mod jars built with a newer Fabric Loom fail the Fabric build** ("Mod was built with a newer version of Loom").
   Check a dependency's `Fabric-Loom-Version` manifest entry before bumping it (that's why JEI is pinned, SPEC decision 47).
+- **A widget registered with `addWidget`/`addRenderableWidget` takes clicks whenever `visible` is true, drawn or not.**
+  Popups (e.g. `ItemPicker`'s search box) must set `visible = false` while closed, or they silently swallow clicks on
+  the slots underneath.
 - **Terminal slot order matches vanilla's crafting table** (result 0, grid 1-9, inventory 10-45). The recipe book
   and recipe viewers rely on it.
 

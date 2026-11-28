@@ -27,8 +27,9 @@ don't join up when placed side by side.
 
 ## 4. Keep it tidy
 
-Click **Sort** in the chest screen, or **middle-click** anywhere over the chest's slots. The button next to Sort
-chooses how the chest sorts: by Name, Mod, Count or Type.
+Click **Sort** (the bars icon just above the chest screen's top-right corner), or **middle-click** anywhere over
+the chest's slots (you can rebind it in Controls). The button next to Sort chooses how the chest sorts: by Name,
+Mod, Count or Type.
 
 ## 5. See everything in one place
 

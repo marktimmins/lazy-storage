@@ -86,4 +86,14 @@ public class FabricRoutingTests implements FabricGameTest {
     public void managerListsMembers(GameTestHelper helper) {
         RoutingTests.managerListsMembers(helper);
     }
+
+    @GameTest(template = TEMPLATE)
+    public void exactFiltersMatchComponents(GameTestHelper helper) {
+        RoutingTests.exactFiltersMatchComponents(helper);
+    }
+
+    @GameTest(template = TEMPLATE)
+    public void managerReorderSetsPriorities(GameTestHelper helper) {
+        RoutingTests.managerReorderSetsPriorities(helper);
+    }
 }

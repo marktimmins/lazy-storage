@@ -13,6 +13,8 @@ import com.lazystorage.registry.ModRegistry;
 import com.lazystorage.network.NetworkContentsPayload;
 import com.lazystorage.network.NetworkGroupsPayload;
 import com.lazystorage.network.ServerConfigPayload;
+import com.lazystorage.client.LazyKeys;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import com.lazystorage.network.NetworkMembersPayload;
 import com.lazystorage.network.RulesStatePayload;
 import com.lazystorage.client.StorageRulesScreen;
@@ -27,6 +29,7 @@ public class LazyStorageFabricClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        KeyBindingHelper.registerKeyBinding(LazyKeys.SORT);
         MenuScreens.register(ModRegistry.LAZY_CHEST_MENU, LazyChestScreen::new);
         MenuScreens.register(ModRegistry.CONTROLLER_MENU, ControllerScreen::new);
         MenuScreens.register(ModRegistry.STORAGE_RULES_MENU, StorageRulesScreen::new);

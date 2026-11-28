@@ -3,6 +3,8 @@ package com.lazystorage.neoforge;
 import com.lazystorage.LazyStorage;
 import com.lazystorage.client.ControllerScreen;
 import com.lazystorage.client.LazyConfigScreen;
+import com.lazystorage.client.LazyKeys;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
@@ -36,6 +38,11 @@ public final class LazyStorageNeoForgeClient {
     static void onClientSetup(FMLClientSetupEvent event) {
         ModList.get().getModContainerById(LazyStorage.MOD_ID).ifPresent(container -> container.registerExtensionPoint(
                 IConfigScreenFactory.class, (mod, parent) -> new LazyConfigScreen(parent)));
+    }
+
+    @SubscribeEvent
+    static void onRegisterKeys(RegisterKeyMappingsEvent event) {
+        event.register(LazyKeys.SORT);
     }
 
     @SubscribeEvent

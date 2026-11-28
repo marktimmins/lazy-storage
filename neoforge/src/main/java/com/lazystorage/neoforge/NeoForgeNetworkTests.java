@@ -62,6 +62,11 @@ public final class NeoForgeNetworkTests {
     }
 
     @GameTest(template = LazyChestTests.EMPTY_TEMPLATE)
+    public static void depositOnlyStored(GameTestHelper helper) {
+        NetworkTests.depositOnlyStored(helper);
+    }
+
+    @GameTest(template = LazyChestTests.EMPTY_TEMPLATE)
     public static void rangeUpgradeBySneakClick(GameTestHelper helper) {
         NetworkTests.rangeUpgradeBySneakClick(helper);
     }

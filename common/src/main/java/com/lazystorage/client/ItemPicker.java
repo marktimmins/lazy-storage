@@ -71,6 +71,9 @@ public final class ItemPicker {
         search.setHint(Component.translatable("lazystorage.gui.rules.item_search").withStyle(ChatFormatting.DARK_GRAY));
         search.setValue(text);
         search.setResponder(s -> refresh());
+        // Registered as a screen widget, so it must be hidden while closed: otherwise it sits invisibly over the
+        // slots under it and swallows their clicks.
+        search.visible = open;
         return search;
     }
 
@@ -84,6 +87,7 @@ public final class ItemPicker {
 
     public void open() {
         open = true;
+        search.visible = true;
         search.setValue("");
         refresh();
     }
@@ -91,6 +95,7 @@ public final class ItemPicker {
     public void close() {
         open = false;
         search.setFocused(false);
+        search.visible = false;
     }
 
     public boolean isOver(double mouseX, double mouseY) {

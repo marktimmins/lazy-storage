@@ -1,0 +1,127 @@
+name: Release
+
+# Publishes a new version when the version in gradle.properties changes on main:
+#   1. The Build workflow (build + GameTests on both loaders) must pass for the push.
+#   2. If tag v<version> doesn't exist yet: build, tag, create a GitHub Release with both jars, and upload them to
+#      Modrinth and CurseForge.
+#   3. Pushes that don't change the version do nothing here.
+#
+# Setup (see docs/publishing/README.md):
+#   - Repository variable PUBLISH = true turns this on (nothing is released until then).
+#   - Variables MODRINTH_ID and CURSEFORGE_ID, secrets MODRINTH_TOKEN and CURSEFORGE_TOKEN. A site without its token
+#     is skipped, so this also works with only a GitHub Release.
+
+on:
+  workflow_run:
+    workflows: [Build]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: >-
+      vars.PUBLISH == 'true' && (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-latest
+    env:
+      HAS_MODRINTH: ${{ secrets.MODRINTH_TOKEN != '' && vars.MODRINTH_ID != '' }}
+      HAS_CURSEFORGE: ${{ secrets.CURSEFORGE_TOKEN != '' && vars.CURSEFORGE_ID != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 0
+
+      - name: Read version
+        id: version
+        run: |
+          version=$(grep '^version=' gradle.properties | cut -d= -f2 | tr -d '\r ')
+          mc=$(grep '^minecraft_version=' gradle.properties | cut -d= -f2 | tr -d '\r ')
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "mc=$mc" >> "$GITHUB_OUTPUT"
+          if git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
+            echo "new=false" >> "$GITHUB_OUTPUT"
+            echo "v$version is already released. Bump 'version' in gradle.properties to publish a new one."
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-java@v4
+        if: steps.version.outputs.new == 'true'
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+        if: steps.version.outputs.new == 'true'
+
+      - name: Build
+        if: steps.version.outputs.new == 'true'
+        run: |
+          chmod +x gradlew
+          ./gradlew build --console=plain
+
+      - name: Release notes
+        if: steps.version.outputs.new == 'true'
+        run: |
+          # The CHANGELOG.md section for this version ("## 1.0.0 ..." up to the next "## ").
+          awk -v v="${{ steps.version.outputs.version }}" '
+            /^## / { inside = (index($0, "## " v) == 1 || index($0, "## [" v "]") == 1); next }
+            inside { print }' CHANGELOG.md > release-notes.md
+          if [ ! -s release-notes.md ]; then echo "See CHANGELOG.md." > release-notes.md; fi
+          cat release-notes.md
+
+      - name: GitHub Release
+        if: steps.version.outputs.new == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.version.outputs.version }}
+          target_commitish: ${{ github.event.workflow_run.head_sha || github.sha }}
+          name: Lazy Storage ${{ steps.version.outputs.version }}
+          body_path: release-notes.md
+          files: |
+            fabric/build/libs/lazystorage-fabric-${{ steps.version.outputs.mc }}-${{ steps.version.outputs.version }}.jar
+            neoforge/build/libs/lazystorage-neoforge-${{ steps.version.outputs.mc }}-${{ steps.version.outputs.version }}.jar
+
+      - name: Publish Fabric to Modrinth / CurseForge
+        if: steps.version.outputs.new == 'true' && (env.HAS_MODRINTH == 'true' || env.HAS_CURSEFORGE == 'true')
+        uses: Kir-Antipov/mc-publish@v3.3
+        with:
+          modrinth-id: ${{ env.HAS_MODRINTH == 'true' && vars.MODRINTH_ID || '' }}
+          modrinth-token: ${{ env.HAS_MODRINTH == 'true' && secrets.MODRINTH_TOKEN || '' }}
+          curseforge-id: ${{ env.HAS_CURSEFORGE == 'true' && vars.CURSEFORGE_ID || '' }}
+          curseforge-token: ${{ env.HAS_CURSEFORGE == 'true' && secrets.CURSEFORGE_TOKEN || '' }}
+          files: fabric/build/libs/lazystorage-fabric-${{ steps.version.outputs.mc }}-${{ steps.version.outputs.version }}.jar
+          name: Lazy Storage ${{ steps.version.outputs.version }} (Fabric)
+          version: ${{ steps.version.outputs.version }}+fabric
+          changelog-file: release-notes.md
+          loaders: fabric
+          game-versions: ${{ steps.version.outputs.mc }}
+          java: 21
+          dependencies: |
+            fabric-api(required){modrinth:P7dR8mSH}{curseforge:306612}
+            modmenu(optional){modrinth:mOgUt4GM}{curseforge:308702}
+
+      - name: Publish NeoForge to Modrinth / CurseForge
+        if: steps.version.outputs.new == 'true' && (env.HAS_MODRINTH == 'true' || env.HAS_CURSEFORGE == 'true')
+        uses: Kir-Antipov/mc-publish@v3.3
+        with:
+          modrinth-id: ${{ env.HAS_MODRINTH == 'true' && vars.MODRINTH_ID || '' }}
+          modrinth-token: ${{ env.HAS_MODRINTH == 'true' && secrets.MODRINTH_TOKEN || '' }}
+          curseforge-id: ${{ env.HAS_CURSEFORGE == 'true' && vars.CURSEFORGE_ID || '' }}
+          curseforge-token: ${{ env.HAS_CURSEFORGE == 'true' && secrets.CURSEFORGE_TOKEN || '' }}
+          files: neoforge/build/libs/lazystorage-neoforge-${{ steps.version.outputs.mc }}-${{ steps.version.outputs.version }}.jar
+          name: Lazy Storage ${{ steps.version.outputs.version }} (NeoForge)
+          version: ${{ steps.version.outputs.version }}+neoforge
+          changelog-file: release-notes.md
+          loaders: neoforge
+          game-versions: ${{ steps.version.outputs.mc }}
+          java: 21

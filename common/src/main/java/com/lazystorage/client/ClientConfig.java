@@ -31,6 +31,8 @@ public final class ClientConfig {
          * false: the search box only takes typing after you click it, so the inventory key (E) closes the terminal.
          */
         boolean terminalSearchAutofocus = true;
+        /** The terminal's Deposit button stores only item types the network already holds (SPEC.md 4.3). */
+        boolean depositOnlyStored = false;
     }
 
     private ClientConfig() {
@@ -38,6 +40,15 @@ public final class ClientConfig {
 
     public static boolean terminalSearchAutofocus() {
         return values().terminalSearchAutofocus;
+    }
+
+    public static boolean depositOnlyStored() {
+        return values().depositOnlyStored;
+    }
+
+    public static void setDepositOnlyStored(boolean value) {
+        values().depositOnlyStored = value;
+        save();
     }
 
     public static void setTerminalSearchAutofocus(boolean value) {

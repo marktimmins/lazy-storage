@@ -467,6 +467,7 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
     private static int kindColor(FilterEntry.Kind kind) {
         return switch (kind) {
             case ITEM -> 0xFF8B8B8B;
+            case EXACT -> 0xFFB59A5A;
             case TAG -> 0xFF7D8DB5;
             case MOD -> 0xFFA084B5;
             case CATEGORY -> 0xFF7FAF7F;
@@ -546,7 +547,9 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
     private List<Component> entryTooltip(FilterEntry entry) {
         List<Component> lines = new ArrayList<>();
         lines.add(switch (entry.kind()) {
-            case ITEM -> entry.displayStack().getHoverName().copy();
+            case ITEM -> entry.source().isEmpty() ? entry.displayStack().getHoverName().copy()
+                    : Component.translatable("lazystorage.filter.any", entry.displayStack().getHoverName());
+            case EXACT -> Component.translatable("lazystorage.filter.exact", entry.displayStack().getHoverName());
             case TAG -> Component.translatable("lazystorage.filter.tag", entry.value());
             case MOD -> Component.translatable("lazystorage.filter.mod", entry.value());
             case CATEGORY -> {
@@ -554,8 +557,17 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
                 yield Component.translatable("lazystorage.filter.category", info == null ? Component.literal(entry.value()) : info.name());
             }
         });
+        if (entry.kind() == FilterEntry.Kind.EXACT) {
+            // What "exactly" means here: the stack's own tooltip lines (enchantments, damage...).
+            List<Component> details = getTooltipFromItem(minecraft, entry.displayStack());
+            for (int i = 1; i < details.size(); i++) {
+                lines.add(details.get(i));
+            }
+            lines.add(Component.translatable("lazystorage.filter.exact.hint").withStyle(ChatFormatting.GRAY));
+        }
         if (entry.icon().isPresent()) {
-            lines.add(Component.translatable("lazystorage.gui.rules.entry.cycle").withStyle(ChatFormatting.GRAY));
+            lines.add(Component.translatable(entry.source().isEmpty() ? "lazystorage.gui.rules.entry.cycle"
+                    : "lazystorage.gui.rules.entry.cycle_exact").withStyle(ChatFormatting.GRAY));
         }
         lines.add(Component.translatable("lazystorage.gui.rules.entry.remove").withStyle(ChatFormatting.GRAY));
         return lines;

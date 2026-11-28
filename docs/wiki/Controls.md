@@ -22,8 +22,8 @@
 |---|---|
 | Click the title ✏️ | Rename (Enter = save, Esc = cancel, empty = remove label) |
 | Tabs on the left | Switch between the chest's items and its [rules](Filters-and-Routing.md) (hopper icon) |
-| **Sort** button / middle-click over chest slots | Sort the chest |
-| Sort-rule button | Cycle Name → Mod → Count → Type |
+| **Sort** button (bars icon above the panel) / sort key over chest slots (middle-click by default) | Sort the chest. Rebind the key in Options → Controls → Key Binds → **Lazy Storage**; a keyboard key works anywhere in the chest screen. |
+| Sort-rule button (above the panel) | Cycle Name → Mod → Count → Type |
 | Click the front icon slot (left, under the tabs) holding an item | Show that item on the chest front (nothing is used up) |
 | Click the front icon slot empty-handed | Choose any item for the chest front from a searchable list |
 | Right-click the front icon slot | Auto → Off; Off or a chosen item → back to Auto |
@@ -56,7 +56,8 @@ lets Mouse Tweaks handle it, in our screens and everywhere else.
 | Left-click the grid holding an item | Store all of it |
 | Right-click the grid holding an item | Store one |
 | Shift + click in your inventory | Store that stack |
-| **Deposit** | Store your inventory except the hotbar |
+| **Deposit** (arrow icon, by the "Inventory" label) | Store your inventory except the hotbar |
+| **Only stored** (funnel icon, right of Deposit) | Toggle: Deposit only stores item types the network already holds (green when on, remembered) |
 | Type (the search box is selected when the terminal opens) | Filter (`word`, `@mod`, `#tag`). Right-click the box to clear it. Esc closes. |
 | ⌨ / E button (next to the search box) | Switch between **typing mode** (default: search selected on open, E types an "e") and **inventory-key mode** (E closes the terminal; click the search box to type) |
 | Name / Count / Mod button | Change the order shown |
@@ -64,7 +65,7 @@ lets Mouse Tweaks handle it, in our screens and everywhere else.
 | Tabs on the left | Switch between **All Items**, **By Category**, **By Chest** and the **Chest Manager** |
 | Click a section header (By Category, By Chest) | Collapse / expand that section |
 | Click a section (By Chest) holding an item | Store it straight into that chest, whatever its filters |
-| **Sort All** button | Reorganise the whole network by its rules (see [Sort All](Storage-Network.md#sort-all)) |
+| **Sort All** button (bars icon above the terminal; shows a progress bar while sorting) | Reorganise the whole network by its rules (see [Sort All](Storage-Network.md#sort-all)) |
 
 ## Terminal crafting grid
 
@@ -83,6 +84,7 @@ lets Mouse Tweaks handle it, in our screens and everywhere else.
 | Input | Action |
 |---|---|
 | Click a row | Edit that storage's rules (**Back** returns here) |
+| Drag a row up or down | Change its priority (within its role; the top gets the highest) |
 | Click the sort icon on a Lazy Chest's row | Sort that chest (same as its own **Sort** button) |
 | Click the target icon on a row | Locate the storage: highlighted through walls for 10 seconds |
 | Type | Filter the list by name |
@@ -94,7 +96,7 @@ lets Mouse Tweaks handle it, in our screens and everywhere else.
 | Click an empty filter slot holding an item | Add that item as a filter |
 | Click an empty filter slot empty-handed | Pick from every item in the game (type to search, Shift + click to pick several) |
 | Shift + click an item in your inventory | Add it as a filter (the item stays put) |
-| Click a filter | Switch it between the item, its tags, its mod and its categories |
+| Click a filter | Switch it between the item, exactly that item (if it has enchantments, damage or a name), its tags, its mod and its categories |
 | Right-click a filter | Remove it |
 | Type in the box + Enter | Add `#tag`, `@mod`, `%category` or an item id. Right-click the box to clear it. |
 | **Category** button | Pick a category from a list |

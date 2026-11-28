@@ -75,6 +75,7 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
     public static final int CLEAR_GRID = 10;         // crafting grid "Clear" button: everything back into the network
     public static final int SHOW_CATEGORIES = 11;    // By Category tab opened: start sending its sections
     public static final int SHOW_CHESTS = 12;        // By Chest tab opened: start sending its sections
+    public static final int DEPOSIT_STORED = 13;     // "Deposit" with "Only stored" on: only item types already stored
 
     // Slot layout (same as vanilla's crafting table)
     public static final int RESULT_SLOT = 0;
@@ -268,6 +269,37 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
         }
     }
 
+    /**
+     * Chest Manager drag (decision 62): {@code order} is the new order, top first, of storages that share a role.
+     * Their priorities are renumbered to match: the top one gets the highest. Ignored unless every position is a
+     * loaded storage linked to this controller, and all have the same role.
+     */
+    public void reorderMembers(List<BlockPos> order) {
+        if (controller == null || controller.getLevel() == null || order.size() < 2) {
+            return;
+        }
+        List<NetworkMember> members = new ArrayList<>();
+        for (BlockPos pos : order) {
+            if (!controller.isLinked(pos) || !controller.getLevel().isLoaded(pos)
+                    || !(controller.getLevel().getBlockEntity(pos) instanceof NetworkMember member)
+                    || !controller.getBlockPos().equals(member.controllerPos())
+                    || members.contains(member)
+                    || (!members.isEmpty() && members.get(0).rules().role() != member.rules().role())) {
+                return;
+            }
+            members.add(member);
+        }
+        for (int i = 0; i < members.size(); i++) {
+            NetworkMember member = members.get(i);
+            int priority = members.size() - 1 - i;
+            if (member.rules().priority() != priority) {
+                member.setRules(member.rules().withPriority(priority));
+            }
+        }
+        lastMembersSent = null; // show the new order straight away
+        ticks = 0;
+    }
+
     /** Chest Manager "Sort": the chest's own local sort (SPEC.md 6.2). Its contents stay in that chest. */
     public void sortMember(ServerPlayer player, BlockPos pos) {
         if (controller == null || controller.getLevel() == null || !controller.isLinked(pos) || !controller.getLevel().isLoaded(pos)) {
@@ -344,7 +376,8 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
                     }
                 }
             }
-            case DEPOSIT_INVENTORY -> depositMainInventory(network);
+            case DEPOSIT_INVENTORY -> depositMainInventory(network, false);
+            case DEPOSIT_STORED -> depositMainInventory(network, true);
             case SHOW_MEMBERS -> {
                 membersWanted = true;
                 groupsWanted = 0;
@@ -435,13 +468,16 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
         return room;
     }
 
-    /** Stores everything in the main inventory rows; the hotbar is left alone. */
-    private void depositMainInventory(StorageNetwork network) {
+    /**
+     * Stores everything in the main inventory rows; the hotbar is left alone. With {@code onlyStored}, only item types
+     * (item and components) the network already holds are stored.
+     */
+    private void depositMainInventory(StorageNetwork network, boolean onlyStored) {
         Inventory inventory = player.getInventory();
         boolean full = false;
         for (int i = 9; i < PLAYER_INVENTORY_SLOTS; i++) {
             ItemStack stack = inventory.items.get(i);
-            if (!stack.isEmpty()) {
+            if (!stack.isEmpty() && (!onlyStored || network.count(stack) > 0)) {
                 ItemStack remainder = network.insert(stack.copy());
                 inventory.items.set(i, remainder);
                 full |= !remainder.isEmpty();

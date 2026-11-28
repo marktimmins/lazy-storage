@@ -6,6 +6,7 @@ import com.lazystorage.network.ControllerActionPayload;
 import com.lazystorage.network.LinkHighlightPayload;
 import com.lazystorage.network.NetworkContentsPayload;
 import com.lazystorage.network.EditMemberPayload;
+import com.lazystorage.network.ReorderMembersPayload;
 import com.lazystorage.config.ServerConfig;
 import com.lazystorage.network.NetworkGroupsPayload;
 import com.lazystorage.network.ServerConfigPayload;
@@ -48,6 +49,8 @@ public class LazyStorageFabric implements ModInitializer {
         ServerPlayNetworking.registerGlobalReceiver(ControllerActionPayload.TYPE, (payload, context) -> ControllerActionPayload.handle(payload, context.player()));
         PayloadTypeRegistry.playC2S().register(RulesActionPayload.TYPE, RulesActionPayload.STREAM_CODEC);
         ServerPlayNetworking.registerGlobalReceiver(RulesActionPayload.TYPE, (payload, context) -> RulesActionPayload.handle(payload, context.player()));
+        PayloadTypeRegistry.playC2S().register(ReorderMembersPayload.TYPE, ReorderMembersPayload.STREAM_CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(ReorderMembersPayload.TYPE, (payload, context) -> ReorderMembersPayload.handle(payload, context.player()));
         PayloadTypeRegistry.playC2S().register(EditMemberPayload.TYPE, EditMemberPayload.STREAM_CODEC);
         ServerPlayNetworking.registerGlobalReceiver(EditMemberPayload.TYPE, (payload, context) -> EditMemberPayload.handle(payload, context.player()));
         PayloadTypeRegistry.playS2C().register(NetworkContentsPayload.TYPE, NetworkContentsPayload.STREAM_CODEC);

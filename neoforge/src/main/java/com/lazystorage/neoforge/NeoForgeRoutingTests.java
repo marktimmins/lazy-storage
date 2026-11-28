@@ -90,4 +90,14 @@ public final class NeoForgeRoutingTests {
     public static void managerListsMembers(GameTestHelper helper) {
         RoutingTests.managerListsMembers(helper);
     }
+
+    @GameTest(template = LazyChestTests.EMPTY_TEMPLATE)
+    public static void exactFiltersMatchComponents(GameTestHelper helper) {
+        RoutingTests.exactFiltersMatchComponents(helper);
+    }
+
+    @GameTest(template = LazyChestTests.EMPTY_TEMPLATE)
+    public static void managerReorderSetsPriorities(GameTestHelper helper) {
+        RoutingTests.managerReorderSetsPriorities(helper);
+    }
 }

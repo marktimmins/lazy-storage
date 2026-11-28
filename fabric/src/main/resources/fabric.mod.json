@@ -7,7 +7,11 @@
   "authors": [
     "${mod_author}"
   ],
-  "contact": {},
+  "contact": {
+    "homepage": "https://github.com/marktimmins/lazy-storage",
+    "sources": "https://github.com/marktimmins/lazy-storage",
+    "issues": "https://github.com/marktimmins/lazy-storage/issues"
+  },
   "license": "${license}",
   "icon": "${mod_id}.png",
   "environment": "*",

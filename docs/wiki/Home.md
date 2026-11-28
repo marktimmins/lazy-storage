@@ -4,7 +4,7 @@ Lazy Storage makes storage management as lazy as possible. You get upgradeable c
 everything you own, and storage that organises itself by rules you set once.
 
 > **Status:** early development (v0.1). Pages marked 🚧 describe planned features that aren't in the mod yet.
-> The full design is in [SPEC.md](../../SPEC.md).
+> The full design is in [SPEC.md](https://github.com/marktimmins/lazy-storage/blob/main/SPEC.md).
 
 ## Pages
 

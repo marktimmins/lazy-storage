@@ -161,7 +161,7 @@ public class StorageRulesMenu extends AbstractContainerMenu {
             case TOGGLE_AUTO_SORT -> member instanceof LazyChestBlockEntity ? rules.withAutoSort(!rules.autoSort()) : rules;
             case TOGGLE_AUTO_NAME -> rules.withAutoName(!rules.autoName());
             case RENAME -> text.isBlank() ? rules : rules.withAutoName(false); // a typed name wins over the auto name
-            case ADD_CARRIED -> getCarried().isEmpty() ? rules : rules.withFilterAdded(FilterEntry.ofItem(getCarried().getItem()));
+            case ADD_CARRIED -> getCarried().isEmpty() ? rules : rules.withFilterAdded(FilterEntry.ofStack(getCarried()));
             case CYCLE_ENTRY -> {
                 FilterEntry next = index >= 0 && index < rules.filters().size() ? rules.filters().get(index).cycle() : null;
                 yield next == null ? rules : rules.withFilterReplaced(index, next);
@@ -230,7 +230,7 @@ public class StorageRulesMenu extends AbstractContainerMenu {
         Slot slot = slots.get(index);
         if (member != null && slot.hasItem() && member.rules().role() == StorageRole.FILTERED) {
             StorageRules rules = member.rules();
-            StorageRules updated = rules.withFilterAdded(FilterEntry.ofItem(slot.getItem().getItem()));
+            StorageRules updated = rules.withFilterAdded(FilterEntry.ofStack(slot.getItem()));
             if (!updated.equals(rules)) {
                 member.setRules(updated);
             }

@@ -68,8 +68,10 @@ removes it from the network.
 
 ## The terminal
 
-At the top are the search box and a sort button, then the merged item grid, then your inventory with a
-**Deposit** button.
+At the top is the search box, then the merged item grid, then your inventory. Above the terminal's top-right
+corner sit the **Name / Count / Mod** order button and **Sort All** (bars icon), like the Lazy Chest's sort buttons.
+Two small buttons on the right of the "Inventory" label are **Deposit** (arrow into a tray) and **Only stored**
+(funnel, green when on). Hover over any of them to see what it does. The crafting grid is on the right.
 
 Every item type appears **once**, with the **total** across all linked chests. Totals up to 9,999 are shown exactly, in
 smaller digits so they fit. Bigger ones are shortened: 12k is about 12,000 and 3.4M is about 3,400,000. Hover over an item to see the exact amount.
@@ -91,6 +93,7 @@ smaller digits so they fit. Bigger ones are shortened: 12k is about 12,000 and 3
 | Right-click the grid while holding an item | Stores one |
 | Shift + click an item in your inventory | Stores that stack |
 | **Deposit** button | Stores your whole inventory **except the hotbar** |
+| **Only stored** toggle (funnel icon next to Deposit) | When on (green), Deposit only stores item types the network already holds, so new finds stay with you. Remembered between sessions. |
 
 Where new items go is set by each storage's [filters, role and priority](Filters-and-Routing.md). Without any
 rules, they go into a chest that already holds that item if there's room, otherwise into the first linked chest
@@ -98,7 +101,7 @@ with space. If nothing has room, the item stays with you and the action bar says
 
 ### Sort All
 
-The **Sort All** button (next to Deposit) reorganises the whole network by its
+The **Sort All** button (the bars icon above the terminal) reorganises the whole network by its
 [rules](Filters-and-Routing.md):
 
 - Every item moves to the storage that wants it most. Diamonds sitting in a General chest move to your Diamonds

@@ -88,6 +88,12 @@ public class LazyConfigScreen extends Screen {
                         .displayOnlyValue()
                         .create(0, 0, WIDGET_WIDTH, 20, Component.translatable("lazystorage.config.search_autofocus"),
                                 (button, value) -> ClientConfig.setTerminalSearchAutofocus(value))));
+        list.add(new FieldEntry(Component.translatable("lazystorage.config.deposit_only_stored"),
+                Component.translatable("lazystorage.config.deposit_only_stored.tooltip"),
+                CycleButton.onOffBuilder(ClientConfig.depositOnlyStored())
+                        .displayOnlyValue()
+                        .create(0, 0, WIDGET_WIDTH, 20, Component.translatable("lazystorage.config.deposit_only_stored"),
+                                (button, value) -> ClientConfig.setDepositOnlyStored(value))));
 
         list.add(new HeaderEntry(Component.translatable("lazystorage.config.server")));
         list.add(new NoteEntry(Component.translatable(editable ? "lazystorage.config.server.note"

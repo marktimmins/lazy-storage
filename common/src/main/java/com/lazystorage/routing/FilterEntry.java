@@ -23,19 +23,25 @@ import java.util.Optional;
 /**
  * One filter rule on a storage (SPEC.md 5.1), written as a string:
  * <ul>
- *     <li>{@code minecraft:diamond}: an exact item (components are ignored)</li>
+ *     <li>{@code minecraft:diamond}: an item (enchantments, damage, names and other components are ignored)</li>
+ *     <li>{@code =minecraft:diamond_sword}: exactly the item it was made from, components and all (decision 60)</li>
  *     <li>{@code #c:ores}: an item tag</li>
  *     <li>{@code @create}: every item from a mod</li>
  *     <li>{@code %lazystorage:ores}: a category (SPEC.md 5.3)</li>
  * </ul>
  * {@code icon} is the item the entry was made from. It is shown in the GUI, and it is what clicking the entry
- * cycles around (the item, its tags, its mod, its categories). Typed-in entries have no icon.
+ * cycles around (the item, exactly that stack, its tags, its mod, its categories). Typed-in entries have no icon.
+ * {@code source} is the stack it was made from when that stack had components (enchantments, damage, a name...),
+ * otherwise empty; exact entries match against it.
  */
-public record FilterEntry(String filter, Optional<Item> icon) {
+public record FilterEntry(String filter, Optional<Item> icon, ItemStack source) {
 
     public enum Kind {
-        /** Specificity order (SPEC.md 5.2): an exact item beats a tag, a tag beats a mod, a mod beats a category. */
-        CATEGORY(1), MOD(2), TAG(3), ITEM(4);
+        /**
+         * Specificity order (SPEC.md 5.2): an exact stack beats an item, an item beats a tag, a tag beats a mod, a mod
+         * beats a category.
+         */
+        CATEGORY(1), MOD(2), TAG(3), ITEM(4), EXACT(5);
 
         public final int specificity;
 
@@ -46,13 +52,35 @@ public record FilterEntry(String filter, Optional<Item> icon) {
 
     public static final Codec<FilterEntry> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.STRING.fieldOf("filter").forGetter(FilterEntry::filter),
-            BuiltInRegistries.ITEM.byNameCodec().optionalFieldOf("icon").forGetter(FilterEntry::icon)
-    ).apply(i, FilterEntry::new));
+            BuiltInRegistries.ITEM.byNameCodec().optionalFieldOf("icon").forGetter(FilterEntry::icon),
+            ItemStack.CODEC.optionalFieldOf("stack").forGetter(e -> e.source.isEmpty() ? Optional.empty() : Optional.of(e.source))
+    ).apply(i, (filter, icon, stack) -> new FilterEntry(filter, icon, stack.orElse(ItemStack.EMPTY))));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, FilterEntry> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.STRING_UTF8, FilterEntry::filter,
             ByteBufCodecs.optional(ByteBufCodecs.registry(Registries.ITEM)), FilterEntry::icon,
+            ItemStack.OPTIONAL_STREAM_CODEC, FilterEntry::source,
             FilterEntry::new);
+
+    public FilterEntry {
+        source = source.isEmpty() ? ItemStack.EMPTY : source.copyWithCount(1);
+    }
+
+    public FilterEntry(String filter, Optional<Item> icon) {
+        this(filter, icon, ItemStack.EMPTY);
+    }
+
+    /** Value equality (ItemStack itself has none). */
+    @Override
+    public boolean equals(Object o) {
+        return o instanceof FilterEntry other && filter.equals(other.filter) && icon.equals(other.icon)
+                && ItemStack.matches(source, other.source);
+    }
+
+    @Override
+    public int hashCode() {
+        return 31 * (31 * filter.hashCode() + icon.hashCode()) + (source.isEmpty() ? 0 : ItemStack.hashItemAndComponents(source));
+    }
 
     public Kind kind() {
         if (filter.startsWith("#")) {
@@ -63,6 +91,9 @@ public record FilterEntry(String filter, Optional<Item> icon) {
         }
         if (filter.startsWith("%")) {
             return Kind.CATEGORY;
+        }
+        if (filter.startsWith("=")) {
+            return Kind.EXACT;
         }
         return Kind.ITEM;
     }
@@ -78,6 +109,7 @@ public record FilterEntry(String filter, Optional<Item> icon) {
         }
         return switch (kind()) {
             case ITEM -> BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals(filter);
+            case EXACT -> !source.isEmpty() && ItemStack.isSameItemSameComponents(stack, source);
             case TAG -> {
                 TagKey<Item> tag = tagKey();
                 yield tag != null && stack.is(tag);
@@ -99,6 +131,9 @@ public record FilterEntry(String filter, Optional<Item> icon) {
 
     /** What to draw for this entry. The GUI draws categories from the synced category list instead. */
     public ItemStack displayStack() {
+        if (kind() == Kind.EXACT) {
+            return source.isEmpty() ? new ItemStack(Items.BARRIER) : source.copy();
+        }
         if (icon.isPresent()) {
             return new ItemStack(icon.get());
         }
@@ -139,6 +174,22 @@ public record FilterEntry(String filter, Optional<Item> icon) {
     }
 
     /**
+     * An item filter made from a stack. If the stack has components (enchantments, damage, a name...), the entry
+     * remembers it, so clicking the entry offers "exactly this" as well.
+     */
+    public static FilterEntry ofStack(ItemStack stack) {
+        if (stack.getComponentsPatch().isEmpty()) {
+            return ofItem(stack.getItem());
+        }
+        return new FilterEntry(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(), Optional.of(stack.getItem()), stack);
+    }
+
+    /** Exactly this stack: same item and components. */
+    public static FilterEntry exact(ItemStack stack) {
+        return new FilterEntry("=" + BuiltInRegistries.ITEM.getKey(stack.getItem()), Optional.of(stack.getItem()), stack);
+    }
+
+    /**
      * Parses what a player typed: {@code #tag}, {@code @mod}, {@code %category} or an item id
      * ({@code diamond} means {@code minecraft:diamond}). Returns null if it isn't valid.
      */
@@ -172,15 +223,18 @@ public record FilterEntry(String filter, Optional<Item> icon) {
         if (icon.isEmpty()) {
             return null;
         }
-        List<String> options = cycleOptions(icon.get());
+        List<String> options = cycleOptions(icon.get(), !source.isEmpty());
         int index = options.indexOf(filter);
-        return new FilterEntry(options.get((index + 1) % options.size()), icon);
+        return new FilterEntry(options.get((index + 1) % options.size()), icon, source);
     }
 
-    static List<String> cycleOptions(Item item) {
+    static List<String> cycleOptions(Item item, boolean exact) {
         ItemStack stack = new ItemStack(item);
         List<String> options = new ArrayList<>();
         options.add(BuiltInRegistries.ITEM.getKey(item).toString());
+        if (exact) {
+            options.add("=" + BuiltInRegistries.ITEM.getKey(item));
+        }
         stack.getTags().map(t -> "#" + t.location()).sorted().forEach(options::add);
         options.add("@" + BuiltInRegistries.ITEM.getKey(item).getNamespace());
         Categories.all().stream()
