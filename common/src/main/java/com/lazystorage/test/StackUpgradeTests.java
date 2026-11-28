@@ -175,6 +175,16 @@ public final class StackUpgradeTests {
         helper.succeed();
     }
 
+    /** The block state's tier (which tints the corners) follows the stack upgrade. */
+    public static void tierShowsOnBlockState(GameTestHelper helper) {
+        LazyChestBlockEntity chest = placeChest(helper);
+        helper.assertValueEqual(helper.getBlockState(CHEST).getValue(com.lazystorage.block.LazyChestBlock.TIER), 0, "no upgrade");
+        chest.applyStackTier(3);
+        helper.assertValueEqual(helper.getBlockState(CHEST).getValue(com.lazystorage.block.LazyChestBlock.TIER), 3, "diamond");
+        helper.assertTrue(helper.getBlockEntity(CHEST) == chest, "same block entity, contents kept");
+        helper.succeed();
+    }
+
     private static LazyChestBlockEntity placeChest(GameTestHelper helper) {
         helper.setBlock(CHEST, ModRegistry.LAZY_CHEST);
         return helper.getBlockEntity(CHEST);

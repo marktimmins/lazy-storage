@@ -227,6 +227,12 @@ public final class LazyChestTests {
         helper.assertValueEqual(stateAt(helper, CHEST).getValue(LazyChestBlock.COLOR), ChestColor.NONE, "sponge clears colour");
         helper.assertFalse(sponge.isEmpty(), "sponge not used up");
 
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.LIME_DYE));
+        LazyChestInteractions.onUseBlock(player, helper.getLevel(), InteractionHand.MAIN_HAND, hit);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WET_SPONGE));
+        LazyChestInteractions.onUseBlock(player, helper.getLevel(), InteractionHand.MAIN_HAND, hit);
+        helper.assertValueEqual(stateAt(helper, CHEST).getValue(LazyChestBlock.COLOR), ChestColor.NONE, "wet sponge clears colour too");
+
         ItemStack tag = new ItemStack(Items.NAME_TAG);
         tag.set(DataComponents.CUSTOM_NAME, Component.literal("Ores"));
         player.setItemInHand(InteractionHand.MAIN_HAND, tag);

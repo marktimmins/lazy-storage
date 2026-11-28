@@ -31,7 +31,10 @@ public class RangeUpgradeItem extends Item {
     public InteractionResult useOn(UseOnContext context) {
         Level level = context.getLevel();
         if (!(level.getBlockEntity(context.getClickedPos()) instanceof StorageControllerBlockEntity controller)) {
-            return InteractionResult.PASS;
+            if (!level.isClientSide) {
+                message(context.getPlayer(), Component.translatable("lazystorage.message.range_upgrade_target"));
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
         }
         if (!level.isClientSide) {
             Player player = context.getPlayer();

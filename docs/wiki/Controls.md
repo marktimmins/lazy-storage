@@ -7,7 +7,7 @@
 | Right-click (holding anything) | Lazy Chest | Open it |
 | **Sneak +** right-click with ender pearl | Lazy Chest | +1 row (9 slots) |
 | **Sneak +** right-click with a Stack Upgrade | Lazy Chest | Bigger slots (x2 to x16) |
-| **Sneak +** right-click with dye / sponge | Lazy Chest | Colour / remove colour |
+| **Sneak +** right-click with dye / sponge (dry or wet) | Lazy Chest | Colour / remove colour |
 | **Sneak +** right-click with named name tag | Lazy Chest | Label it |
 | **Sneak +** right-click with Chest Upgrade Kit | Vanilla chest | Convert it to a Lazy Chest, keeping its contents (a double chest needs 2 kits) |
 | Right-click | Storage Controller | Open the terminal |

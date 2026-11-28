@@ -7,6 +7,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.context.UseOnContext;
 
 import java.util.List;
 
@@ -31,6 +33,18 @@ public class StackUpgradeItem extends Item {
 
     public int multiplier() {
         return ChestUpgrades.STACK_MULTIPLIERS[tier];
+    }
+
+    /**
+     * Reached when the upgrade is used on anything but a Lazy Chest (sneak-clicks on a chest are handled first, in
+     * {@link com.lazystorage.chest.LazyChestInteractions}): say where it goes.
+     */
+    @Override
+    public InteractionResult useOn(UseOnContext context) {
+        if (!context.getLevel().isClientSide && context.getPlayer() != null) {
+            context.getPlayer().displayClientMessage(Component.translatable("lazystorage.message.stack_upgrade_target"), true);
+        }
+        return InteractionResult.sidedSuccess(context.getLevel().isClientSide);
     }
 
     @Override

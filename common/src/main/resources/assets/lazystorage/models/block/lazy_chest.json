@@ -1,10 +1,12 @@
 {
   "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
   "textures": {
     "particle": "minecraft:block/birch_planks",
-    "side": "minecraft:block/birch_planks",
-    "top": "minecraft:block/stripped_birch_log_top",
-    "front": "minecraft:block/barrel_bottom"
+    "planks": "minecraft:block/birch_planks",
+    "frame": "lazystorage:block/lazy_chest_frame",
+    "front": "lazystorage:block/lazy_chest_front",
+    "corners": "lazystorage:block/lazy_chest_corners"
   },
   "elements": [
     {
@@ -20,33 +22,116 @@
       ],
       "faces": {
         "down": {
-          "texture": "#top",
+          "texture": "#planks",
           "cullface": "down",
           "tintindex": 0
         },
         "up": {
-          "texture": "#top",
+          "texture": "#planks",
           "cullface": "up",
           "tintindex": 0
+        },
+        "north": {
+          "texture": "#planks",
+          "cullface": "north",
+          "tintindex": 0
+        },
+        "south": {
+          "texture": "#planks",
+          "cullface": "south",
+          "tintindex": 0
+        },
+        "west": {
+          "texture": "#planks",
+          "cullface": "west",
+          "tintindex": 0
+        },
+        "east": {
+          "texture": "#planks",
+          "cullface": "east",
+          "tintindex": 0
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "down": {
+          "texture": "#frame",
+          "cullface": "down"
+        },
+        "up": {
+          "texture": "#frame",
+          "cullface": "up"
         },
         "north": {
           "texture": "#front",
           "cullface": "north"
         },
         "south": {
-          "texture": "#side",
-          "cullface": "south",
-          "tintindex": 0
+          "texture": "#frame",
+          "cullface": "south"
         },
         "west": {
-          "texture": "#side",
-          "cullface": "west",
-          "tintindex": 0
+          "texture": "#frame",
+          "cullface": "west"
         },
         "east": {
-          "texture": "#side",
+          "texture": "#frame",
+          "cullface": "east"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "down": {
+          "texture": "#corners",
+          "cullface": "down",
+          "tintindex": 1
+        },
+        "up": {
+          "texture": "#corners",
+          "cullface": "up",
+          "tintindex": 1
+        },
+        "north": {
+          "texture": "#corners",
+          "cullface": "north",
+          "tintindex": 1
+        },
+        "south": {
+          "texture": "#corners",
+          "cullface": "south",
+          "tintindex": 1
+        },
+        "west": {
+          "texture": "#corners",
+          "cullface": "west",
+          "tintindex": 1
+        },
+        "east": {
+          "texture": "#corners",
           "cullface": "east",
-          "tintindex": 0
+          "tintindex": 1
         }
       }
     }

@@ -46,7 +46,8 @@ chest and connector linked to it is **outlined in cyan**, even through walls. An
 Chests must be within **64 blocks** of the controller (measured as a sphere) and in the same dimension. If a chest
 is in an unloaded chunk, its items are hidden until the chunk loads again; the link isn't lost.
 
-**Range Upgrades** extend this. Sneak + right-click the controller with one:
+**Range Upgrades** extend this. Sneak + right-click the controller with one (used on any other block, it tells you
+where it goes):
 
 | Upgrades applied | Range |
 |---|---|

@@ -60,4 +60,9 @@ public final class NeoForgeNetworkTests {
     public static void terminalActions(GameTestHelper helper) {
         NetworkTests.terminalActions(helper);
     }
+
+    @GameTest(template = LazyChestTests.EMPTY_TEMPLATE)
+    public static void rangeUpgradeBySneakClick(GameTestHelper helper) {
+        NetworkTests.rangeUpgradeBySneakClick(helper);
+    }
 }

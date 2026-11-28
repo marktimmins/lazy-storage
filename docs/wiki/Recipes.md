@@ -93,7 +93,7 @@ Sneak + right-click a Lazy Chest to apply. Each recipe shows in the recipe book 
 | Upgrade | How |
 |---|---|
 | +9 chest slots (one row) | Sneak + right-click a Lazy Chest with an **ender pearl** |
-| Colour | Sneak + right-click with a **dye**. A **sponge** removes it. |
+| Colour | Sneak + right-click with a **dye**. A **sponge** (dry or wet) removes it. |
 | Label | Click the chest's name (✏️ pencil) in its screen, or sneak + right-click with a **named name tag** |
 
 ---

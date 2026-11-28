@@ -1,6 +1,8 @@
 package com.lazystorage.block;
 
 import com.lazystorage.chest.ChestColor;
+import com.lazystorage.chest.ChestUpgrades;
+import com.lazystorage.registry.ModRegistry;
 import com.lazystorage.chest.LazyChestBlockEntity;
 import com.lazystorage.chest.LazyChestMenu;
 import com.lazystorage.item.LinkingWandItem;
@@ -30,6 +32,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
@@ -44,10 +47,12 @@ public class LazyChestBlock extends HorizontalDirectionalBlock implements Entity
 
     public static final MapCodec<LazyChestBlock> CODEC = simpleCodec(LazyChestBlock::new);
     public static final EnumProperty<ChestColor> COLOR = EnumProperty.create("color", ChestColor.class);
+    /** The stack upgrade tier (0 = none ... 4 = netherite), mirrored from the block entity so the corners can be tinted. */
+    public static final IntegerProperty TIER = IntegerProperty.create("tier", 0, ChestUpgrades.STACK_MULTIPLIERS.length - 1);
 
     public LazyChestBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(COLOR, ChestColor.NONE));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(COLOR, ChestColor.NONE).setValue(TIER, 0));
     }
 
     @Override
@@ -57,12 +62,14 @@ public class LazyChestBlock extends HorizontalDirectionalBlock implements Entity
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, COLOR);
+        builder.add(FACING, COLOR, TIER);
     }
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
+        int tier = context.getItemInHand().getOrDefault(ModRegistry.CHEST_UPGRADES, ChestUpgrades.DEFAULT).stackTier();
+        return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite())
+                .setValue(TIER, Math.clamp(tier, 0, ChestUpgrades.STACK_MULTIPLIERS.length - 1));
     }
 
     @Nullable
@@ -92,6 +99,7 @@ public class LazyChestBlock extends HorizontalDirectionalBlock implements Entity
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!level.isClientSide && player instanceof ServerPlayer serverPlayer
                 && level.getBlockEntity(pos) instanceof LazyChestBlockEntity chest) {
+            chest.syncTierState(); // chests upgraded before the corners were tinted
             Services.PLATFORM.openMenu(serverPlayer,
                     new SimpleMenuProvider((id, inventory, p) -> new LazyChestMenu(id, inventory, chest), chest.getDisplayName()),
                     LazyChestMenu.viewRowsFor(chest));

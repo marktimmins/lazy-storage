@@ -55,12 +55,17 @@ public final class LazyChestInteractions {
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
+    /** A sponge, dry or wet, washes the colour off. */
+    private static boolean isSponge(ItemStack stack) {
+        return stack.is(Items.SPONGE) || stack.is(Items.WET_SPONGE);
+    }
+
     private static boolean isApplicable(ItemStack stack, BlockState state) {
         if (stack.is(Items.ENDER_PEARL) || stack.getItem() instanceof StackUpgradeItem
                 || (stack.is(Items.NAME_TAG) && stack.has(DataComponents.CUSTOM_NAME))) {
             return true;
         }
-        ChestColor dye = stack.is(Items.SPONGE) ? ChestColor.NONE : ChestColor.fromDye(stack);
+        ChestColor dye = isSponge(stack) ? ChestColor.NONE : ChestColor.fromDye(stack);
         return dye != null && state.getValue(LazyChestBlock.COLOR) != dye;
     }
 
@@ -91,7 +96,7 @@ public final class LazyChestInteractions {
             level.playSound(null, pos, SoundEvents.BOOK_PAGE_TURN, SoundSource.BLOCKS, 1.0f, 1.0f);
             return;
         }
-        boolean sponge = stack.is(Items.SPONGE);
+        boolean sponge = isSponge(stack);
         ChestColor color = sponge ? ChestColor.NONE : ChestColor.fromDye(stack);
         BlockState state = level.getBlockState(pos);
         level.setBlock(pos, state.setValue(LazyChestBlock.COLOR, color), Block.UPDATE_ALL);

@@ -21,7 +21,7 @@ don't join up when placed side by side.
 
 ## 3. Make it yours
 
-- **Dye:** sneak + right-click with any dye to colour it, or with a **sponge** to remove the colour.
+- **Dye:** sneak + right-click with any dye to colour it, or with a **sponge** (dry or wet) to remove the colour.
 - **Label:** open the chest and click its **name** (it has a little ✏️ pencil next to it) to rename it. Press
   Enter to save. The name is shown on the front of the chest.
 

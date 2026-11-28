@@ -1,5 +1,7 @@
 package com.lazystorage.chest;
 
+import net.minecraft.world.level.block.Block;
+import com.lazystorage.block.LazyChestBlock;
 import com.lazystorage.registry.ModRegistry;
 import com.lazystorage.routing.RulesNbt;
 import com.lazystorage.routing.StorageRules;
@@ -138,7 +140,18 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
         }
         items = relaid;
         markUpdated();
+        syncTierState();
         return true;
+    }
+
+    /** Keeps the block state's {@code tier} (used to tint the corners) in step with the stack upgrade. */
+    public void syncTierState() {
+        if (level != null && !level.isClientSide) {
+            BlockState state = level.getBlockState(worldPosition);
+            if (state.hasProperty(LazyChestBlock.TIER) && state.getValue(LazyChestBlock.TIER) != stackTier) {
+                level.setBlock(worldPosition, state.setValue(LazyChestBlock.TIER, stackTier), Block.UPDATE_ALL);
+            }
+        }
     }
 
     /** Grows the real slot list to match the current upgrades, keeping existing contents in place. */

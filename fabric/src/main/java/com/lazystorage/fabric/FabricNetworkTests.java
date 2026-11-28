@@ -56,4 +56,9 @@ public class FabricNetworkTests implements FabricGameTest {
     public void terminalActions(GameTestHelper helper) {
         NetworkTests.terminalActions(helper);
     }
+
+    @GameTest(template = TEMPLATE)
+    public void rangeUpgradeBySneakClick(GameTestHelper helper) {
+        NetworkTests.rangeUpgradeBySneakClick(helper);
+    }
 }

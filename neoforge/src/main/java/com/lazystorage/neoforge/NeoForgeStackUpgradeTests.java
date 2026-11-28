@@ -55,4 +55,9 @@ public final class NeoForgeStackUpgradeTests {
     public static void networkTakesCountedOneByOne(GameTestHelper helper) {
         StackUpgradeTests.networkTakesCountedOneByOne(helper);
     }
+
+    @GameTest(template = LazyChestTests.EMPTY_TEMPLATE)
+    public static void tierShowsOnBlockState(GameTestHelper helper) {
+        StackUpgradeTests.tierShowsOnBlockState(helper);
+    }
 }

@@ -60,6 +60,8 @@
   "lazystorage.tooltip.range": "Link range: %s",
   "lazystorage.message.range_upgraded": "Link range is now %s",
   "lazystorage.message.range_max": "Already at max range (%s)",
+  "lazystorage.message.range_upgrade_target": "Range Upgrades go on a Storage Controller (sneak + right-click it)",
+  "lazystorage.message.stack_upgrade_target": "Stack Upgrades go on a Lazy Chest (sneak + right-click it)",
   "lazystorage.connector.connected": "Connected to %s",
   "lazystorage.connector.no_inventory": "No inventory to connect to (%s)",
   "lazystorage.category.ores": "Ores & Raw",

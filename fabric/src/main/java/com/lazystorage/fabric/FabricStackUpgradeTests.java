@@ -51,4 +51,9 @@ public class FabricStackUpgradeTests implements FabricGameTest {
     public void networkTakesCountedOneByOne(GameTestHelper helper) {
         StackUpgradeTests.networkTakesCountedOneByOne(helper);
     }
+
+    @GameTest(template = TEMPLATE)
+    public void tierShowsOnBlockState(GameTestHelper helper) {
+        StackUpgradeTests.tierShowsOnBlockState(helper);
+    }
 }

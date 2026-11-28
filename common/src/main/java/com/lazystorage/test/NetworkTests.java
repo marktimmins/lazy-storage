@@ -245,6 +245,22 @@ public final class NetworkTests {
         state.getBlock().setPlacedBy(helper.getLevel(), abs, state, null, new ItemStack(ModRegistry.LAZY_CHEST));
     }
 
+    /** A real sneak + right-click (the server's click handling, not just the item) applies a Range Upgrade. */
+    public static void rangeUpgradeBySneakClick(GameTestHelper helper) {
+        StorageControllerBlockEntity controller = placeController(helper, CONTROLLER);
+        net.minecraft.server.level.ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        player.setGameMode(GameType.SURVIVAL);
+        ItemStack upgrade = new ItemStack(ModRegistry.RANGE_UPGRADE, 2);
+        player.setItemInHand(InteractionHand.MAIN_HAND, upgrade);
+        player.setShiftKeyDown(true);
+        BlockPos abs = helper.absolutePos(CONTROLLER);
+        player.gameMode.useItemOn(player, helper.getLevel(), upgrade, InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(abs), Direction.UP, abs, false));
+        helper.assertValueEqual(controller.range(), 128, "range upgraded");
+        helper.assertValueEqual(upgrade.getCount(), 1, "one upgrade used");
+        helper.succeed();
+    }
+
     private static void useItem(GameTestHelper helper, Player player, ItemStack stack, BlockPos target) {
         useWand(helper, player, stack, target);
     }

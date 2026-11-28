@@ -1,6 +1,8 @@
 package com.lazystorage.fabric;
 
 import com.lazystorage.client.ClientPayloadHandlers;
+import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
+import net.minecraft.client.renderer.RenderType;
 import com.lazystorage.client.ControllerScreen;
 import com.lazystorage.client.LazyChestRenderer;
 import com.lazystorage.client.LazyChestScreen;
@@ -37,6 +39,8 @@ public class LazyStorageFabricClient implements ClientModInitializer {
         // Inside world rendering: camera-relative positions, view rotation already applied.
         WorldRenderEvents.AFTER_TRANSLUCENT.register(context -> LinkHighlights.render(context.camera().getPosition()));
         BlockEntityRenderers.register(ModRegistry.LAZY_CHEST_BE, LazyChestRenderer::new);
+        // The chest model's frame overlay has see-through pixels (NeoForge reads "render_type" from the model).
+        BlockRenderLayerMap.INSTANCE.putBlock(ModRegistry.LAZY_CHEST, RenderType.cutout());
         ColorProviderRegistry.BLOCK.register(LazyStorageClient.LAZY_CHEST_BLOCK_COLOR, ModRegistry.LAZY_CHEST);
         ColorProviderRegistry.ITEM.register(LazyStorageClient.LAZY_CHEST_ITEM_COLOR, ModRegistry.LAZY_CHEST);
     }

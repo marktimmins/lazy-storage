@@ -24,7 +24,7 @@ whatever you're holding, so pearls, dyes and name tags are never used up by acci
 | Ender pearl | +1 row (9 slots), up to 243 slots (27 rows) | Yes |
 | Stack Upgrade | Each slot holds more: x2 (iron), x4 (gold), x8 (diamond), x16 (netherite). A higher tier replaces a lower one; a lower or equal tier is refused. | Yes |
 | Any dye | Colours the chest | Yes |
-| Sponge | Removes the colour | No |
+| Sponge (dry or wet) | Removes the colour | No |
 | Named name tag | Labels the chest | Yes |
 
 The Linking Wand is the exception: it links or unlinks the chest with a plain right-click too.
@@ -74,6 +74,8 @@ copies**, even without upgrades. They must be identical in every way, including 
 | Gold (x4) | 256 | 64 | 64 |
 | Diamond (x8) | 512 | 128 | 128 |
 | Netherite (x16) | 1,024 | 256 | 256 |
+
+The chest's **corner brackets** show its tier: wood (no upgrade), iron, gold, diamond or netherite.
 
 A slot shows its total in smaller digits so it fits (e.g. 1024); hover for the exact number. One slot always holds one kind
 of item. Clicking a big slot:
