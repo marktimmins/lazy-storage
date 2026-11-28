@@ -22,3 +22,11 @@ build
 eclipse
 run
 runs
+
+# python
+__pycache__/
+
+# local tool settings and logs
+.vscode
+.claude/settings.local.json
+*.log

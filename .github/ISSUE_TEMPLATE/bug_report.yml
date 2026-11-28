@@ -1,0 +1,53 @@
+name: Bug report
+description: Something doesn't work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! For security problems (item duplication, crashing a server from a client, bypassing
+        claims), please don't use this form: report privately from the Security tab instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Place a Lazy Chest...
+        2. ...
+  - type: dropdown
+    id: loader
+    attributes:
+      label: Loader
+      options: [NeoForge, Fabric]
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Lazy Storage, Minecraft, and NeoForge or Fabric Loader + Fabric API.
+      placeholder: "Lazy Storage 0.1.0, Minecraft 1.21.1, Fabric Loader 0.16.9, Fabric API 0.109.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where does it happen?
+      options: [Singleplayer, Multiplayer server, Both, Not sure]
+  - type: textarea
+    id: mods
+    attributes:
+      label: Other mods
+      description: Especially storage, inventory, recipe-viewer and performance mods. A modpack name is fine.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or crash report
+      description: Paste a link (e.g. https://mclo.gs) to `logs/latest.log` or the crash report.

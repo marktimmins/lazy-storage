@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Player guide (wiki)
+    url: https://github.com/marktimmins/lazy-storage/wiki
+    about: How everything works, recipes, controls, and server setup.
+  - name: Report a security problem privately
+    url: https://github.com/marktimmins/lazy-storage/security/advisories/new
+    about: Item duplication, crashing servers from a client, bypassing claims.
