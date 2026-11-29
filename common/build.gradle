@@ -26,6 +26,17 @@ dependencies {
     // plugins in src/overlay: each loader compiles those against its own build of the mod.
     compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
     compileOnly "dev.emi:emi-xplat-mojmap:${emi_version}:api"
+    // Compile-only stand-ins for optional mods' annotations (src/stubs), see compileStubs
+    compileOnly files(layout.buildDirectory.dir('stubClasses')).builtBy('compileStubs')
+}
+
+// Optional mods' API annotations we use without depending on the mod (e.g. Mouse Tweaks' wheel-tweak opt-out).
+// Compiled on their own and only put on compile classpaths, so they never end up in our jars.
+tasks.register('compileStubs', JavaCompile) {
+    source = fileTree('src/stubs/java')
+    classpath = files()
+    destinationDirectory = layout.buildDirectory.dir('stubClasses')
+    options.release = 21
 }
 
 configurations {

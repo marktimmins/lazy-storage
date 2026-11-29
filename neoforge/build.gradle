@@ -50,6 +50,8 @@ neoForge {
 sourceSets.main.resources { srcDir 'src/generated/resources' }
 
 dependencies {
+    // Optional mods' annotations (common/src/stubs): compile only, never packaged
+    compileOnly files(project(':common').layout.buildDirectory.dir('stubClasses')).builtBy(':common:compileStubs')
     // Recipe viewers: compile against all three, run the dev client with dev_recipe_viewer
     compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
     compileOnly "dev.emi:emi-neoforge:${emi_version}:api"

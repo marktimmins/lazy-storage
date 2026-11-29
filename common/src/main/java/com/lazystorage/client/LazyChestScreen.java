@@ -23,6 +23,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.Nullable;
+import yalter.mousetweaks.api.MouseTweaksDisableWheelTweak;
 
 import java.text.NumberFormat;
 import java.util.ArrayList;
@@ -40,6 +41,8 @@ import java.util.Set;
  *     <li>Shift + drag across slots quick-moves every slot you pass over (left to Mouse Tweaks when installed)</li>
  * </ul>
  */
+// The scroll wheel scrolls the chest; Mouse Tweaks would also move the stack under the mouse (playtest).
+@MouseTweaksDisableWheelTweak
 public class LazyChestScreen extends AbstractContainerScreen<LazyChestMenu> {
 
     private static final ResourceLocation CHEST_BG = ResourceLocation.withDefaultNamespace("textures/gui/container/generic_54.png");
@@ -407,6 +410,7 @@ public class LazyChestScreen extends AbstractContainerScreen<LazyChestMenu> {
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        ButtonFocus.release(this);
         draggingScrollbar = false;
         shiftDragged.clear();
         return super.mouseReleased(mouseX, mouseY, button);

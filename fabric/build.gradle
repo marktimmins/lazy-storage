@@ -3,6 +3,8 @@ plugins {
     id 'fabric-loom'
 }
 dependencies {
+    // Optional mods' annotations (common/src/stubs): compile only, never packaged
+    compileOnly files(project(':common').layout.buildDirectory.dir('stubClasses')).builtBy(':common:compileStubs')
     minecraft "com.mojang:minecraft:${minecraft_version}"
     mappings loom.layered {
         officialMojangMappings()
