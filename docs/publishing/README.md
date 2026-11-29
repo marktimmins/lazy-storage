@@ -10,6 +10,7 @@ How Lazy Storage gets from `main` to GitHub, Modrinth and CurseForge.
 | `../../CHANGELOG.md` | Release notes, one section per version |
 | `../../.github/workflows/build.yml` | Every push and pull request: build both loaders and run the GameTests |
 | `../../.github/workflows/release.yml` | Publishing (below) |
+| `../../.github/workflows/wiki.yml` | Copies `docs/wiki` to the GitHub wiki on every change |
 
 ## How a release happens
 
@@ -40,4 +41,6 @@ channel; put `alpha` or `beta` in the version (e.g. `0.2.0-beta.1`) to publish o
    A site whose secret or ID is missing is skipped, so you can start with GitHub Releases only.
 5. Links (already filled in): the repository is https://github.com/marktimmins/lazy-storage, used in `description.md`, the NeoForge
    `neoforge.mods.toml` (`displayURL`, `issueTrackerURL`) and the Fabric `fabric.mod.json` (`contact`).
-6. **Wiki:** enable the repository's wiki, then push `docs/wiki/` to it (the file names already match GitHub's wiki).
+6. **Wiki:** done. `.github/workflows/wiki.yml` copies `docs/wiki/` to the GitHub wiki on every push to `main` that
+   changes it (links rewritten for the wiki), and can be run by hand from **Actions → Wiki**. Edit pages in
+   `docs/wiki/`, never on the wiki tab: it's overwritten on each sync, and editing is restricted to collaborators.

@@ -52,7 +52,7 @@ Guidance for Claude (and other contributors) working on **Lazy Storage**, a Mine
 | `common/.../client/` | Screens, renderers, colour providers (registered by each loader's client entry point) |
 | `common/.../network/` | Custom payloads (registered in both loader entry points). S2C payload handlers live in `client/ClientPayloadHandlers`. |
 | `common/.../test/` | GameTest bodies, shared by both loaders |
-| `docs/wiki/` | Player wiki (GitHub-wiki file names, so it can be pushed to a GitHub wiki unchanged) |
+| `docs/wiki/` | Player wiki, the source of the GitHub wiki: `.github/workflows/wiki.yml` copies it there on every change to `main` (link `Page.md` in the repo; the sync strips `.md`). Sidebar: `_Sidebar.md`. |
 | `scripts/` | Dev helper scripts (`gen_textures.py`, `gen_icon.py`, `gen_test_holders.py`) |
 | `docs/publishing/` | Store page text, icon, screenshot list, release setup. Releases: `.github/workflows/release.yml` publishes when `version` in `gradle.properties` changes on `main` (add a `CHANGELOG.md` section first). |
 

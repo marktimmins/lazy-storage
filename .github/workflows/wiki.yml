@@ -1,0 +1,50 @@
+name: Wiki
+
+# Publishes docs/wiki to the repository's GitHub wiki whenever it changes on main. docs/wiki is the source: edit
+# the pages there (the wiki tab is overwritten on every sync, and editing it is restricted to collaborators).
+# Links are written for the repo view (`[Text](Lazy-Chest.md#anchor)`); the wiki wants them without `.md`, so the
+# copy is rewritten on the way.
+
+on:
+  push:
+    branches: [main]
+    paths: ['docs/wiki/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write # pushing to the wiki repository
+
+concurrency:
+  group: wiki
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check out the wiki
+        run: git clone --depth 1 "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.wiki.git" wiki
+
+      - name: Copy the pages
+        run: |
+          # Replace everything except the wiki's own git data, so deleted pages disappear too.
+          find wiki -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -r docs/wiki/. wiki/
+          # Page.md and Page.md#anchor -> Page and Page#anchor (relative links only).
+          find wiki -name '*.md' -not -path 'wiki/.git/*' -print0 \
+            | xargs -0 sed -i -E 's/\]\(([A-Za-z0-9_-]+)\.md(#[^)]*)?\)/](\1\2)/g'
+
+      - name: Publish
+        working-directory: wiki
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add --all
+          if git diff --cached --quiet; then
+            echo "Wiki already up to date."
+            exit 0
+          fi
+          git commit -m "Sync from docs/wiki at ${GITHUB_SHA::7}"
+          git push
