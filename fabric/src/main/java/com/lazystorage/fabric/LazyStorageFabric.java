@@ -59,7 +59,11 @@ public class LazyStorageFabric implements ModInitializer {
         PayloadTypeRegistry.playS2C().register(ServerConfigPayload.TYPE, ServerConfigPayload.STREAM_CODEC);
 
         // Server config (decision 59): read when a world or server starts, sent to players when they join.
-        ServerLifecycleEvents.SERVER_STARTING.register(server -> ServerConfig.loadActive());
+        ServerLifecycleEvents.SERVER_STARTING.register(server -> {
+            ServerConfig.loadActive();
+            com.lazystorage.storage.RecipeIndex.setServer(server);
+        });
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> com.lazystorage.storage.RecipeIndex.setServer(null));
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             if (ServerPlayNetworking.canSend(handler.player, ServerConfigPayload.TYPE)) {
                 ServerPlayNetworking.send(handler.player, new ServerConfigPayload(ServerConfig.active()));

@@ -22,6 +22,11 @@ public final class NeoForgeNetworkTests {
     }
 
     @GameTest(template = LazyChestTests.EMPTY_TEMPLATE)
+    public static void wandSneakClickLinksTouchingStorages(GameTestHelper helper) {
+        NetworkTests.wandSneakClickLinksTouchingStorages(helper);
+    }
+
+    @GameTest(template = LazyChestTests.EMPTY_TEMPLATE)
     public static void linkRangeIsEnforced(GameTestHelper helper) {
         NetworkTests.linkRangeIsEnforced(helper);
     }

@@ -3,6 +3,7 @@ package com.lazystorage.item;
 import com.lazystorage.network.LinkHighlightPayload;
 import com.lazystorage.platform.Services;
 import com.lazystorage.registry.ModRegistry;
+import com.lazystorage.storage.NetworkLinking;
 import com.lazystorage.storage.NetworkMember;
 import com.lazystorage.storage.StorageControllerBlockEntity;
 import net.minecraft.ChatFormatting;
@@ -31,6 +32,8 @@ import java.util.List;
  * <ol>
  *     <li>Right-click a controller: the wand remembers it (and glows).</li>
  *     <li>Right-click Lazy Chests or Storage Connectors: each click links or unlinks it.</li>
+ *     <li>Sneak + right-click one: links it and every storage touching it (a whole wall), or unlinks them all if
+ *     they're all linked already ({@link NetworkLinking#linkGroup}).</li>
  *     <li>Sneak + right-click the air: forget the controller.</li>
  * </ol>
  * While held, the selected controller and its linked chests are outlined through walls.
@@ -62,14 +65,14 @@ public class LinkingWandItem extends Item {
 
         if (target instanceof NetworkMember member) {
             if (!level.isClientSide) {
-                linkOrUnlink(level, pos, player, wand, member);
+                linkOrUnlink(level, pos, player, wand, member, player != null && player.isSecondaryUseActive());
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
         return InteractionResult.PASS;
     }
 
-    private static void linkOrUnlink(Level level, BlockPos pos, Player player, ItemStack wand, NetworkMember member) {
+    private static void linkOrUnlink(Level level, BlockPos pos, Player player, ItemStack wand, NetworkMember member, boolean group) {
         GlobalPos selected = wand.get(ModRegistry.LINKED_CONTROLLER);
         if (selected == null) {
             message(player, Component.translatable("lazystorage.wand.no_controller"));
@@ -81,6 +84,22 @@ public class LinkingWandItem extends Item {
         }
         if (!level.isLoaded(selected.pos()) || !(level.getBlockEntity(selected.pos()) instanceof StorageControllerBlockEntity controller)) {
             message(player, Component.translatable("lazystorage.wand.controller_missing"));
+            return;
+        }
+        if (group) {
+            NetworkLinking.GroupResult result = NetworkLinking.linkGroup(controller, level, pos, player == null ? null : player.getUUID());
+            int size = controller.network().storages().size();
+            if (result.unlinked()) {
+                message(player, Component.translatable("lazystorage.wand.unlinked_group", result.changed(), size));
+                level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_BREAK, SoundSource.PLAYERS, 1.0f, 0.8f);
+            } else if (result.changed() == 0) {
+                message(player, Component.translatable("lazystorage.wand.out_of_range", controller.distanceTo(pos), controller.rangeLabel()));
+            } else {
+                message(player, result.outOfRange() > 0
+                        ? Component.translatable("lazystorage.wand.linked_group_some", result.changed(), result.outOfRange(), size)
+                        : Component.translatable("lazystorage.wand.linked_group", result.changed(), size));
+                level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0f, 1.6f);
+            }
             return;
         }
         if (controller.isLinked(pos) && selected.pos().equals(member.controllerPos())) {

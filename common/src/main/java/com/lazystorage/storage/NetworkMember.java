@@ -24,6 +24,12 @@ public interface NetworkMember {
 
     void setControllerPos(@Nullable BlockPos pos);
 
+    /** The player who placed it, or null if unknown (placed before this was recorded, or not by a player). */
+    @Nullable
+    java.util.UUID placerId();
+
+    void setPlacerId(@Nullable java.util.UUID placerId);
+
     /** Routing settings (SPEC.md 5.1). */
     StorageRules rules();
 

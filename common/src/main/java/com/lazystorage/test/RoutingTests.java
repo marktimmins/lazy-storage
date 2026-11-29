@@ -61,17 +61,47 @@ public final class RoutingTests {
         helper.succeed();
     }
 
-    /** An exact-item filter beats a tag filter even when the tag chest has a higher priority. */
-    public static void specificityBeatsPriority(GameTestHelper helper) {
+    /**
+     * Priority comes first (decision 77): a chest higher in the Chest Manager wins even with a broader filter, and
+     * between equal priorities the more specific filter wins.
+     */
+    public static void priorityBeatsSpecificity(GameTestHelper helper) {
         StorageControllerBlockEntity controller = controller(helper);
-        LazyChestBlockEntity gems = chest(helper, controller, 0, filtered(FilterEntry.parse("#c:gems")).withPriority(50));
-        LazyChestBlockEntity diamonds = chest(helper, controller, 1, filtered(item(Items.DIAMOND)));
+        LazyChestBlockEntity tools = chest(helper, controller, 0, filtered(FilterEntry.parse("%lazystorage:tools")).withPriority(2));
+        LazyChestBlockEntity vanilla = chest(helper, controller, 1, filtered(FilterEntry.parse("@minecraft")).withPriority(1));
+        LazyChestBlockEntity gems = chest(helper, controller, 2, filtered(FilterEntry.parse("#c:gems")));
+        LazyChestBlockEntity diamonds = chest(helper, controller, 3, filtered(item(Items.DIAMOND)));
 
         StorageNetwork network = controller.network();
+        network.insert(new ItemStack(Items.IRON_PICKAXE));
+        helper.assertValueEqual(tools.countItem(Items.IRON_PICKAXE), 1, "higher priority category beats a lower mod filter");
         network.insert(new ItemStack(Items.DIAMOND, 3));
+        helper.assertValueEqual(vanilla.countItem(Items.DIAMOND), 3, "@minecraft at priority 1 beats unprioritised chests");
+        vanilla.setRules(vanilla.rules().withPriority(0));
+        network = controller.network();
+        network.insert(new ItemStack(Items.DIAMOND, 2));
         network.insert(new ItemStack(Items.EMERALD, 4));
-        helper.assertValueEqual(diamonds.countItem(Items.DIAMOND), 3, "exact item wins");
-        helper.assertValueEqual(gems.countItem(Items.EMERALD), 4, "the tag chest takes other gems");
+        helper.assertValueEqual(diamonds.countItem(Items.DIAMOND), 2, "equal priority: the item filter wins");
+        helper.assertValueEqual(gems.countItem(Items.EMERALD), 4, "equal priority: the tag beats the mod filter");
+        helper.succeed();
+    }
+
+    /** {@code *text*} filters match item ids by pattern. */
+    public static void textFiltersMatchIds(GameTestHelper helper) {
+        FilterEntry slabs = FilterEntry.parse("*slab*");
+        helper.assertTrue(slabs != null && slabs.kind() == FilterEntry.Kind.TEXT, "parsed as text");
+        helper.assertTrue(slabs.matches(new ItemStack(Items.OAK_SLAB)), "oak slab");
+        helper.assertTrue(slabs.matches(new ItemStack(Items.STONE_BRICK_SLAB)), "stone brick slab");
+        helper.assertFalse(slabs.matches(new ItemStack(Items.OAK_PLANKS)), "not planks");
+        FilterEntry oak = FilterEntry.parse("oak_*");
+        helper.assertTrue(oak.matches(new ItemStack(Items.OAK_LOG)) && !oak.matches(new ItemStack(Items.DARK_OAK_LOG)), "starts with oak_");
+        helper.assertTrue(FilterEntry.parse("minecraft:*_ingot").matches(new ItemStack(Items.IRON_INGOT)), "whole id with namespace");
+        helper.assertTrue(FilterEntry.parse("*") == null && FilterEntry.parse("*sl ab") == null, "bad patterns refused");
+
+        StorageControllerBlockEntity controller = controller(helper);
+        LazyChestBlockEntity chest = chest(helper, controller, 0, filtered(slabs));
+        controller.network().insert(new ItemStack(Items.BIRCH_SLAB, 5));
+        helper.assertValueEqual(chest.countItem(Items.BIRCH_SLAB), 5, "routed by the text filter");
         helper.succeed();
     }
 
@@ -224,6 +254,69 @@ public final class RoutingTests {
         helper.succeed();
     }
 
+    /** The Functional Blocks and Transport categories cover anvils, chests, boats and minecarts. */
+    public static void functionalAndTransportCategories(GameTestHelper helper) {
+        helper.assertTrue(categoryMatches("functional", Items.ANVIL), "anvil is functional");
+        helper.assertTrue(categoryMatches("functional", Items.CHEST), "chest is functional");
+        helper.assertTrue(categoryMatches("functional", Items.RED_BED), "bed is functional");
+        helper.assertTrue(categoryMatches("functional", Items.BREWING_STAND), "job sites (c:villager_job_sites) are functional");
+        helper.assertTrue(categoryMatches("transport", Items.OAK_BOAT), "boat is transport");
+        helper.assertTrue(categoryMatches("transport", Items.CHEST_MINECART), "minecart is transport");
+        helper.assertTrue(categoryMatches("enchanting", Items.ENCHANTED_BOOK), "enchanted book is enchanting");
+        helper.assertTrue(categoryMatches("potions", Items.POTION), "potion is potions");
+        helper.assertFalse(categoryMatches("potions", Items.ENCHANTED_BOOK), "books are not potions");
+        helper.assertFalse(categoryMatches("transport", Items.OAK_PLANKS), "planks are not transport");
+        helper.succeed();
+    }
+
+    private static boolean categoryMatches(String path, net.minecraft.world.item.Item item) {
+        com.lazystorage.routing.Category category = com.lazystorage.routing.Categories.get(com.lazystorage.LazyStorage.id(path));
+        return category != null && category.matches(new ItemStack(item));
+    }
+
+    /** The options popup sets a filter straight to one of its options; anything else is refused. */
+    public static void filterOptionsSetDirectly(GameTestHelper helper) {
+        StorageControllerBlockEntity controller = controller(helper);
+        LazyChestBlockEntity chest = chest(helper, controller, 0, StorageRules.DEFAULT.withFilterAdded(FilterEntry.ofItem(Items.RAW_IRON)));
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        StorageRulesMenu menu = new StorageRulesMenu(0, player.getInventory(), chest, null, StorageRulesMenu.ORIGIN_CHEST);
+        List<String> options = chest.rules().filters().get(0).options();
+        helper.assertTrue(options.contains("%lazystorage:ores") && options.contains("#c:raw_materials"), "options listed: " + options);
+
+        menu.handleAction(StorageRulesMenu.SET_ENTRY, 0, "%lazystorage:ores");
+        helper.assertValueEqual(chest.rules().filters().get(0).filter(), "%lazystorage:ores", "set to a category");
+        menu.handleAction(StorageRulesMenu.SET_ENTRY, 0, "#minecraft:planks");
+        helper.assertValueEqual(chest.rules().filters().get(0).filter(), "%lazystorage:ores", "not an option of raw iron: refused");
+        menu.handleAction(StorageRulesMenu.SET_ENTRY, 5, "minecraft:raw_iron");
+        helper.assertValueEqual(chest.rules().filters().size(), 1, "bad index ignored");
+        helper.succeed();
+    }
+
+    /**
+     * Auto name is on for new storages, but saves from before it became the default (which left the field out)
+     * keep it off; and a typed name still turns it off.
+     */
+    public static void autoNameDefaultsOn(GameTestHelper helper) {
+        helper.assertTrue(StorageRules.DEFAULT.autoName(), "on by default");
+        StorageRules filtered = StorageRules.DEFAULT.withFilterAdded(FilterEntry.ofItem(Items.DIAMOND));
+        var ops = helper.getLevel().registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
+        net.minecraft.nbt.CompoundTag saved = (net.minecraft.nbt.CompoundTag) StorageRules.CODEC.encodeStart(ops, filtered).getOrThrow();
+        helper.assertTrue(StorageRules.CODEC.parse(ops, saved).getOrThrow().autoName(), "saved and read back on");
+        saved.remove("auto_name");
+        helper.assertFalse(StorageRules.CODEC.parse(ops, saved).getOrThrow().autoName(), "old save without the field stays off");
+
+        StorageControllerBlockEntity controller = controller(helper);
+        LazyChestBlockEntity chest = chest(helper, controller, 0, filtered);
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        StorageRulesMenu menu = new StorageRulesMenu(0, player.getInventory(), chest, null, StorageRulesMenu.ORIGIN_CHEST);
+        helper.assertValueEqual(chest.displayLabel().getString(), "Diamond", "named after its filter");
+        menu.handleAction(StorageRulesMenu.TOGGLE_AUTO_NAME, 0, ""); // what typing in the name box sends first
+        menu.handleAction(StorageRulesMenu.RENAME, 0, "Gems");
+        helper.assertFalse(chest.rules().autoName(), "typing turned it off");
+        helper.assertValueEqual(chest.displayLabel().getString(), "Gems", "typed name shown");
+        helper.succeed();
+    }
+
     /** The rules editor's actions change the storage's rules and label. */
     public static void rulesMenuEditsRules(GameTestHelper helper) {
         StorageControllerBlockEntity controller = controller(helper);
@@ -244,10 +337,10 @@ public final class RoutingTests {
         helper.assertTrue(chest.rules().filters().get(2).filter().startsWith("#"), "cycled to a tag");
         menu.handleAction(StorageRulesMenu.REMOVE_ENTRY, 0, "");
         helper.assertValueEqual(chest.rules().filters().size(), 2, "removed");
-        menu.handleAction(StorageRulesMenu.ADD_PRIORITY, 10, "");
+        menu.handleAction(2, 10, ""); // the removed ADD_PRIORITY: priorities come from the Chest Manager now
         menu.handleAction(StorageRulesMenu.TOGGLE_BLACKLIST, 0, "");
         menu.handleAction(StorageRulesMenu.CYCLE_ROLE, 1, "");
-        helper.assertValueEqual(chest.rules().priority(), 10, "priority");
+        helper.assertValueEqual(chest.rules().priority(), 0, "priority can't be set from the rules editor");
         helper.assertTrue(chest.rules().blacklist(), "blacklist");
         helper.assertValueEqual(chest.rules().role(), StorageRole.OVERFLOW, "role cycled (Filtered -> Overflow)");
         menu.handleAction(StorageRulesMenu.TOGGLE_AUTO_SORT, 0, "");
@@ -288,7 +381,7 @@ public final class RoutingTests {
     /** The Chest Manager describes every linked storage. */
     public static void managerListsMembers(GameTestHelper helper) {
         StorageControllerBlockEntity controller = controller(helper);
-        LazyChestBlockEntity chest = chest(helper, controller, 0, filtered(item(Items.DIAMOND)).withPriority(4));
+        LazyChestBlockEntity chest = chest(helper, controller, 0, filtered(item(Items.DIAMOND)).withPriority(4).withAutoName(false));
         chest.setItem(0, new ItemStack(Items.DIAMOND, 3));
         chest.setItem(1, new ItemStack(Items.DIAMOND, 3));
         chest.rename(net.minecraft.network.chat.Component.literal("Gems"));
@@ -319,11 +412,11 @@ public final class RoutingTests {
                 "a plain stack has no exact step");
 
         StorageControllerBlockEntity controller = controller(helper);
-        LazyChestBlockEntity any = chest(helper, controller, 0, filtered(item(Items.DIAMOND)).withPriority(10));
+        LazyChestBlockEntity any = chest(helper, controller, 0, filtered(item(Items.DIAMOND)));
         LazyChestBlockEntity lucky = chest(helper, controller, 2, filtered(exact));
         controller.network().insert(named.copyWithCount(2));
         controller.network().insert(new ItemStack(Items.DIAMOND, 5));
-        helper.assertValueEqual(lucky.countItem(Items.DIAMOND), 2, "exact beats item, even at lower priority");
+        helper.assertValueEqual(lucky.countItem(Items.DIAMOND), 2, "exact beats item at equal priority");
         helper.assertValueEqual(any.countItem(Items.DIAMOND), 5, "plain diamonds to the item filter");
 
         // Damage counts too.
@@ -361,20 +454,36 @@ public final class RoutingTests {
         com.lazystorage.storage.ControllerMenu menu = new com.lazystorage.storage.ControllerMenu(0, player.getInventory(), controller);
 
         menu.reorderMembers(List.of(b.getBlockPos(), c.getBlockPos(), a.getBlockPos()));
-        helper.assertValueEqual(b.rules().priority(), 2, "top gets the highest");
-        helper.assertValueEqual(c.rules().priority(), 1, "middle");
-        helper.assertValueEqual(a.rules().priority(), 0, "bottom");
+        // Every storage gets its own priority, the first in the Chest Manager the highest (decision 80).
+        helper.assertValueEqual(b.rules().priority(), 3, "top gets the highest");
+        helper.assertValueEqual(c.rules().priority(), 2, "middle");
+        helper.assertValueEqual(a.rules().priority(), 1, "bottom");
         helper.assertValueEqual(b.rules().filters().size(), 1, "filters untouched");
 
         c.setRules(StorageRules.DEFAULT.withRole(StorageRole.GENERAL));
         menu.reorderMembers(List.of(a.getBlockPos(), c.getBlockPos()));
-        helper.assertValueEqual(a.rules().priority(), 0, "mixed roles are ignored");
+        helper.assertValueEqual(a.rules().priority(), 1, "mixed roles are ignored");
         helper.setBlock(new BlockPos(2, 2, 2), ModRegistry.LAZY_CHEST); // a real chest, but not in this network
         LazyChestBlockEntity stranger = helper.getBlockEntity(new BlockPos(2, 2, 2));
         stranger.setRules(filtered(item(Items.COAL)).withPriority(7));
         menu.reorderMembers(List.of(stranger.getBlockPos(), a.getBlockPos()));
-        helper.assertValueEqual(a.rules().priority(), 0, "a list with an unlinked chest is ignored");
+        helper.assertValueEqual(a.rules().priority(), 1, "a list with an unlinked chest is ignored");
         helper.assertValueEqual(stranger.rules().priority(), 7, "the unlinked chest is untouched");
+        helper.succeed();
+    }
+
+    /** Priorities are made unique in the Chest Manager's order: Filtered first, new storages at the bottom of their role. */
+    public static void priorityFollowsManagerOrder(GameTestHelper helper) {
+        StorageControllerBlockEntity controller = controller(helper);
+        LazyChestBlockEntity general = chest(helper, controller, 0, StorageRules.DEFAULT);
+        LazyChestBlockEntity first = chest(helper, controller, 1, filtered(item(Items.DIAMOND)).withPriority(5));
+        LazyChestBlockEntity added = chest(helper, controller, 2, filtered(item(Items.EMERALD)));
+        controller.normalizePriorities();
+        helper.assertValueEqual(first.rules().priority(), 3, "#1: the Filtered chest that had the highest priority");
+        helper.assertValueEqual(added.rules().priority(), 2, "#2: a new Filtered chest joins below it");
+        helper.assertValueEqual(general.rules().priority(), 1, "#3: General after every Filtered chest");
+        controller.normalizePriorities();
+        helper.assertValueEqual(first.rules().priority(), 3, "stable when nothing changed");
         helper.succeed();
     }
 

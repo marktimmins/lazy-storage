@@ -8,6 +8,7 @@ import com.lazystorage.routing.AutoName;
 import com.lazystorage.routing.RulesNbt;
 import com.lazystorage.routing.StorageRules;
 import com.lazystorage.storage.NetworkMember;
+import com.lazystorage.storage.StorageControllerBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
@@ -101,6 +102,9 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
     /** The controller this chest is linked to (see StorageControllerBlockEntity). Not carried on the item. */
     @Nullable
     private BlockPos controllerPos;
+    /** Who placed it (null for blocks placed before this was recorded). Wall-linking only spreads within one placer's storages. */
+    @Nullable
+    private java.util.UUID placerId;
     private StorageRules rules = StorageRules.DEFAULT;
     /** True while {@link #sortChests} writes the sorted contents. */
     private boolean sorting;
@@ -558,6 +562,18 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
         return controllerPos;
     }
 
+    @Nullable
+    @Override
+    public java.util.UUID placerId() {
+        return placerId;
+    }
+
+    @Override
+    public void setPlacerId(@Nullable java.util.UUID placerId) {
+        this.placerId = placerId;
+        setChanged();
+    }
+
     @Override
     public void setControllerPos(@Nullable BlockPos pos) {
         controllerPos = pos == null ? null : pos.immutable();
@@ -617,6 +633,10 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
         super.setChanged();
         if (level == null || level.isClientSide()) {
             return;
+        }
+        if (controllerPos != null && level.isLoaded(controllerPos)
+                && level.getBlockEntity(controllerPos) instanceof StorageControllerBlockEntity controller) {
+            controller.contentsChanged(); // open terminals show the change quickly
         }
         boolean sortWanted = rules.autoSort() && !sorting;
         if (frontIcon.mode() == FrontIcon.Mode.AUTO) {
@@ -776,6 +796,7 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
         sortRule = SortRule.byId(tag.getInt("SortRule"));
         customName = tag.contains("CustomName", 8) ? parseCustomNameSafe(tag.getString("CustomName"), registries) : null;
         controllerPos = tag.contains("Controller", Tag.TAG_LONG) ? BlockPos.of(tag.getLong("Controller")) : null;
+        placerId = tag.hasUUID("Placer") ? tag.getUUID("Placer") : null;
         rules = RulesNbt.load(tag, registries);
         frontIcon = tag.contains(FRONT_ICON_TAG)
                 ? FrontIcon.CODEC.parse(registries.createSerializationContext(NbtOps.INSTANCE), tag.get(FRONT_ICON_TAG))
@@ -973,6 +994,9 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
         if (controllerPos != null) {
             tag.putLong("Controller", controllerPos.asLong());
         }
+        if (placerId != null) {
+            tag.putUUID("Placer", placerId);
+        }
     }
 
     private void writeSettings(CompoundTag tag) {
@@ -988,6 +1012,9 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
         super.applyImplicitComponents(input);
         customName = input.get(DataComponents.CUSTOM_NAME);
         rules = input.getOrDefault(ModRegistry.STORAGE_RULES, StorageRules.DEFAULT);
+        if (customName != null && input.get(ModRegistry.STORAGE_RULES) == null) {
+            rules = rules.withAutoName(false); // a chest named in an anvil keeps its name
+        }
         frontIcon = input.getOrDefault(ModRegistry.FRONT_ICON, FrontIcon.DEFAULT);
         iconDirty = true;
     }

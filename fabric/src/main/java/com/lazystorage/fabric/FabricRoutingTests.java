@@ -23,8 +23,13 @@ public class FabricRoutingTests implements FabricGameTest {
     }
 
     @GameTest(template = TEMPLATE)
-    public void specificityBeatsPriority(GameTestHelper helper) {
-        RoutingTests.specificityBeatsPriority(helper);
+    public void priorityBeatsSpecificity(GameTestHelper helper) {
+        RoutingTests.priorityBeatsSpecificity(helper);
+    }
+
+    @GameTest(template = TEMPLATE)
+    public void textFiltersMatchIds(GameTestHelper helper) {
+        RoutingTests.textFiltersMatchIds(helper);
     }
 
     @GameTest(template = TEMPLATE)
@@ -73,6 +78,21 @@ public class FabricRoutingTests implements FabricGameTest {
     }
 
     @GameTest(template = TEMPLATE)
+    public void functionalAndTransportCategories(GameTestHelper helper) {
+        RoutingTests.functionalAndTransportCategories(helper);
+    }
+
+    @GameTest(template = TEMPLATE)
+    public void filterOptionsSetDirectly(GameTestHelper helper) {
+        RoutingTests.filterOptionsSetDirectly(helper);
+    }
+
+    @GameTest(template = TEMPLATE)
+    public void autoNameDefaultsOn(GameTestHelper helper) {
+        RoutingTests.autoNameDefaultsOn(helper);
+    }
+
+    @GameTest(template = TEMPLATE)
     public void rulesMenuEditsRules(GameTestHelper helper) {
         RoutingTests.rulesMenuEditsRules(helper);
     }
@@ -95,5 +115,10 @@ public class FabricRoutingTests implements FabricGameTest {
     @GameTest(template = TEMPLATE)
     public void managerReorderSetsPriorities(GameTestHelper helper) {
         RoutingTests.managerReorderSetsPriorities(helper);
+    }
+
+    @GameTest(template = TEMPLATE)
+    public void priorityFollowsManagerOrder(GameTestHelper helper) {
+        RoutingTests.priorityFollowsManagerOrder(helper);
     }
 }

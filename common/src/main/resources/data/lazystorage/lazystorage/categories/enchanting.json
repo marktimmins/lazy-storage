@@ -1,0 +1,21 @@
+{
+  "name": {
+    "translate": "lazystorage.category.enchanting"
+  },
+  "icon": "minecraft:enchanted_book",
+  "values": [
+    "minecraft:enchanted_book",
+    "minecraft:enchanting_table",
+    "#c:bookshelves",
+    "minecraft:bookshelf",
+    "minecraft:book",
+    "minecraft:writable_book",
+    "minecraft:experience_bottle",
+    "minecraft:lapis_lazuli",
+    "minecraft:grindstone",
+    "minecraft:anvil",
+    "minecraft:chipped_anvil",
+    "minecraft:damaged_anvil",
+    "minecraft:totem_of_undying"
+  ]
+}

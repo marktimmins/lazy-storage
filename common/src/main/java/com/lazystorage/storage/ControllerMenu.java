@@ -47,7 +47,8 @@ import java.util.Optional;
  * item grid is virtual:
  * <ul>
  *     <li>the server sends the merged contents with {@link NetworkContentsPayload} (on open, then whenever they
- *     change, checked every {@link #REFRESH_TICKS} ticks)</li>
+ *     change: at once after this terminal's own actions, within {@link #QUICK_REFRESH_TICKS} ticks after a linked
+ *     Lazy Chest changes, otherwise checked every {@link #REFRESH_TICKS} ticks)</li>
  *     <li>the client sends grid clicks as {@link com.lazystorage.network.ControllerActionPayload}, handled in
  *     {@link #handleAction}</li>
  * </ul>
@@ -60,8 +61,13 @@ import java.util.Optional;
 public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe> {
 
     public static final int GRID_COLUMNS = 9;
+    /** Rows the menu lays its inventory slots out for; the screen shows more when the window is tall (decision 81). */
     public static final int GRID_ROWS = 6;
+    /** First player inventory slot (after the crafting result and grid); 27 inventory then 9 hotbar slots follow. */
+    public static final int INVENTORY_START = 10;
     public static final int REFRESH_TICKS = 10;
+    /** Soonest refresh after a linked Lazy Chest reports a change (so a hopper doesn't force a rebuild every tick). */
+    public static final int QUICK_REFRESH_TICKS = 2;
     /** Client actions a terminal accepts per tick; heavy ones (sorts, deposits, reorders) cost {@link #HEAVY_COST}. */
     public static final int ACTIONS_PER_TICK = 8;
     public static final int HEAVY_COST = 4;
@@ -81,6 +87,7 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
     public static final int SHOW_CATEGORIES = 11;    // By Category tab opened: start sending its sections
     public static final int SHOW_CHESTS = 12;        // By Chest tab opened: start sending its sections
     public static final int DEPOSIT_STORED = 13;     // "Deposit" with "Only stored" on: only item types already stored
+    public static final int SHOW_SMELTERS = 14;      // Smelters tab opened: the member list, with furnace status (decision 86)
 
     // Slot layout (same as vanilla's crafting table)
     public static final int RESULT_SLOT = 0;
@@ -110,6 +117,8 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
     @Nullable
     private List<NetworkEntry> lastSent;
     private boolean membersWanted;
+    /** The Smelters tab is open: members carry their furnace status. */
+    private boolean smelterStatusWanted;
     /** Which sections the open tab needs: 0 none, {@link #SHOW_CATEGORIES} or {@link #SHOW_CHESTS}. */
     private int groupsWanted;
     @Nullable
@@ -239,7 +248,8 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
     @Override
     public void broadcastChanges() {
         super.broadcastChanges();
-        if (controller != null && player instanceof ServerPlayer serverPlayer && ticks++ % REFRESH_TICKS == 0) {
+        if (controller != null && player instanceof ServerPlayer serverPlayer
+                && (ticks++ % REFRESH_TICKS == 0 || controller.contentsPending())) {
             sendContentsIfChanged(serverPlayer);
             if (membersWanted) {
                 sendMembersIfChanged(serverPlayer);
@@ -252,9 +262,10 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
 
     private void sendMembersIfChanged(ServerPlayer serverPlayer) {
         controller.network(); // prunes links to storages that are gone
+        controller.normalizePriorities(); // one priority each, in the order shown (decision 80)
         List<MemberInfo> members = new ArrayList<>();
         for (BlockPos pos : controller.linkedPositions()) {
-            members.add(MemberInfo.of(controller.getLevel(), pos));
+            members.add(MemberInfo.of(controller.getLevel(), pos, smelterStatusWanted));
         }
         if (lastMembersSent == null || !MemberInfo.same(members, lastMembersSent)) {
             lastMembersSent = members;
@@ -277,6 +288,7 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
 
     /** Something changed through this terminal: show it on the next refresh, without waiting for the cache. */
     private void markDirty() {
+        ticks = 0; // send on the next tick
         lastSent = null;
         lastGroupsSent = null;
         if (controller != null) {
@@ -333,6 +345,23 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
         }
     }
 
+    /** Smelters tab power button: Manual (off) ↔ Filtered, or General when it has no filters. */
+    public void toggleSmelter(BlockPos pos) {
+        if (controller == null || controller.getLevel() == null || !controller.isLinked(pos) || !controller.getLevel().isLoaded(pos)) {
+            return;
+        }
+        if (controller.getLevel().getBlockEntity(pos) instanceof StorageConnectorBlockEntity connector
+                && controller.getBlockPos().equals(connector.controllerPos()) && connector.isSmelter()) {
+            com.lazystorage.routing.StorageRules rules = connector.rules();
+            com.lazystorage.routing.StorageRole on = rules.filters().isEmpty()
+                    ? com.lazystorage.routing.StorageRole.GENERAL : com.lazystorage.routing.StorageRole.FILTERED;
+            connector.setRules(rules.withRole(rules.role() == com.lazystorage.routing.StorageRole.MANUAL ? on
+                    : com.lazystorage.routing.StorageRole.MANUAL));
+            lastMembersSent = null; // show it straight away
+            ticks = 0;
+        }
+    }
+
     /**
      * Chest Manager drag (decision 62): {@code order} is the new order, top first, of storages that share a role.
      * Their priorities are renumbered to match: the top one gets the highest. Ignored unless every position is a
@@ -360,6 +389,7 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
                 member.setRules(member.rules().withPriority(priority));
             }
         }
+        controller.normalizePriorities();
         lastMembersSent = null; // show the new order straight away
         ticks = 0;
     }
@@ -448,8 +478,9 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
             }
             case DEPOSIT_INVENTORY -> depositMainInventory(network, false);
             case DEPOSIT_STORED -> depositMainInventory(network, true);
-            case SHOW_MEMBERS -> {
+            case SHOW_MEMBERS, SHOW_SMELTERS -> {
                 membersWanted = true;
+                smelterStatusWanted = action == SHOW_SMELTERS;
                 groupsWanted = 0;
                 lastMembersSent = null;
                 ticks = 0; // send on the next tick

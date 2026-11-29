@@ -63,6 +63,37 @@ public final class NetworkTests {
         helper.succeed();
     }
 
+    /**
+     * Sneak + right-click with the wand links a chest and every storage touching it, but not storages someone else
+     * placed; doing it again unlinks the group.
+     */
+    public static void wandSneakClickLinksTouchingStorages(GameTestHelper helper) {
+        StorageControllerBlockEntity controller = placeController(helper, CONTROLLER);
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        BlockPos[] wall = {new BlockPos(0, 1, 2), new BlockPos(1, 1, 2), new BlockPos(2, 1, 2), new BlockPos(1, 2, 2)};
+        for (BlockPos pos : wall) {
+            placeChest(helper, pos).setPlacerId(player.getUUID());
+        }
+        BlockPos strangers = new BlockPos(2, 2, 2);
+        placeChest(helper, strangers).setPlacerId(java.util.UUID.randomUUID());
+        BlockPos unknown = new BlockPos(0, 2, 2);
+        placeChest(helper, unknown); // placed before placers were recorded
+
+        ItemStack wand = new ItemStack(ModRegistry.LINKING_WAND);
+        useWand(helper, player, wand, CONTROLLER);
+        player.setShiftKeyDown(true);
+        useWand(helper, player, wand, wall[0]);
+        for (BlockPos pos : wall) {
+            helper.assertTrue(controller.isLinked(helper.absolutePos(pos)), "wall chest linked: " + pos);
+        }
+        helper.assertTrue(controller.isLinked(helper.absolutePos(unknown)), "chest of unknown placer linked");
+        helper.assertFalse(controller.isLinked(helper.absolutePos(strangers)), "someone else's chest not linked");
+
+        useWand(helper, player, wand, wall[2]);
+        helper.assertValueEqual(controller.linkCount(), 0, "second sneak-click unlinks the group");
+        helper.succeed();
+    }
+
     /** Links only reach chests within range (64 blocks by default). */
     public static void linkRangeIsEnforced(GameTestHelper helper) {
         StorageControllerBlockEntity controller = placeController(helper, CONTROLLER);
@@ -355,6 +386,14 @@ public final class NetworkTests {
         helper.assertValueEqual(logs.name().getString(), "Logs", "chest name");
         helper.assertValueEqual(logs.source().orElseThrow(), a.getBlockPos(), "section knows its chest");
         helper.assertValueEqual(total(logs.entries(), new ItemStack(Items.OAK_LOG)), 10L, "only this chest's items");
+        a.refreshIcon();
+        b.setFrontIcon(com.lazystorage.chest.FrontIcon.of(com.lazystorage.chest.FrontIcon.Mode.OFF, ItemStack.EMPTY));
+        b.refreshIcon();
+        List<NetworkGroup> withIcons = menu.groups();
+        helper.assertTrue(group(helper, withIcons, "chest:" + a.getBlockPos().asLong()).icon().is(Items.OAK_LOG),
+                "the section shows the chest's front icon");
+        helper.assertTrue(group(helper, withIcons, "chest:" + b.getBlockPos().asLong()).icon().is(ModRegistry.LAZY_CHEST.asItem()),
+                "no front icon: the Lazy Chest itself");
 
         menu.handleAction(ControllerMenu.TAKE_ALL, new ItemStack(Items.OAK_LOG), a.getBlockPos());
         helper.assertValueEqual(player.getInventory().countItem(Items.OAK_LOG), 10, "took this chest's logs");

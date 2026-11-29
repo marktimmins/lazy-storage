@@ -153,6 +153,14 @@ public final class StorageNetwork {
      * before connected inventories, then link order.
      */
     public List<NetworkStorage> insertionOrder(ItemStack stack) {
+        return insertionOrder(stack, storage -> storage.contains(stack));
+    }
+
+    /**
+     * {@link #insertionOrder(ItemStack)} with a caller-supplied "already holds this item" check (Sort All answers it
+     * from its own counts instead of scanning every storage).
+     */
+    public List<NetworkStorage> insertionOrder(ItemStack stack, java.util.function.Predicate<NetworkStorage> holdsItem) {
         List<Candidate> filtered = new ArrayList<>();
         List<Candidate> overflow = new ArrayList<>();
         List<Candidate> general = new ArrayList<>();
@@ -166,7 +174,7 @@ public final class StorageNetwork {
             if (specificity < 0) {
                 continue;
             }
-            boolean holds = storage.contains(stack);
+            boolean holds = holdsItem.test(storage);
             if (rules.onlyExisting() && !holds) {
                 continue;
             }
@@ -179,7 +187,10 @@ public final class StorageNetwork {
         }
         List<NetworkStorage> order = new ArrayList<>();
         if (!filtered.isEmpty()) {
-            filtered.sort(Comparator.comparingInt(Candidate::specificity).reversed().thenComparing(Candidate.TIE_BREAK));
+            // Priority first (the order in the Chest Manager), then the most specific filter (decision 77).
+            filtered.sort(Comparator.comparingInt(Candidate::priority).reversed()
+                    .thenComparing(Comparator.comparingInt(Candidate::specificity).reversed())
+                    .thenComparing(Candidate.TIE_BREAK));
             overflow.sort(Candidate.TIE_BREAK);
             filtered.forEach(c -> order.add(c.storage()));
             overflow.forEach(c -> order.add(c.storage()));

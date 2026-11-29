@@ -35,7 +35,9 @@ import java.util.Optional;
  *   "values": ["#c:ores", "#c:raw_materials", "minecraft:ancient_debris"]
  * }
  * </pre>
- * {@code name} can be any text component. Modpacks can add files, or override ours by using the same path.
+ * {@code name} can be any text component. Values can also be computed ({@link Category#SPECIAL}, e.g.
+ * {@code "$blasting"}), and an optional {@code "exclude"} list (same kinds of values) removes items again, e.g.
+ * {@code "exclude": ["$unstackable"]}. Modpacks can add files, or override ours by using the same path.
  * Unknown tags or items never match anything. Each loader registers {@link Loader} as a server data reload
  * listener.
  */
@@ -43,13 +45,14 @@ public final class Categories {
 
     public static final String DIRECTORY = "lazystorage/categories";
 
-    private record Definition(Optional<Component> name, Item icon, List<String> values) {
+    private record Definition(Optional<Component> name, Item icon, List<String> values, List<String> exclude) {
     }
 
     private static final Codec<Definition> DEFINITION_CODEC = RecordCodecBuilder.create(i -> i.group(
             ComponentSerialization.CODEC.optionalFieldOf("name").forGetter(Definition::name),
             BuiltInRegistries.ITEM.byNameCodec().optionalFieldOf("icon", Items.BOOKSHELF).forGetter(Definition::icon),
-            Codec.STRING.listOf().optionalFieldOf("values", List.of()).forGetter(Definition::values)
+            Codec.STRING.listOf().optionalFieldOf("values", List.of()).forGetter(Definition::values),
+            Codec.STRING.listOf().optionalFieldOf("exclude", List.of()).forGetter(Definition::exclude)
     ).apply(i, Definition::new));
 
     private static volatile Map<ResourceLocation, Category> categories = Map.of();
@@ -87,19 +90,32 @@ public final class Categories {
                     .resultOrPartial(error -> LazyStorage.LOG.warn("Bad Lazy Storage category {}: {}", id, error))
                     .ifPresent(def -> {
                         List<FilterEntry> entries = new ArrayList<>();
-                        for (String value : def.values()) {
-                            FilterEntry entry = entryFor(value);
-                            if (entry != null) {
-                                entries.add(entry);
-                            } else {
-                                LazyStorage.LOG.warn("Lazy Storage category {}: ignoring bad value '{}'", id, value);
-                            }
-                        }
+                        List<String> special = new ArrayList<>();
+                        readValues(id, def.values(), entries, special);
+                        List<FilterEntry> excluded = new ArrayList<>();
+                        List<String> excludedSpecial = new ArrayList<>();
+                        readValues(id, def.exclude(), excluded, excludedSpecial);
                         Component name = def.name().orElse(Component.literal(id.getPath()));
-                        loaded.put(id, new Category(id, name, new ItemStack(def.icon()), List.copyOf(entries)));
+                        loaded.put(id, new Category(id, name, new ItemStack(def.icon()), List.copyOf(entries),
+                                List.copyOf(special), List.copyOf(excluded), List.copyOf(excludedSpecial)));
                     });
         });
         return loaded;
+    }
+
+    private static void readValues(ResourceLocation id, List<String> values, List<FilterEntry> entries, List<String> special) {
+        for (String value : values) {
+            if (Category.SPECIAL.contains(value)) {
+                special.add(value);
+                continue;
+            }
+            FilterEntry entry = entryFor(value);
+            if (entry != null) {
+                entries.add(entry);
+            } else {
+                LazyStorage.LOG.warn("Lazy Storage category {}: ignoring bad value '{}'", id, value);
+            }
+        }
     }
 
     /** {@code #tag} or an item id. Items from mods that aren't installed are kept; they simply never match. */

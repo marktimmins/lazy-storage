@@ -28,7 +28,7 @@ import java.util.Optional;
 public record NetworkGroupsPayload(int containerId, List<Section> sections) implements CustomPacketPayload {
 
     /** A group on the wire: {@code indices} point into the client's contents list, {@code counts} go with them. */
-    public record Section(String key, Component name, ItemStack icon, ItemStack badge, Optional<BlockPos> source,
+    public record Section(String key, Component name, ItemStack icon, Optional<BlockPos> source,
                           int[] indices, long[] counts) {
 
         static final StreamCodec<RegistryFriendlyByteBuf, Section> STREAM_CODEC = StreamCodec.of(
@@ -36,7 +36,6 @@ public record NetworkGroupsPayload(int containerId, List<Section> sections) impl
                     ByteBufCodecs.STRING_UTF8.encode(buf, s.key);
                     ComponentSerialization.STREAM_CODEC.encode(buf, s.name);
                     ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, s.icon);
-                    ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, s.badge);
                     ByteBufCodecs.optional(BlockPos.STREAM_CODEC).encode(buf, s.source);
                     buf.writeVarInt(s.indices.length);
                     for (int i = 0; i < s.indices.length; i++) {
@@ -48,7 +47,6 @@ public record NetworkGroupsPayload(int containerId, List<Section> sections) impl
                     String key = ByteBufCodecs.STRING_UTF8.decode(buf);
                     Component name = ComponentSerialization.STREAM_CODEC.decode(buf);
                     ItemStack icon = ItemStack.OPTIONAL_STREAM_CODEC.decode(buf);
-                    ItemStack badge = ItemStack.OPTIONAL_STREAM_CODEC.decode(buf);
                     Optional<BlockPos> source = ByteBufCodecs.optional(BlockPos.STREAM_CODEC).decode(buf);
                     int size = buf.readVarInt();
                     if (size < 0 || size > MAX_ENTRIES) {
@@ -60,7 +58,7 @@ public record NetworkGroupsPayload(int containerId, List<Section> sections) impl
                         indices[i] = buf.readVarInt();
                         counts[i] = buf.readVarLong();
                     }
-                    return new Section(key, name, icon, badge, source, indices, counts);
+                    return new Section(key, name, icon, source, indices, counts);
                 });
 
         /** Server: a group as positions in {@code index} (item type → position in the contents sent). */
@@ -75,7 +73,7 @@ public record NetworkGroupsPayload(int containerId, List<Section> sections) impl
                     counts[n++] = entry.count();
                 }
             }
-            return new Section(group.key(), group.name(), group.icon(), group.badge(), group.source(),
+            return new Section(group.key(), group.name(), group.icon(), group.source(),
                     java.util.Arrays.copyOf(indices, n), java.util.Arrays.copyOf(counts, n));
         }
 
@@ -87,7 +85,7 @@ public record NetworkGroupsPayload(int containerId, List<Section> sections) impl
                     entries.add(new NetworkEntry(contents.get(indices[i]).prototype(), counts[i]));
                 }
             }
-            return new NetworkGroup(key, name, icon, badge, source, entries);
+            return new NetworkGroup(key, name, icon, source, entries);
         }
     }
 

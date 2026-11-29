@@ -44,6 +44,7 @@
       "com.lazystorage.fabric.FabricNetworkTests",
       "com.lazystorage.fabric.FabricRoutingTests",
       "com.lazystorage.fabric.FabricSafetyTests",
+      "com.lazystorage.fabric.FabricSmelterTests",
       "com.lazystorage.fabric.FabricSortAllTests",
       "com.lazystorage.fabric.FabricStackUpgradeTests"
     ]

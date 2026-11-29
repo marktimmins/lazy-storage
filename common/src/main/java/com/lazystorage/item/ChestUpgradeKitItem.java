@@ -91,6 +91,9 @@ public class ChestUpgradeKitItem extends Item {
             BlockPos half = halves.get(i);
             List<ItemStack> items = contents.get(i);
             if (level.getBlockEntity(half) instanceof LazyChestBlockEntity lazyChest) {
+                if (player != null) {
+                    lazyChest.setPlacerId(player.getUUID());
+                }
                 for (int slot = 0; slot < items.size(); slot++) {
                     lazyChest.setItem(slot, items.get(slot));
                 }

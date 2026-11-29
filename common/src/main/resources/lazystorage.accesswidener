@@ -5,3 +5,8 @@ accessible method net/minecraft/client/renderer/RenderType create (Ljava/lang/St
 accessible class net/minecraft/client/renderer/RenderType$CompositeRenderType
 # Recount the recipe book when the network's contents change (client/ControllerScreen)
 accessible method net/minecraft/client/gui/screens/recipebook/RecipeBookComponent updateStackedContents ()V
+# Move the terminal's inventory slots when it grows to fit the screen (client/ControllerScreen)
+mutable field net/minecraft/world/inventory/Slot y I
+# Cooking progress for the terminal's Smelters tab (storage/SmelterStatus)
+accessible field net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity cookingProgress I
+accessible field net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity cookingTotalTime I

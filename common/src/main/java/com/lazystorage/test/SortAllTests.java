@@ -169,6 +169,123 @@ public final class SortAllTests {
         helper.succeed();
     }
 
+    /** Two full chests each holding the other's items swap them instead of giving up. */
+    public static void sortAllSwapsBetweenFullChests(GameTestHelper helper) {
+        StorageControllerBlockEntity controller = controller(helper);
+        LazyChestBlockEntity diamonds = chest(helper, controller, 0, filtered(Items.DIAMOND));
+        LazyChestBlockEntity general = chest(helper, controller, 1, StorageRules.DEFAULT);
+        int size = diamonds.getContainerSize();
+        helper.assertValueEqual(general.getContainerSize(), size, "same size chests");
+        for (int slot = 0; slot < size; slot++) {
+            diamonds.setItem(slot, new ItemStack(Items.OAK_PLANKS, 64));
+            general.setItem(slot, new ItemStack(Items.DIAMOND, 64));
+        }
+
+        SortAllJob job = controller.sortAllNow();
+        helper.assertValueEqual(diamonds.countItem(Items.DIAMOND), size * 64, "diamonds all in their chest");
+        helper.assertValueEqual(general.countItem(Items.OAK_PLANKS), size * 64, "planks all in General");
+        helper.assertValueEqual(job.stuck(), 0L, "nothing stuck");
+        helper.succeed();
+    }
+
+    /** Room freed late in a pass lets an item type that was stuck earlier move after all. */
+    public static void sortAllRetriesStuckItems(GameTestHelper helper) {
+        StorageControllerBlockEntity controller = controller(helper);
+        LazyChestBlockEntity diamonds = chest(helper, controller, 0, filtered(Items.DIAMOND));
+        LazyChestBlockEntity iron = chest(helper, controller, 1, filtered(Items.IRON_INGOT));
+        LazyChestBlockEntity gold = chest(helper, controller, 2, filtered(Items.GOLD_INGOT));
+        LazyChestBlockEntity general = chest(helper, controller, 3, StorageRules.DEFAULT);
+        int size = diamonds.getContainerSize();
+        for (int slot = 0; slot < size; slot++) {
+            diamonds.setItem(slot, new ItemStack(Items.IRON_INGOT, 64));
+            iron.setItem(slot, new ItemStack(Items.GOLD_INGOT, 64));
+        }
+        general.setItem(0, new ItemStack(Items.DIAMOND, 40));
+        general.setItem(1, new ItemStack(Items.COBBLESTONE, 64));
+
+        SortAllJob job = controller.sortAllNow();
+        helper.assertValueEqual(diamonds.countItem(Items.DIAMOND), 40, "diamonds reached their chest");
+        helper.assertValueEqual(diamonds.countItem(Items.IRON_INGOT), 0, "iron moved out");
+        helper.assertValueEqual(iron.countItem(Items.IRON_INGOT), size * 64, "iron all in its chest");
+        helper.assertValueEqual(gold.countItem(Items.GOLD_INGOT), size * 64, "gold all in its chest");
+        helper.assertValueEqual(general.countItem(Items.COBBLESTONE), 64, "cobblestone stays");
+        helper.assertValueEqual(job.stuck(), 0L, "nothing stuck");
+        helper.succeed();
+    }
+
+    /**
+     * A big network (12 full-size chests, ~27,000 items of ~600 types): Sort All keeps every item and settles (a
+     * third run moves nothing; the second may still fill room the first run's chest compaction freed). Logs how long
+     * the runs took (decision 82).
+     */
+    public static void sortAllLargeNetwork(GameTestHelper helper) {
+        StorageControllerBlockEntity controller = controller(helper);
+        java.util.List<LazyChestBlockEntity> chests = new java.util.ArrayList<>();
+        for (int x = 0; x < 3 && chests.size() < 12; x++) {
+            for (int y = 1; y < 4 && chests.size() < 12; y++) {
+                for (int z = 0; z < 3 && chests.size() < 12; z++) {
+                    BlockPos pos = new BlockPos(x, y, z);
+                    if (pos.equals(CONTROLLER)) {
+                        continue;
+                    }
+                    helper.setBlock(pos, ModRegistry.LAZY_CHEST);
+                    LazyChestBlockEntity chest = helper.getBlockEntity(pos);
+                    while (chest.addPearl()) {
+                        // grow to the configured maximum
+                    }
+                    int index = chests.size();
+                    chest.setRules(index < 4 ? StorageRules.DEFAULT.withFilterAdded(FilterEntry.parse("@minecraft")).withPriority(-index)
+                            : index < 8 ? StorageRules.DEFAULT.withFilterAdded(FilterEntry.parse("#minecraft:logs"))
+                            : StorageRules.DEFAULT);
+                    controller.link(chest);
+                    chests.add(chest);
+                }
+            }
+        }
+        java.util.List<Item> items = new java.util.ArrayList<>();
+        for (Item item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
+            if (item != Items.AIR && new ItemStack(item).getMaxStackSize() == 64 && items.size() < 600) {
+                items.add(item);
+            }
+        }
+        long placed = 0;
+        for (int i = 0; placed < 27_000; i++) {
+            LazyChestBlockEntity chest = chests.get(i % chests.size());
+            int slot = (i * 7 / chests.size()) % chest.getContainerSize();
+            if (chest.getItem(slot).isEmpty()) {
+                int count = 1 + (i * 13) % 64;
+                chest.setItem(slot, new ItemStack(items.get(i % items.size()), count));
+                placed += count;
+            }
+            if (i > 1_000_000) {
+                break;
+            }
+        }
+        StorageNetwork before = controller.network();
+        long total = 0;
+        for (var entry : before.contents()) {
+            total += entry.count();
+        }
+
+        long start = System.nanoTime();
+        SortAllJob first = controller.sortAllNow();
+        long firstMs = (System.nanoTime() - start) / 1_000_000;
+        SortAllJob second = controller.sortAllNow();
+        start = System.nanoTime();
+        SortAllJob third = controller.sortAllNow();
+        long thirdMs = (System.nanoTime() - start) / 1_000_000;
+        com.lazystorage.LazyStorage.LOG.info("Sort All on {} items: messy {} ms ({} moved, then {} more), already sorted {} ms ({} moved)",
+                total, firstMs, first.moved(), second.moved(), thirdMs, third.moved());
+
+        long after = 0;
+        for (var entry : controller.network().contents()) {
+            after += entry.count();
+        }
+        helper.assertValueEqual(after, total, "no item lost or duplicated");
+        helper.assertValueEqual(third.moved(), 0L, "a sorted network has nothing to move");
+        helper.succeed();
+    }
+
     // ---- helpers ----------------------------------------------------------------------------------------------
 
     private static StorageControllerBlockEntity controller(GameTestHelper helper) {

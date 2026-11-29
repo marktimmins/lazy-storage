@@ -26,9 +26,15 @@ import java.util.List;
  * @param usedSlots  slots in use (Lazy Chests only, otherwise -1)
  * @param totalSlots the chest's size (Lazy Chests only, otherwise -1)
  * @param online     false when its chunk isn't loaded; the name and rules are then unknown
+ * @param smelter    a Smelter connector (decision 84): not a storage, so it has no place in the fill order
+ * @param status     what a Smelter's furnace is doing, when the Smelters tab asked for it (decision 86), else EMPTY
  */
 public record MemberInfo(BlockPos pos, ItemStack icon, Component name, StorageRules rules, int usedSlots, int totalSlots,
-                         boolean online) {
+                         boolean online, boolean smelter, SmelterStatus status) {
+
+    public MemberInfo(BlockPos pos, ItemStack icon, Component name, StorageRules rules, int usedSlots, int totalSlots, boolean online) {
+        this(pos, icon, name, rules, usedSlots, totalSlots, online, false, SmelterStatus.EMPTY);
+    }
 
     public static final StreamCodec<RegistryFriendlyByteBuf, MemberInfo> STREAM_CODEC = StreamCodec.of(
             (buf, info) -> {
@@ -39,15 +45,22 @@ public record MemberInfo(BlockPos pos, ItemStack icon, Component name, StorageRu
                 buf.writeVarInt(info.usedSlots);
                 buf.writeVarInt(info.totalSlots);
                 buf.writeBoolean(info.online);
+                buf.writeBoolean(info.smelter);
+                SmelterStatus.STREAM_CODEC.encode(buf, info.status);
             },
             buf -> new MemberInfo(BlockPos.STREAM_CODEC.decode(buf), ItemStack.OPTIONAL_STREAM_CODEC.decode(buf),
                     ComponentSerialization.STREAM_CODEC.decode(buf), StorageRules.STREAM_CODEC.decode(buf),
-                    buf.readVarInt(), buf.readVarInt(), buf.readBoolean()));
+                    buf.readVarInt(), buf.readVarInt(), buf.readBoolean(), buf.readBoolean(), SmelterStatus.STREAM_CODEC.decode(buf)));
     public static final StreamCodec<RegistryFriendlyByteBuf, List<MemberInfo>> LIST_STREAM_CODEC =
             STREAM_CODEC.apply(ByteBufCodecs.list());
 
     /** Describes the member at {@code pos}. Call after {@link StorageControllerBlockEntity#network()} pruned stale links. */
     public static MemberInfo of(Level level, BlockPos pos) {
+        return of(level, pos, false);
+    }
+
+    /** As {@link #of(Level, BlockPos)}; with {@code withStatus}, Smelters also carry their furnace's status. */
+    public static MemberInfo of(Level level, BlockPos pos, boolean withStatus) {
         if (!level.isLoaded(pos)) {
             return new MemberInfo(pos, new ItemStack(ModRegistry.LAZY_CHEST),
                     Component.translatable("lazystorage.gui.manager.unloaded"), StorageRules.DEFAULT, -1, -1, false);
@@ -66,7 +79,10 @@ public record MemberInfo(BlockPos pos, ItemStack icon, Component name, StorageRu
             // Don't load the faced block's chunk just to draw an icon (it can sit across a chunk border).
             Item target = level.isLoaded(connector.targetPos()) ? level.getBlockState(connector.targetPos()).getBlock().asItem() : Items.AIR;
             ItemStack icon = new ItemStack(target == Items.AIR ? ModRegistry.STORAGE_CONNECTOR.asItem() : target);
-            return new MemberInfo(pos, icon, connector.displayLabel(), connector.rules().withoutSources(), -1, -1, true);
+            var furnace = connector.furnace();
+            SmelterStatus status = withStatus && furnace != null ? SmelterStatus.of(furnace, connector.rules()) : SmelterStatus.EMPTY;
+            return new MemberInfo(pos, icon, connector.displayLabel(), connector.rules().withoutSources(), -1, -1, true,
+                    furnace != null, status);
         }
         return new MemberInfo(pos, ItemStack.EMPTY, Component.literal("?"), StorageRules.DEFAULT, -1, -1, false);
     }
@@ -80,7 +96,8 @@ public record MemberInfo(BlockPos pos, ItemStack icon, Component name, StorageRu
             MemberInfo x = a.get(i);
             MemberInfo y = b.get(i);
             if (!x.pos.equals(y.pos) || !ItemStack.matches(x.icon, y.icon) || !x.name.equals(y.name) || !x.rules.equals(y.rules)
-                    || x.usedSlots != y.usedSlots || x.totalSlots != y.totalSlots || x.online != y.online) {
+                    || x.usedSlots != y.usedSlots || x.totalSlots != y.totalSlots || x.online != y.online || x.smelter != y.smelter
+                    || !x.status.same(y.status)) {
                 return false;
             }
         }

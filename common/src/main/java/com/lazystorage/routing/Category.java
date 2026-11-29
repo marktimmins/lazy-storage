@@ -7,15 +7,33 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
 
 import java.util.List;
 
 /**
  * A named group of items and item tags (SPEC.md 5.3), loaded from datapacks (see {@link Categories}).
  *
- * @param entries item and tag filters ({@code minecraft:bone}, {@code #c:ores})
+ * @param entries  item and tag filters ({@code minecraft:bone}, {@code #c:ores})
+ * @param special  computed values ({@link #SPECIAL}), e.g. {@code $blasting}: anything a blast furnace can cook
+ * @param excluded items and tags that never match, even when listed or computed
+ * @param excludedSpecial computed values that never match, e.g. {@code $unstackable}
  */
-public record Category(ResourceLocation id, Component name, ItemStack icon, List<FilterEntry> entries) {
+public record Category(ResourceLocation id, Component name, ItemStack icon, List<FilterEntry> entries, List<String> special,
+                       List<FilterEntry> excluded, List<String> excludedSpecial) {
+
+    /**
+     * Computed category values (decision 84): {@code $smelting}, {@code $blasting}, {@code $smoking} (has a recipe of
+     * that furnace type, worked out on the server from the loaded recipes), {@code $cooks_into_food} (food a smoker or
+     * furnace turns into food), {@code $fuel} (burns in a furnace) and
+     * {@code $unstackable} (max stack size 1: tools, armour, potions...).
+     */
+    public static final List<String> SPECIAL = List.of("$smelting", "$blasting", "$smoking", "$cooks_into_food", "$fuel", "$unstackable");
+
+    public Category(ResourceLocation id, Component name, ItemStack icon, List<FilterEntry> entries) {
+        this(id, name, icon, entries, List.of(), List.of(), List.of());
+    }
 
     /** What the client needs to show a category. The entries stay on the server. */
     public record Info(ResourceLocation id, Component name, ItemStack icon) {
@@ -29,12 +47,47 @@ public record Category(ResourceLocation id, Component name, ItemStack icon, List
     }
 
     public boolean matches(ItemStack stack) {
+        return listed(stack) && !isExcluded(stack);
+    }
+
+    private boolean listed(ItemStack stack) {
         for (FilterEntry entry : entries) {
             if (entry.matches(stack)) {
                 return true;
             }
         }
+        for (String value : special) {
+            if (matchesSpecial(value, stack)) {
+                return true;
+            }
+        }
         return false;
+    }
+
+    private boolean isExcluded(ItemStack stack) {
+        for (FilterEntry entry : excluded) {
+            if (entry.matches(stack)) {
+                return true;
+            }
+        }
+        for (String value : excludedSpecial) {
+            if (matchesSpecial(value, stack)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    static boolean matchesSpecial(String value, ItemStack stack) {
+        return switch (value) {
+            case "$smelting" -> com.lazystorage.storage.RecipeIndex.canCook(RecipeType.SMELTING, stack);
+            case "$blasting" -> com.lazystorage.storage.RecipeIndex.canCook(RecipeType.BLASTING, stack);
+            case "$smoking" -> com.lazystorage.storage.RecipeIndex.canCook(RecipeType.SMOKING, stack);
+            case "$cooks_into_food" -> com.lazystorage.storage.RecipeIndex.cooksIntoFood(stack);
+            case "$fuel" -> AbstractFurnaceBlockEntity.isFuel(stack);
+            case "$unstackable" -> stack.getMaxStackSize() == 1;
+            default -> false;
+        };
     }
 
     public Info info() {

@@ -46,4 +46,19 @@ public class FabricSortAllTests implements FabricGameTest {
     public void sortAllIncludesConnectors(GameTestHelper helper) {
         SortAllTests.sortAllIncludesConnectors(helper);
     }
+
+    @GameTest(template = TEMPLATE)
+    public void sortAllSwapsBetweenFullChests(GameTestHelper helper) {
+        SortAllTests.sortAllSwapsBetweenFullChests(helper);
+    }
+
+    @GameTest(template = TEMPLATE)
+    public void sortAllRetriesStuckItems(GameTestHelper helper) {
+        SortAllTests.sortAllRetriesStuckItems(helper);
+    }
+
+    @GameTest(template = TEMPLATE)
+    public void sortAllLargeNetwork(GameTestHelper helper) {
+        SortAllTests.sortAllLargeNetwork(helper);
+    }
 }

@@ -49,13 +49,12 @@ public final class TerminalGroups {
         for (Category category : Categories.all()) {
             List<NetworkEntry> entries = sections.get(category);
             if (entries != null) {
-                groups.add(new NetworkGroup(category.id().toString(), category.name(), category.icon().copyWithCount(1),
-                        ItemStack.EMPTY, Optional.empty(), entries));
+                groups.add(new NetworkGroup(category.id().toString(), category.name(), category.icon().copyWithCount(1), Optional.empty(), entries));
             }
         }
         if (!other.isEmpty()) {
             groups.add(new NetworkGroup(OTHER, Component.translatable("lazystorage.gui.group.other"),
-                    new ItemStack(Items.BARREL), ItemStack.EMPTY, Optional.empty(), other));
+                    new ItemStack(Items.BARREL), Optional.empty(), other));
         }
         return groups;
     }
@@ -71,8 +70,10 @@ public final class TerminalGroups {
             NetworkStorage storage = storages.get(i);
             BlockPos memberPos = network.memberPos(i);
             MemberInfo info = MemberInfo.of(level, memberPos);
-            ItemStack badge = storage instanceof LazyChestStorage lazy ? lazy.chest().displayIcon().copy() : ItemStack.EMPTY;
-            groups.add(new NetworkGroup("chest:" + storage.pos().asLong(), info.name(), info.icon(), badge,
+            // A Lazy Chest's front icon if it shows one, otherwise the storage itself (decision 79).
+            ItemStack front = storage instanceof LazyChestStorage lazy ? lazy.chest().displayIcon() : ItemStack.EMPTY;
+            ItemStack icon = front.isEmpty() ? info.icon() : front.copyWithCount(1);
+            groups.add(new NetworkGroup("chest:" + storage.pos().asLong(), info.name(), icon,
                     Optional.of(storage.pos()), StorageNetwork.contentsOf(List.of(storage))));
         }
         return groups;

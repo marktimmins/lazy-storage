@@ -50,4 +50,19 @@ public final class NeoForgeSortAllTests {
     public static void sortAllIncludesConnectors(GameTestHelper helper) {
         SortAllTests.sortAllIncludesConnectors(helper);
     }
+
+    @GameTest(template = LazyChestTests.EMPTY_TEMPLATE)
+    public static void sortAllSwapsBetweenFullChests(GameTestHelper helper) {
+        SortAllTests.sortAllSwapsBetweenFullChests(helper);
+    }
+
+    @GameTest(template = LazyChestTests.EMPTY_TEMPLATE)
+    public static void sortAllRetriesStuckItems(GameTestHelper helper) {
+        SortAllTests.sortAllRetriesStuckItems(helper);
+    }
+
+    @GameTest(template = LazyChestTests.EMPTY_TEMPLATE)
+    public static void sortAllLargeNetwork(GameTestHelper helper) {
+        SortAllTests.sortAllLargeNetwork(helper);
+    }
 }

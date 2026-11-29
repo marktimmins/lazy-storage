@@ -18,6 +18,11 @@ public class FabricNetworkTests implements FabricGameTest {
     }
 
     @GameTest(template = TEMPLATE)
+    public void wandSneakClickLinksTouchingStorages(GameTestHelper helper) {
+        NetworkTests.wandSneakClickLinksTouchingStorages(helper);
+    }
+
+    @GameTest(template = TEMPLATE)
     public void linkRangeIsEnforced(GameTestHelper helper) {
         NetworkTests.linkRangeIsEnforced(helper);
     }

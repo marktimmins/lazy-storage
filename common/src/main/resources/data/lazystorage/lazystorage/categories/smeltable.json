@@ -1,0 +1,15 @@
+{
+  "name": {
+    "translate": "lazystorage.category.smeltable"
+  },
+  "icon": "minecraft:furnace",
+  "values": [
+    "#c:ores",
+    "#c:raw_materials",
+    "minecraft:ancient_debris",
+    "$cooks_into_food"
+  ],
+  "exclude": [
+    "$unstackable"
+  ]
+}

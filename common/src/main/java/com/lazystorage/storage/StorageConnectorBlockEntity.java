@@ -42,6 +42,9 @@ public class StorageConnectorBlockEntity extends BlockEntity implements NetworkM
 
     @Nullable
     private BlockPos controllerPos;
+    /** Who placed it (null for blocks placed before this was recorded). Wall-linking only spreads within one placer's storages. */
+    @Nullable
+    private java.util.UUID placerId;
     private StorageRules rules = StorageRules.DEFAULT;
     @Nullable
     private Component label;
@@ -59,12 +62,30 @@ public class StorageConnectorBlockEntity extends BlockEntity implements NetworkM
     }
 
     /**
+     * The faced furnace, blast furnace or smoker when this connector is a Smelter (decision 84, see {@link Smelters}),
+     * else null. Anything built on vanilla's furnace block entity counts, modded furnaces included.
+     */
+    @Nullable
+    public net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity furnace() {
+        if (level == null || !level.isLoaded(targetPos()) || level.getBlockState(targetPos()).is(BLACKLIST)) {
+            return null;
+        }
+        return level.getBlockEntity(targetPos()) instanceof net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity furnace
+                ? furnace : null;
+    }
+
+    public boolean isSmelter() {
+        return furnace() != null;
+    }
+
+    /**
      * The faced inventory, or null when there is none (nothing there, no inventory, blacklisted, or a part of the
-     * network itself). A Lazy Chest is used directly, which also avoids counting it twice if it's linked too.
+     * network itself). A Lazy Chest is used directly, which also avoids counting it twice if it's linked too. A
+     * furnace isn't a storage: the connector is then a Smelter, run by the controller.
      */
     @Nullable
     public NetworkStorage storage() {
-        if (level == null || !level.isLoaded(targetPos())) {
+        if (level == null || !level.isLoaded(targetPos()) || isSmelter()) {
             return null;
         }
         BlockPos target = targetPos();
@@ -170,6 +191,9 @@ public class StorageConnectorBlockEntity extends BlockEntity implements NetworkM
 
     /** "Connected to Barrel", or a warning that there's no inventory. */
     public Component status() {
+        if (isSmelter()) {
+            return Component.translatable("lazystorage.connector.smelter", targetName()).withStyle(ChatFormatting.DARK_GREEN);
+        }
         if (storage() == null) {
             return Component.translatable("lazystorage.connector.no_inventory", targetName()).withStyle(ChatFormatting.RED);
         }
@@ -190,6 +214,18 @@ public class StorageConnectorBlockEntity extends BlockEntity implements NetworkM
         return controllerPos;
     }
 
+    @Nullable
+    @Override
+    public java.util.UUID placerId() {
+        return placerId;
+    }
+
+    @Override
+    public void setPlacerId(@Nullable java.util.UUID placerId) {
+        this.placerId = placerId;
+        setChanged();
+    }
+
     @Override
     public void setControllerPos(@Nullable BlockPos pos) {
         controllerPos = pos == null ? null : pos.immutable();
@@ -200,6 +236,7 @@ public class StorageConnectorBlockEntity extends BlockEntity implements NetworkM
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         controllerPos = tag.contains("Controller", Tag.TAG_LONG) ? BlockPos.of(tag.getLong("Controller")) : null;
+        placerId = tag.hasUUID("Placer") ? tag.getUUID("Placer") : null;
         rules = RulesNbt.load(tag, registries);
         label = tag.contains("CustomName", Tag.TAG_STRING) ? Component.Serializer.fromJson(tag.getString("CustomName"), registries) : null;
     }
@@ -209,6 +246,9 @@ public class StorageConnectorBlockEntity extends BlockEntity implements NetworkM
         super.saveAdditional(tag, registries);
         if (controllerPos != null) {
             tag.putLong("Controller", controllerPos.asLong());
+        }
+        if (placerId != null) {
+            tag.putUUID("Placer", placerId);
         }
         RulesNbt.save(tag, registries, rules);
         if (label != null) {

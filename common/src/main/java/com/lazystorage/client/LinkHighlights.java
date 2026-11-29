@@ -6,11 +6,13 @@ import net.minecraft.world.level.block.Block;
 import com.lazystorage.item.LinkingWandItem;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.lazystorage.network.LinkHighlightPayload;
+import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
@@ -41,6 +43,12 @@ public final class LinkHighlights {
     private static BlockPos located;
     private static long locatedUntil;
     private static final int LOCATE_TICKS = 200;
+    /**
+     * Our own buffers, drawn at once, rather than the game's shared ones: shader mods (Iris / Oculus) replace those
+     * with buffers that draw later, after our depth-test switch is over, so the outlines vanished behind walls.
+     */
+    private static final MultiBufferSource.BufferSource BUFFERS =
+            MultiBufferSource.immediate(new ByteBufferBuilder(RenderType.TRANSIENT_BUFFER_SIZE));
 
     private LinkHighlights() {
     }
@@ -74,7 +82,7 @@ public final class LinkHighlights {
             located = null;
             return;
         }
-        MultiBufferSource.BufferSource buffers = minecraft.renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = BUFFERS;
         VertexConsumer lines = buffers.getBuffer(LazyRenderTypes.LINES_THROUGH_WALLS);
         PoseStack pose = new PoseStack();
         float pulse = 0.6f + 0.4f * (float) Math.sin(now * 0.4);
@@ -93,7 +101,7 @@ public final class LinkHighlights {
                 || minecraft.level.getGameTime() - receivedAt > STALE_TICKS || !holdingWand(player)) {
             return;
         }
-        MultiBufferSource.BufferSource buffers = minecraft.renderBuffers().bufferSource();
+        MultiBufferSource.BufferSource buffers = BUFFERS;
         VertexConsumer lines = buffers.getBuffer(LazyRenderTypes.LINES_THROUGH_WALLS);
         PoseStack pose = new PoseStack();
         for (BlockPos pos : links) {

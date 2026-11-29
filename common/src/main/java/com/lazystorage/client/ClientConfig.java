@@ -33,6 +33,8 @@ public final class ClientConfig {
         boolean terminalSearchAutofocus = true;
         /** The terminal's Deposit button stores only item types the network already holds (SPEC.md 4.3). */
         boolean depositOnlyStored = false;
+        /** The By Category / By Chest sections start collapsed (true) or expanded (false, the default). */
+        boolean sectionsCollapsed = false;
     }
 
     private ClientConfig() {
@@ -49,6 +51,16 @@ public final class ClientConfig {
     public static void setDepositOnlyStored(boolean value) {
         values().depositOnlyStored = value;
         save();
+    }
+
+    public static boolean sectionsCollapsed() {
+        return values().sectionsCollapsed;
+    }
+
+    public static void setSectionsCollapsed(boolean value) {
+        values().sectionsCollapsed = value;
+        save();
+        ControllerScreen.resetSections();
     }
 
     public static void setTerminalSearchAutofocus(boolean value) {

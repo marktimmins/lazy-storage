@@ -113,10 +113,8 @@ public final class SafetyTests {
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
         StorageRulesMenu menu = new StorageRulesMenu(0, player.getInventory(), chest, null, StorageRulesMenu.ORIGIN_CHEST);
 
-        menu.handleAction(StorageRulesMenu.ADD_PRIORITY, Integer.MAX_VALUE, "");
-        helper.assertValueEqual(chest.rules().priority(), StorageRules.MAX_PRIORITY, "clamped to the top");
-        menu.handleAction(StorageRulesMenu.ADD_PRIORITY, Integer.MIN_VALUE, "");
-        helper.assertValueEqual(chest.rules().priority(), -StorageRules.MAX_PRIORITY, "clamped to the bottom");
+        menu.handleAction(2, Integer.MAX_VALUE, ""); // the removed ADD_PRIORITY action does nothing
+        helper.assertValueEqual(chest.rules().priority(), 5, "priority unchanged");
         for (int index : new int[]{-1, 1, 999}) {
             menu.handleAction(StorageRulesMenu.REMOVE_ENTRY, index, "");
             menu.handleAction(StorageRulesMenu.CYCLE_ENTRY, index, "");
@@ -223,7 +221,7 @@ public final class SafetyTests {
         for (int i = 0; i < contents.size(); i++) {
             index.put(contents.get(i).prototype(), i);
         }
-        NetworkGroup group = new NetworkGroup("chest:1", Component.literal("Gems"), new ItemStack(Items.CHEST), ItemStack.EMPTY,
+        NetworkGroup group = new NetworkGroup("chest:1", Component.literal("Gems"), new ItemStack(Items.CHEST),
                 Optional.of(new BlockPos(1, 2, 3)), List.of(new NetworkEntry(new ItemStack(Items.DIAMOND), 2),
                 new NetworkEntry(new ItemStack(Items.EMERALD), 1))); // emerald isn't in the contents: skipped
         NetworkGroup back = NetworkGroupsPayload.Section.of(group, index).resolve(contents);

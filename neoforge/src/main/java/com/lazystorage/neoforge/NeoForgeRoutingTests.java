@@ -27,8 +27,13 @@ public final class NeoForgeRoutingTests {
     }
 
     @GameTest(template = LazyChestTests.EMPTY_TEMPLATE)
-    public static void specificityBeatsPriority(GameTestHelper helper) {
-        RoutingTests.specificityBeatsPriority(helper);
+    public static void priorityBeatsSpecificity(GameTestHelper helper) {
+        RoutingTests.priorityBeatsSpecificity(helper);
+    }
+
+    @GameTest(template = LazyChestTests.EMPTY_TEMPLATE)
+    public static void textFiltersMatchIds(GameTestHelper helper) {
+        RoutingTests.textFiltersMatchIds(helper);
     }
 
     @GameTest(template = LazyChestTests.EMPTY_TEMPLATE)
@@ -77,6 +82,21 @@ public final class NeoForgeRoutingTests {
     }
 
     @GameTest(template = LazyChestTests.EMPTY_TEMPLATE)
+    public static void functionalAndTransportCategories(GameTestHelper helper) {
+        RoutingTests.functionalAndTransportCategories(helper);
+    }
+
+    @GameTest(template = LazyChestTests.EMPTY_TEMPLATE)
+    public static void filterOptionsSetDirectly(GameTestHelper helper) {
+        RoutingTests.filterOptionsSetDirectly(helper);
+    }
+
+    @GameTest(template = LazyChestTests.EMPTY_TEMPLATE)
+    public static void autoNameDefaultsOn(GameTestHelper helper) {
+        RoutingTests.autoNameDefaultsOn(helper);
+    }
+
+    @GameTest(template = LazyChestTests.EMPTY_TEMPLATE)
     public static void rulesMenuEditsRules(GameTestHelper helper) {
         RoutingTests.rulesMenuEditsRules(helper);
     }
@@ -99,5 +119,10 @@ public final class NeoForgeRoutingTests {
     @GameTest(template = LazyChestTests.EMPTY_TEMPLATE)
     public static void managerReorderSetsPriorities(GameTestHelper helper) {
         RoutingTests.managerReorderSetsPriorities(helper);
+    }
+
+    @GameTest(template = LazyChestTests.EMPTY_TEMPLATE)
+    public static void priorityFollowsManagerOrder(GameTestHelper helper) {
+        RoutingTests.priorityFollowsManagerOrder(helper);
     }
 }

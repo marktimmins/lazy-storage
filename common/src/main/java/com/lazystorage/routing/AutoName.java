@@ -69,6 +69,7 @@ public final class AutoName {
                 yield Component.translatableWithFallback(key, pretty(id.getPath()));
             }
             case MOD -> Component.literal(Services.PLATFORM.modName(entry.value()).orElse(pretty(entry.value())));
+            case TEXT -> Component.literal(entry.value());
             case CATEGORY -> {
                 Category category = category(entry);
                 yield category != null ? category.name() : Component.literal(pretty(entry.value()));

@@ -20,6 +20,9 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Pattern;
 
 /**
  * One filter rule on a storage (SPEC.md 5.1), written as a string:
@@ -29,6 +32,7 @@ import java.util.Optional;
  *     <li>{@code #c:ores}: an item tag</li>
  *     <li>{@code @create}: every item from a mod</li>
  *     <li>{@code %lazystorage:ores}: a category (SPEC.md 5.3)</li>
+ *     <li>{@code *slab*}: a text pattern (decision 76) on the item id, {@code *} meaning any characters</li>
  * </ul>
  * {@code icon} is the item the entry was made from. It is shown in the GUI, and it is what clicking the entry
  * cycles around (the item, exactly that stack, its tags, its mod, its categories). Typed-in entries have no icon.
@@ -39,10 +43,10 @@ public record FilterEntry(String filter, Optional<Item> icon, ItemStack source) 
 
     public enum Kind {
         /**
-         * Specificity order (SPEC.md 5.2): an exact stack beats an item, an item beats a tag, a tag beats a mod, a mod
-         * beats a category.
+         * Specificity order (SPEC.md 5.2), used after priority: an exact stack beats an item, an item beats a tag or
+         * a text pattern, those beat a mod, a mod beats a category.
          */
-        CATEGORY(1), MOD(2), TAG(3), ITEM(4), EXACT(5);
+        CATEGORY(1), MOD(2), TEXT(3), TAG(3), ITEM(4), EXACT(5);
 
         public final int specificity;
 
@@ -99,12 +103,15 @@ public record FilterEntry(String filter, Optional<Item> icon, ItemStack source) 
         if (filter.startsWith("=")) {
             return Kind.EXACT;
         }
+        if (filter.indexOf('*') >= 0) {
+            return Kind.TEXT;
+        }
         return Kind.ITEM;
     }
 
     /** The filter without its prefix: an item id, tag id, mod id or category id. */
     public String value() {
-        return kind() == Kind.ITEM ? filter : filter.substring(1);
+        return kind() == Kind.ITEM || kind() == Kind.TEXT ? filter : filter.substring(1);
     }
 
     public boolean matches(ItemStack stack) {
@@ -119,12 +126,36 @@ public record FilterEntry(String filter, Optional<Item> icon, ItemStack source) 
                 yield tag != null && stack.is(tag);
             }
             case MOD -> BuiltInRegistries.ITEM.getKey(stack.getItem()).getNamespace().equals(value());
+            case TEXT -> matchesText(filter, BuiltInRegistries.ITEM.getKey(stack.getItem()));
             case CATEGORY -> {
                 ResourceLocation id = ResourceLocation.tryParse(value());
                 Category category = id == null ? null : Categories.get(id);
                 yield category != null && category.matches(stack);
             }
         };
+    }
+
+    /** Compiled text patterns, shared (routing checks them for every item it places). */
+    private static final Map<String, Pattern> PATTERNS = new ConcurrentHashMap<>();
+    /** First item each text pattern matches, for drawing it (the registry doesn't change once the game runs). */
+    private static final Map<String, Item> TEXT_ICONS = new ConcurrentHashMap<>();
+
+    /**
+     * A text pattern matches an item id when it matches the whole id ({@code create:*}) or just its path
+     * ({@code *slab*}, {@code oak_*}). {@code *} stands for any characters; everything else is literal.
+     */
+    static boolean matchesText(String pattern, ResourceLocation id) {
+        Pattern compiled = PATTERNS.computeIfAbsent(pattern, p -> {
+            StringBuilder regex = new StringBuilder();
+            for (String part : p.split("\\*", -1)) {
+                if (!regex.isEmpty()) {
+                    regex.append(".*");
+                }
+                regex.append(Pattern.quote(part));
+            }
+            return Pattern.compile(regex.toString());
+        });
+        return compiled.matcher(id.getPath()).matches() || compiled.matcher(id.toString()).matches();
     }
 
     @Nullable
@@ -156,6 +187,17 @@ public record FilterEntry(String filter, Optional<Item> icon, ItemStack source) 
                     }
                 }
                 return new ItemStack(Items.NAME_TAG);
+            }
+            case TEXT -> {
+                Item first = TEXT_ICONS.computeIfAbsent(filter, f -> {
+                    for (Item item : BuiltInRegistries.ITEM) {
+                        if (item != Items.AIR && matchesText(f, BuiltInRegistries.ITEM.getKey(item))) {
+                            return item;
+                        }
+                    }
+                    return Items.NAME_TAG;
+                });
+                return new ItemStack(first);
             }
             case MOD -> {
                 for (Item item : BuiltInRegistries.ITEM) {
@@ -202,8 +244,8 @@ public record FilterEntry(String filter, Optional<Item> icon, ItemStack source) 
     }
 
     /**
-     * Parses what a player typed: {@code #tag}, {@code @mod}, {@code %category} or an item id
-     * ({@code diamond} means {@code minecraft:diamond}). Returns null if it isn't valid.
+     * Parses what a player typed: {@code #tag}, {@code @mod}, {@code %category}, a text pattern with {@code *}
+     * ({@code *slab*}) or an item id ({@code diamond} means {@code minecraft:diamond}). Returns null if it isn't valid.
      */
     @Nullable
     public static FilterEntry parse(String text) {
@@ -218,6 +260,11 @@ public record FilterEntry(String filter, Optional<Item> icon, ItemStack source) 
         if (prefix == '#' || prefix == '%') {
             ResourceLocation id = ResourceLocation.tryParse(s.substring(1));
             return id == null ? null : new FilterEntry(prefix + id.toString(), Optional.empty());
+        }
+        if (s.indexOf('*') >= 0) {
+            // A text pattern needs something besides stars (a lone * is what a General storage is for).
+            return s.matches("[a-z0-9_.:/*-]+") && !s.replace("*", "").isEmpty() && s.length() <= 64
+                    ? new FilterEntry(s, Optional.empty()) : null;
         }
         ResourceLocation id = ResourceLocation.tryParse(s);
         if (id == null || !BuiltInRegistries.ITEM.containsKey(id)) {
@@ -238,6 +285,20 @@ public record FilterEntry(String filter, Optional<Item> icon, ItemStack source) 
         List<String> options = cycleOptions(icon.get(), !source.isEmpty());
         int index = options.indexOf(filter);
         return new FilterEntry(options.get((index + 1) % options.size()), icon, source);
+    }
+
+    /**
+     * Every filter an entry made from an item can switch to, in cycle order (item, exact, tags, mod, categories).
+     * Empty without an icon item. Categories are only loaded on the server, so work this out there.
+     */
+    public List<String> options() {
+        return icon.isEmpty() ? List.of() : cycleOptions(icon.get(), !source.isEmpty());
+    }
+
+    /** This entry switched to {@code option}, or null if that isn't one of its {@link #options()}. */
+    @Nullable
+    public FilterEntry withOption(String option) {
+        return options().contains(option) ? new FilterEntry(option, icon, source) : null;
     }
 
     static List<String> cycleOptions(Item item, boolean exact) {

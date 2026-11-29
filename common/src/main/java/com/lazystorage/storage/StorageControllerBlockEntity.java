@@ -38,6 +38,8 @@ public class StorageControllerBlockEntity extends BlockEntity {
     private List<NetworkEntry> contentsCache;
     private int contentsStorageCount;
     private long contentsTick;
+    /** A linked Lazy Chest changed since the last rebuild (see {@link #contentsChanged}). */
+    private boolean contentsStale;
     /**
      * Who placed the controller (null for controllers placed before this was recorded). Only they auto-link
      * storages by placing them next to the network (decision 66); everyone else uses the Linking Wand, which claim
@@ -119,6 +121,40 @@ public class StorageControllerBlockEntity extends BlockEntity {
         return LinkResult.LINKED;
     }
 
+    /**
+     * Decision 80: every loaded member gets its own priority, matching its place in the Chest Manager (role order
+     * Filtered, Overflow, General, Manual; then current priority, highest first; then name). The first gets the
+     * highest number. Called when the Chest Manager is shown and after a drag, so new storages join at the bottom of
+     * their role and nothing ever ties. Storages in unloaded chunks keep theirs.
+     */
+    public void normalizePriorities() {
+        if (level == null) {
+            return;
+        }
+        List<NetworkMember> members = new ArrayList<>();
+        for (BlockPos pos : links) {
+            if (level.isLoaded(pos) && level.getBlockEntity(pos) instanceof NetworkMember member
+                    && worldPosition.equals(member.controllerPos())) {
+                members.add(member);
+            }
+        }
+        members.sort(MANAGER_ORDER);
+        for (int i = 0; i < members.size(); i++) {
+            NetworkMember member = members.get(i);
+            int priority = members.size() - i;
+            if (member.rules().priority() != priority) {
+                member.setRules(member.rules().withPriority(priority));
+            }
+        }
+    }
+
+    /** The Chest Manager's order (the client sorts its rows the same way). */
+    public static final java.util.Comparator<NetworkMember> MANAGER_ORDER = java.util.Comparator
+            .<NetworkMember>comparingInt(m -> m.rules().role().managerRank())
+            .thenComparing(java.util.Comparator.<NetworkMember>comparingInt(m -> m.rules().priority()).reversed())
+            .thenComparing(m -> m.displayLabel().getString().toLowerCase(java.util.Locale.ROOT))
+            .thenComparingLong(m -> m.memberPos().asLong());
+
     public void unlink(BlockPos pos) {
         if (links.remove(pos)) {
             setChanged();
@@ -175,7 +211,10 @@ public class StorageControllerBlockEntity extends BlockEntity {
      */
     public List<NetworkEntry> cachedContents() {
         long now = level == null ? 0 : level.getGameTime();
-        if (contentsCache == null || now - contentsTick >= ControllerMenu.REFRESH_TICKS || now < contentsTick) {
+        long age = now - contentsTick;
+        if (contentsCache == null || age >= ControllerMenu.REFRESH_TICKS || age < 0
+                || contentsStale && age >= ControllerMenu.QUICK_REFRESH_TICKS) {
+            contentsStale = false;
             StorageNetwork network = network();
             contentsCache = network.contents();
             contentsStorageCount = network.storages().size();
@@ -192,6 +231,20 @@ public class StorageControllerBlockEntity extends BlockEntity {
 
     public void invalidateContents() {
         contentsCache = null;
+    }
+
+    /**
+     * A linked Lazy Chest's contents changed (a player, hopper or another mod): open terminals refresh within
+     * {@link ControllerMenu#QUICK_REFRESH_TICKS} ticks instead of waiting for the next regular check. Other storages
+     * (through Connectors) can't tell us, so they are still checked every {@link ControllerMenu#REFRESH_TICKS} ticks.
+     */
+    public void contentsChanged() {
+        contentsStale = true;
+    }
+
+    /** True while a {@link #contentsChanged} hasn't been picked up by a rebuild yet. */
+    public boolean contentsPending() {
+        return contentsStale;
     }
 
     // ---- Sort All (SPEC.md 6.3) ----------------------------------------------------------------------------------
@@ -223,6 +276,7 @@ public class StorageControllerBlockEntity extends BlockEntity {
     }
 
     public void serverTick() {
+        Smelters.tick(this);
         if (sortJob != null && sortJob.tick(this, com.lazystorage.config.ServerConfig.sortAllBudgetNanos())) {
             SortAllJob done = sortJob;
             sortJob = null;

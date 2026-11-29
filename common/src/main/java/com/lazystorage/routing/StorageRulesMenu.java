@@ -44,7 +44,7 @@ public class StorageRulesMenu extends AbstractContainerMenu {
     // Actions
     public static final int CYCLE_ROLE = 0;
     public static final int TOGGLE_BLACKLIST = 1;
-    public static final int ADD_PRIORITY = 2;        // index = amount (may be negative)
+    // 2 was ADD_PRIORITY: priorities now come from the Chest Manager's order (decision 80)
     public static final int TOGGLE_ONLY_EXISTING = 3;
     public static final int ADD_CARRIED = 4;         // the item on the cursor
     public static final int CYCLE_ENTRY = 5;         // index = filter
@@ -55,6 +55,9 @@ public class StorageRulesMenu extends AbstractContainerMenu {
     public static final int TOGGLE_LOCKED = 10;
     public static final int TOGGLE_AUTO_SORT = 11;
     public static final int TOGGLE_AUTO_NAME = 12;
+    public static final int SET_ENTRY = 13;          // index = filter, text = one of its options
+    public static final int TOGGLE_KEEP_FUEL = 14;   // smelters only (decision 84)
+    public static final int TOGGLE_COLLECT_OUTPUT = 15;
 
     public static final int MAX_NAME_LENGTH = 50;
     /** Top of the player inventory, in GUI coordinates. */
@@ -70,6 +73,9 @@ public class StorageRulesMenu extends AbstractContainerMenu {
 
     @Nullable
     private RulesStatePayload lastSent;
+    @Nullable
+    private StorageRules optionsRules;
+    private List<List<String>> options = List.of();
     private RulesStatePayload clientState;
 
     /** Client constructor. */
@@ -86,7 +92,7 @@ public class StorageRulesMenu extends AbstractContainerMenu {
         this.origin = origin;
         this.player = inventory.player;
         this.clientState = new RulesStatePayload(containerId, Optional.empty(), Component.empty(), Component.empty(),
-                StorageRules.DEFAULT, false, List.of());
+                StorageRules.DEFAULT, false, false, List.of(), List.of());
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
                 addSlot(new Slot(inventory, col + row * 9 + 9, 8 + col * 18, INVENTORY_TOP + row * 18));
@@ -128,12 +134,26 @@ public class StorageRulesMenu extends AbstractContainerMenu {
         super.broadcastChanges();
         if (member != null && player instanceof ServerPlayer serverPlayer) {
             RulesStatePayload state = new RulesStatePayload(containerId, Optional.ofNullable(member.label()),
-                    member.displayLabel(), status(), member.rules(), member instanceof LazyChestBlockEntity, Categories.infos());
+                    member.displayLabel(), status(), member.rules(), member instanceof LazyChestBlockEntity, isSmelter(), Categories.infos(),
+                    options(member.rules()));
             if (lastSent == null || !state.sameAs(lastSent)) {
                 lastSent = state;
                 Services.PLATFORM.sendToPlayer(serverPlayer, state);
             }
         }
+    }
+
+    private boolean isSmelter() {
+        return member instanceof com.lazystorage.storage.StorageConnectorBlockEntity connector && connector.isSmelter();
+    }
+
+    /** Each filter's {@link FilterEntry#options()}, worked out again only when the rules change. */
+    private List<List<String>> options(StorageRules rules) {
+        if (!rules.equals(optionsRules)) {
+            optionsRules = rules;
+            options = rules.filters().stream().map(FilterEntry::options).toList();
+        }
+        return options;
     }
 
     private Component status() {
@@ -153,19 +173,28 @@ public class StorageRulesMenu extends AbstractContainerMenu {
         }
         StorageRules rules = member.rules();
         StorageRules updated = switch (action) {
-            case CYCLE_ROLE -> rules.withRole(index < 0 ? rules.role().previous() : rules.role().next());
+            case CYCLE_ROLE -> {
+                StorageRole next = index < 0 ? rules.role().previous() : rules.role().next();
+                if (isSmelter() && next == StorageRole.OVERFLOW) {
+                    next = index < 0 ? next.previous() : next.next(); // a furnace has nothing to overflow into
+                }
+                yield rules.withRole(next);
+            }
             case TOGGLE_BLACKLIST -> rules.withBlacklist(!rules.blacklist());
-            // In long, so a huge step from a modified client clamps instead of overflowing to the other end.
-            case ADD_PRIORITY -> rules.withPriority((int) Math.max(-StorageRules.MAX_PRIORITY,
-                    Math.min(StorageRules.MAX_PRIORITY, (long) rules.priority() + index)));
             case TOGGLE_ONLY_EXISTING -> rules.withOnlyExisting(!rules.onlyExisting());
             case TOGGLE_LOCKED -> rules.withLocked(!rules.locked());
             case TOGGLE_AUTO_SORT -> member instanceof LazyChestBlockEntity ? rules.withAutoSort(!rules.autoSort()) : rules;
             case TOGGLE_AUTO_NAME -> rules.withAutoName(!rules.autoName());
+            case TOGGLE_KEEP_FUEL -> isSmelter() ? rules.withKeepFuel(!rules.keepFuel()) : rules;
+            case TOGGLE_COLLECT_OUTPUT -> isSmelter() ? rules.withCollectOutput(!rules.collectOutput()) : rules;
             case RENAME -> text.isBlank() ? rules : rules.withAutoName(false); // a typed name wins over the auto name
             case ADD_CARRIED -> getCarried().isEmpty() ? rules : rules.withFilterAdded(FilterEntry.ofStack(getCarried(), player.registryAccess()));
             case CYCLE_ENTRY -> {
                 FilterEntry next = index >= 0 && index < rules.filters().size() ? rules.filters().get(index).cycle() : null;
+                yield next == null ? rules : rules.withFilterReplaced(index, next);
+            }
+            case SET_ENTRY -> {
+                FilterEntry next = index >= 0 && index < rules.filters().size() ? rules.filters().get(index).withOption(text) : null;
                 yield next == null ? rules : rules.withFilterReplaced(index, next);
             }
             case REMOVE_ENTRY -> rules.withFilterRemoved(index);

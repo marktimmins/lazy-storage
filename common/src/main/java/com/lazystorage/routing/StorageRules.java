@@ -13,11 +13,13 @@ import java.util.List;
 /**
  * A storage's routing settings (SPEC.md 5.1): role, whitelist or blacklist filters, priority, and "only items
  * already here", "locked" (left alone by Sort All), "auto-sort" (a Lazy Chest re-sorts itself whenever its
- * contents change; ignored by other storages) and "auto name" (named after its first filter, see {@link AutoName}). Lazy Chests and Storage Connectors store them, and they stay on the item when the block is
+ * contents change; ignored by other storages) and "auto name" (named after its first filter, see {@link AutoName}).
+ * Smelter connectors (decision 84) also use "keep fuel" (top up the fuel slot from the network) and "collect output"
+ * (smelted items go back into the network); both default to on and mean nothing for other storages. Lazy Chests and Storage Connectors store them, and they stay on the item when the block is
  * broken (data component {@code lazystorage:storage_rules}).
  */
 public record StorageRules(StorageRole role, boolean blacklist, List<FilterEntry> filters, int priority, boolean onlyExisting,
-                           boolean locked, boolean autoSort, boolean autoName) {
+                           boolean locked, boolean autoSort, boolean autoName, boolean keepFuel, boolean collectOutput) {
 
     /** Not a gameplay limit (the grid grows and scrolls): only a guard against absurd packets and saves. */
     public static final int MAX_FILTERS = 1000;
@@ -25,7 +27,7 @@ public record StorageRules(StorageRole role, boolean blacklist, List<FilterEntry
     public static final int MAX_SOURCED_FILTERS = 64;
     public static final int MAX_PRIORITY = 999;
 
-    public static final StorageRules DEFAULT = new StorageRules(StorageRole.GENERAL, false, List.of(), 0, false, false, false, false);
+    public static final StorageRules DEFAULT = new StorageRules(StorageRole.GENERAL, false, List.of(), 0, false, false, false, true, true, true);
 
     private static final Codec<StorageRole> ROLE_CODEC = Codec.STRING.xmap(s -> {
         for (StorageRole role : StorageRole.values()) {
@@ -44,7 +46,10 @@ public record StorageRules(StorageRole role, boolean blacklist, List<FilterEntry
             Codec.BOOL.optionalFieldOf("only_existing", false).forGetter(StorageRules::onlyExisting),
             Codec.BOOL.optionalFieldOf("locked", false).forGetter(StorageRules::locked),
             Codec.BOOL.optionalFieldOf("auto_sort", false).forGetter(StorageRules::autoSort),
-            Codec.BOOL.optionalFieldOf("auto_name", false).forGetter(StorageRules::autoName)
+            // Always written, and missing means off: saves from before auto name became the default keep their setting.
+            Codec.BOOL.fieldOf("auto_name").orElse(false).forGetter(StorageRules::autoName),
+            Codec.BOOL.optionalFieldOf("keep_fuel", true).forGetter(StorageRules::keepFuel),
+            Codec.BOOL.optionalFieldOf("collect_output", true).forGetter(StorageRules::collectOutput)
     ).apply(i, StorageRules::new));
 
     private static final int FLAG_BLACKLIST = 1;
@@ -52,6 +57,8 @@ public record StorageRules(StorageRole role, boolean blacklist, List<FilterEntry
     private static final int FLAG_LOCKED = 4;
     private static final int FLAG_AUTO_SORT = 8;
     private static final int FLAG_AUTO_NAME = 16;
+    private static final int FLAG_KEEP_FUEL = 32;
+    private static final int FLAG_COLLECT_OUTPUT = 64;
     private static final StreamCodec<RegistryFriendlyByteBuf, List<FilterEntry>> FILTERS_STREAM_CODEC =
             FilterEntry.STREAM_CODEC.apply(ByteBufCodecs.list(MAX_FILTERS));
 
@@ -61,7 +68,8 @@ public record StorageRules(StorageRole role, boolean blacklist, List<FilterEntry
                 buf.writeVarInt(rules.role.ordinal());
                 buf.writeByte((rules.blacklist ? FLAG_BLACKLIST : 0) | (rules.onlyExisting ? FLAG_ONLY_EXISTING : 0)
                         | (rules.locked ? FLAG_LOCKED : 0) | (rules.autoSort ? FLAG_AUTO_SORT : 0)
-                        | (rules.autoName ? FLAG_AUTO_NAME : 0));
+                        | (rules.autoName ? FLAG_AUTO_NAME : 0) | (rules.keepFuel ? FLAG_KEEP_FUEL : 0)
+                        | (rules.collectOutput ? FLAG_COLLECT_OUTPUT : 0));
                 FILTERS_STREAM_CODEC.encode(buf, rules.filters);
                 buf.writeVarInt(rules.priority);
             },
@@ -72,12 +80,26 @@ public record StorageRules(StorageRole role, boolean blacklist, List<FilterEntry
                 int priority = buf.readVarInt();
                 return new StorageRules(role, (flags & FLAG_BLACKLIST) != 0, filters, priority,
                         (flags & FLAG_ONLY_EXISTING) != 0, (flags & FLAG_LOCKED) != 0, (flags & FLAG_AUTO_SORT) != 0,
-                        (flags & FLAG_AUTO_NAME) != 0);
+                        (flags & FLAG_AUTO_NAME) != 0, (flags & FLAG_KEEP_FUEL) != 0, (flags & FLAG_COLLECT_OUTPUT) != 0);
             });
 
     public StorageRules {
         filters = List.copyOf(filters.size() > MAX_FILTERS ? filters.subList(0, MAX_FILTERS) : filters);
         priority = Math.max(-MAX_PRIORITY, Math.min(MAX_PRIORITY, priority));
+    }
+
+    /** Without the smelter settings (both on). */
+    public StorageRules(StorageRole role, boolean blacklist, List<FilterEntry> filters, int priority, boolean onlyExisting,
+                        boolean locked, boolean autoSort, boolean autoName) {
+        this(role, blacklist, filters, priority, onlyExisting, locked, autoSort, autoName, true, true);
+    }
+
+    public StorageRules withKeepFuel(boolean keepFuel) {
+        return new StorageRules(role, blacklist, filters, priority, onlyExisting, locked, autoSort, autoName, keepFuel, collectOutput);
+    }
+
+    public StorageRules withCollectOutput(boolean collectOutput) {
+        return new StorageRules(role, blacklist, filters, priority, onlyExisting, locked, autoSort, autoName, keepFuel, collectOutput);
     }
 
     public boolean isDefault() {
@@ -114,31 +136,31 @@ public record StorageRules(StorageRole role, boolean blacklist, List<FilterEntry
     // ---- edits (each returns a new value) -----------------------------------------------------------------------
 
     public StorageRules withRole(StorageRole role) {
-        return new StorageRules(role, blacklist, filters, priority, onlyExisting, locked, autoSort, autoName);
+        return new StorageRules(role, blacklist, filters, priority, onlyExisting, locked, autoSort, autoName, keepFuel, collectOutput);
     }
 
     public StorageRules withBlacklist(boolean blacklist) {
-        return new StorageRules(role, blacklist, filters, priority, onlyExisting, locked, autoSort, autoName);
+        return new StorageRules(role, blacklist, filters, priority, onlyExisting, locked, autoSort, autoName, keepFuel, collectOutput);
     }
 
     public StorageRules withPriority(int priority) {
-        return new StorageRules(role, blacklist, filters, priority, onlyExisting, locked, autoSort, autoName);
+        return new StorageRules(role, blacklist, filters, priority, onlyExisting, locked, autoSort, autoName, keepFuel, collectOutput);
     }
 
     public StorageRules withLocked(boolean locked) {
-        return new StorageRules(role, blacklist, filters, priority, onlyExisting, locked, autoSort, autoName);
+        return new StorageRules(role, blacklist, filters, priority, onlyExisting, locked, autoSort, autoName, keepFuel, collectOutput);
     }
 
     public StorageRules withAutoSort(boolean autoSort) {
-        return new StorageRules(role, blacklist, filters, priority, onlyExisting, locked, autoSort, autoName);
+        return new StorageRules(role, blacklist, filters, priority, onlyExisting, locked, autoSort, autoName, keepFuel, collectOutput);
     }
 
     public StorageRules withAutoName(boolean autoName) {
-        return new StorageRules(role, blacklist, filters, priority, onlyExisting, locked, autoSort, autoName);
+        return new StorageRules(role, blacklist, filters, priority, onlyExisting, locked, autoSort, autoName, keepFuel, collectOutput);
     }
 
     public StorageRules withOnlyExisting(boolean onlyExisting) {
-        return new StorageRules(role, blacklist, filters, priority, onlyExisting, locked, autoSort, autoName);
+        return new StorageRules(role, blacklist, filters, priority, onlyExisting, locked, autoSort, autoName, keepFuel, collectOutput);
     }
 
     /**
@@ -158,7 +180,7 @@ public record StorageRules(StorageRole role, boolean blacklist, List<FilterEntry
         }
         List<FilterEntry> list = new ArrayList<>(filters);
         list.add(entry);
-        return new StorageRules(role == StorageRole.GENERAL ? StorageRole.FILTERED : role, blacklist, list, priority, onlyExisting, locked, autoSort, autoName);
+        return new StorageRules(role == StorageRole.GENERAL ? StorageRole.FILTERED : role, blacklist, list, priority, onlyExisting, locked, autoSort, autoName, keepFuel, collectOutput);
     }
 
     /** The same rules with no filter source stacks: enough for summaries such as the Chest Manager's rows. */
@@ -167,7 +189,7 @@ public record StorageRules(StorageRole role, boolean blacklist, List<FilterEntry
             return this;
         }
         List<FilterEntry> list = filters.stream().map(f -> new FilterEntry(f.filter(), f.icon())).toList();
-        return new StorageRules(role, blacklist, list, priority, onlyExisting, locked, autoSort, autoName);
+        return new StorageRules(role, blacklist, list, priority, onlyExisting, locked, autoSort, autoName, keepFuel, collectOutput);
     }
 
     public StorageRules withFilterReplaced(int index, FilterEntry entry) {
@@ -177,7 +199,7 @@ public record StorageRules(StorageRole role, boolean blacklist, List<FilterEntry
         }
         List<FilterEntry> list = new ArrayList<>(filters);
         list.set(index, entry);
-        return new StorageRules(role, blacklist, list, priority, onlyExisting, locked, autoSort, autoName);
+        return new StorageRules(role, blacklist, list, priority, onlyExisting, locked, autoSort, autoName, keepFuel, collectOutput);
     }
 
     public StorageRules withFilterRemoved(int index) {
@@ -186,6 +208,6 @@ public record StorageRules(StorageRole role, boolean blacklist, List<FilterEntry
         }
         List<FilterEntry> list = new ArrayList<>(filters);
         list.remove(index);
-        return new StorageRules(role, blacklist, list, priority, onlyExisting, locked, autoSort, autoName);
+        return new StorageRules(role, blacklist, list, priority, onlyExisting, locked, autoSort, autoName, keepFuel, collectOutput);
     }
 }

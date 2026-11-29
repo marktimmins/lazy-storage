@@ -47,7 +47,12 @@ public class LazyStorageNeoForge {
         // Item categories from datapacks (SPEC.md 5.3).
         NeoForge.EVENT_BUS.addListener((AddReloadListenerEvent event) -> event.addListener(new Categories.Loader()));
         // Server config (decision 59): read when a world or server starts, sent to players when they join.
-        NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent event) -> ServerConfig.loadActive());
+        NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent event) -> {
+            ServerConfig.loadActive();
+            com.lazystorage.storage.RecipeIndex.setServer(event.getServer());
+        });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent event) ->
+                com.lazystorage.storage.RecipeIndex.setServer(null));
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent event) -> {
             // (GameTest mock players have no channels.)
             if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player

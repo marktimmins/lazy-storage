@@ -72,25 +72,37 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
     private static final String LOCKED_KEY = "lazystorage.gui.rules.locked";
     private static final String AUTO_SORT_KEY = "lazystorage.gui.rules.auto_sort";
 
-    private enum Picker { NONE, CATEGORY, ITEM }
+    /** The first storage checkbox, or "Keep fuel topped up" on a Smelter (decision 84). */
+    private String firstKey() {
+        return state().smelter() ? "lazystorage.gui.rules.keep_fuel" : ONLY_EXISTING_KEY;
+    }
+
+    /** The second storage checkbox, or "Collect smelted items" on a Smelter. */
+    private String secondKey() {
+        return state().smelter() ? "lazystorage.gui.rules.collect_output" : LOCKED_KEY;
+    }
+
+    private enum Picker { NONE, CATEGORY, ITEM, OPTIONS }
 
     private EditBox nameBox;
     private EditBox addBox;
     private Button roleButton;
     private Button modeButton;
-    private Button minusButton;
-    private Button plusButton;
     private Button categoryButton;
     @Nullable
     private Button itemsTab;
     @Nullable
     private Button rulesTab;
     private boolean nameInitialised;
-    /** Whether the name box currently shows the auto name (read-only). */
+    /** Whether the name box currently shows the auto name. Typing over it turns auto name off. */
     private boolean autoNameShown;
+    /** Set when typing turned auto name off, until the server's rules confirm it (so the typing isn't reset). */
+    private boolean autoNameTurningOff;
     private Button autoNameButton;
     private String sentName = "";
     private Picker picker = Picker.NONE;
+    /** The filter whose options the OPTIONS popup lists. */
+    private int optionsFilter = -1;
     private int pickerScroll;
     private int gridScroll;
     private boolean draggingScrollbar;
@@ -188,6 +200,7 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
             nameBox.setValue(name);
             nameBox.setHint(state().defaultName().copy().withStyle(ChatFormatting.DARK_GRAY));
         }
+        nameBox.setResponder(this::nameEdited);
         addRenderableWidget(nameBox);
         autoNameButton = addRenderableWidget(Button.builder(Component.literal("A"), b -> {
                     sendName(); // keep anything typed before switching
@@ -224,14 +237,6 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
                 .build());
         modeButton = addRenderableWidget(Button.builder(Component.empty(), b -> send(StorageRulesMenu.TOGGLE_BLACKLIST, 0, ""))
                 .bounds(leftPos + 90, top + 31, 78, 14)
-                .build());
-        minusButton = addRenderableWidget(Button.builder(Component.literal("-"), b -> send(StorageRulesMenu.ADD_PRIORITY, hasShiftDown() ? -10 : -1, ""))
-                .bounds(leftPos + 96, top + 49, 14, 14)
-                .tooltip(Tooltip.create(Component.translatable("lazystorage.gui.rules.priority.tooltip")))
-                .build());
-        plusButton = addRenderableWidget(Button.builder(Component.literal("+"), b -> send(StorageRulesMenu.ADD_PRIORITY, hasShiftDown() ? 10 : 1, ""))
-                .bounds(leftPos + 154, top + 49, 14, 14)
-                .tooltip(Tooltip.create(Component.translatable("lazystorage.gui.rules.priority.tooltip")))
                 .build());
         addBox = new EditBox(font, leftPos + 8, top + ADD_ROW_Y, 108, 12, Component.translatable("lazystorage.gui.rules.add"));
         addBox.setMaxLength(100);
@@ -282,14 +287,13 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
         boolean underPicker = picker != Picker.NONE;
         roleButton.setMessage(Component.translatable("lazystorage.gui.rules.role",
                 Component.translatable("lazystorage.role." + rules.role().key())));
-        roleButton.setTooltip(Tooltip.create(Component.translatable("lazystorage.role." + rules.role().key() + ".tooltip")));
+        roleButton.setTooltip(Tooltip.create(Component.translatable((state().smelter() ? "lazystorage.smelter.role." : "lazystorage.role.")
+                + rules.role().key() + ".tooltip")));
         modeButton.setMessage(Component.translatable(rules.blacklist() ? "lazystorage.gui.rules.blacklist" : "lazystorage.gui.rules.whitelist"));
         modeButton.setTooltip(Tooltip.create(Component.translatable(rules.blacklist()
                 ? "lazystorage.gui.rules.blacklist.tooltip" : "lazystorage.gui.rules.whitelist.tooltip")));
         roleButton.visible = !underPicker;
         modeButton.visible = filtered && !underPicker;
-        minusButton.visible = !underPicker && receivesItems();
-        plusButton.visible = !underPicker && receivesItems();
         addBox.visible = filtered && !underPicker;
         categoryButton.visible = filtered && !underPicker;
         boolean autoName = rules.autoName();
@@ -297,19 +301,21 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
         autoNameButton.setTooltip(Tooltip.create(Component.translatable(autoName
                 ? "lazystorage.gui.rules.auto_name.on" : "lazystorage.gui.rules.auto_name.off")));
         if (nameInitialised) {
-            if (autoName) {
-                // Read-only while on: shows the auto name (or the usual name when there's no filter to name it after).
+            if (!autoName) {
+                autoNameTurningOff = false;
+            }
+            if (autoName && !autoNameTurningOff) {
+                // Shows the auto name (or the usual name when there's no filter to name it after).
+                autoNameShown = true;
                 String shown = state().defaultName().getString();
-                nameBox.setEditable(false);
                 if (!nameBox.getValue().equals(shown)) {
                     nameBox.setValue(shown);
                 }
-            } else if (autoNameShown) {
-                nameBox.setEditable(true);
+            } else if (!autoName && autoNameShown) {
+                autoNameShown = false;
                 sentName = state().label().map(Component::getString).orElse("");
                 nameBox.setValue(sentName);
             }
-            autoNameShown = autoName;
         }
         if (!nameInitialised && !state().defaultName().getString().isEmpty()) {
             nameInitialised = true;
@@ -364,15 +370,18 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
         }
 
         // Checkboxes. Auto-sort is greyed out for connected inventories, which can't sort themselves.
-        if (picker == Picker.NONE) {
+        if (picker == Picker.NONE && !state().smelter()) { // smelters can't sort themselves
             drawCheckbox(graphics, top + autoSortY(), rules().autoSort() && state().sortable(),
                     state().sortable() && isOverCheckbox(mouseX, mouseY, autoSortY(), AUTO_SORT_KEY), !state().sortable());
         }
         if (!receivesItems()) {
             return;
         }
-        drawCheckbox(graphics, top + CHECKBOX_Y, rules().onlyExisting(), isOverCheckbox(mouseX, mouseY, CHECKBOX_Y, ONLY_EXISTING_KEY), false);
-        drawCheckbox(graphics, top + LOCK_Y, rules().locked(), isOverCheckbox(mouseX, mouseY, LOCK_Y, LOCKED_KEY), false);
+        boolean smelter = state().smelter();
+        drawCheckbox(graphics, top + CHECKBOX_Y, smelter ? rules().keepFuel() : rules().onlyExisting(),
+                isOverCheckbox(mouseX, mouseY, CHECKBOX_Y, firstKey()), false);
+        drawCheckbox(graphics, top + LOCK_Y, smelter ? rules().collectOutput() : rules().locked(),
+                isOverCheckbox(mouseX, mouseY, LOCK_Y, secondKey()), false);
     }
 
     private void drawCheckbox(GuiGraphics graphics, int y, boolean checked, boolean hovered, boolean disabled) {
@@ -426,7 +435,8 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
         int top = panelTop() + (receivesItems() ? ADD_ROW_Y - 1 : MANUAL_AUTO_SORT_Y + 14);
         int bottom = editorBottom() - 1;
         drawInset(graphics, left, top, right, bottom, 0xFFB4B4B4);
-        Component text = Component.translatable("lazystorage.role." + rules().role().key() + ".description");
+        Component text = Component.translatable((state().smelter() ? "lazystorage.smelter.role." : "lazystorage.role.")
+                + rules().role().key() + ".description");
         List<FormattedCharSequence> lines = font.split(text, right - left - 8);
         int y = top + Math.max(4, (bottom - top - lines.size() * font.lineHeight) / 2 + 1);
         for (FormattedCharSequence line : lines) {
@@ -465,6 +475,7 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
             case EXACT -> 0xFFB59A5A;
             case TAG -> 0xFF7D8DB5;
             case MOD -> 0xFFA084B5;
+            case TEXT -> 0xFFB58A7D;
             case CATEGORY -> 0xFF7FAF7F;
         };
     }
@@ -495,17 +506,20 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
         graphics.drawString(font, font.substrByWidth(state().status(), 160).getString(), 8, top + 20,
                 state().status().getStyle().getColor() == null ? 0x404040 : state().status().getStyle().getColor().getValue(), false);
         if (picker == Picker.NONE && receivesItems()) {
-            graphics.drawString(font, Component.translatable("lazystorage.gui.rules.priority"), 8, top + 52, 0x404040, false);
-            String priority = Integer.toString(rules().priority());
-            graphics.drawString(font, priority, 132 - font.width(priority) / 2, top + 52, 0x404040, false);
+            // Read-only (decision 80): the Chest Manager's order sets it. Smelters aren't storages, so instead: what it does.
+            Component line = Component.translatable(!state().smelter() ? "lazystorage.gui.rules.priority.managed"
+                    : rules().role() == StorageRole.FILTERED ? "lazystorage.gui.rules.smelter.feeds"
+                    : "lazystorage.gui.rules.smelter.no_input");
+            // Clipped to the panel, whatever the language (playtest: it ran off the edge).
+            graphics.drawString(font, font.substrByWidth(line, PANEL_TEXT_WIDTH).getString(), 8, top + 52, 0x404040, false);
         }
-        if (picker == Picker.NONE) {
+        if (picker == Picker.NONE && !state().smelter()) { // smelters can't sort themselves
             graphics.drawString(font, Component.translatable(AUTO_SORT_KEY), CHECKBOX_X + 14, top + autoSortY() + 1,
                     state().sortable() ? 0x404040 : 0x8B8B8B, false);
         }
         if (receivesItems()) {
-            graphics.drawString(font, Component.translatable(ONLY_EXISTING_KEY), CHECKBOX_X + 14, top + CHECKBOX_Y + 1, 0x404040, false);
-            graphics.drawString(font, Component.translatable(LOCKED_KEY), CHECKBOX_X + 14, top + LOCK_Y + 1, 0x404040, false);
+            graphics.drawString(font, Component.translatable(firstKey()), CHECKBOX_X + 14, top + CHECKBOX_Y + 1, 0x404040, false);
+            graphics.drawString(font, Component.translatable(secondKey()), CHECKBOX_X + 14, top + LOCK_Y + 1, 0x404040, false);
         }
         graphics.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, 0x404040, false);
     }
@@ -527,11 +541,14 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
                         Component.translatable("lazystorage.gui.rules.empty_slot.pick").withStyle(ChatFormatting.GRAY),
                         Component.translatable("lazystorage.gui.rules.empty_slot.carry").withStyle(ChatFormatting.GRAY)), mouseX, mouseY);
             }
-        } else if (isOverCheckbox(mouseX, mouseY, CHECKBOX_Y, ONLY_EXISTING_KEY)) {
-            graphics.renderTooltip(font, font.split(Component.translatable(ONLY_EXISTING_KEY + ".tooltip"), 200), mouseX, mouseY);
-        } else if (isOverCheckbox(mouseX, mouseY, LOCK_Y, LOCKED_KEY)) {
-            graphics.renderTooltip(font, font.split(Component.translatable(LOCKED_KEY + ".tooltip"), 200), mouseX, mouseY);
-        } else if (isOverCheckbox(mouseX, mouseY, autoSortY(), AUTO_SORT_KEY)) {
+        } else if (isOverCheckbox(mouseX, mouseY, CHECKBOX_Y, firstKey())) {
+            graphics.renderTooltip(font, font.split(Component.translatable(firstKey() + ".tooltip"), 200), mouseX, mouseY);
+        } else if (isOverCheckbox(mouseX, mouseY, LOCK_Y, secondKey())) {
+            graphics.renderTooltip(font, font.split(Component.translatable(secondKey() + ".tooltip"), 200), mouseX, mouseY);
+        } else if (picker == Picker.NONE && receivesItems() && isOverInfoLine(mouseX, mouseY)) {
+            graphics.renderTooltip(font, font.split(Component.translatable(state().smelter()
+                    ? "lazystorage.gui.rules.smelter.tooltip" : "lazystorage.gui.rules.priority.tooltip"), 200), mouseX, mouseY);
+        } else if (!state().smelter() && isOverCheckbox(mouseX, mouseY, autoSortY(), AUTO_SORT_KEY)) {
             String key = AUTO_SORT_KEY + (state().sortable() ? ".tooltip" : ".unavailable");
             graphics.renderTooltip(font, font.split(Component.translatable(key), 200), mouseX, mouseY);
         } else {
@@ -541,17 +558,7 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
 
     private List<Component> entryTooltip(FilterEntry entry) {
         List<Component> lines = new ArrayList<>();
-        lines.add(switch (entry.kind()) {
-            case ITEM -> entry.source().isEmpty() ? entry.displayStack().getHoverName().copy()
-                    : Component.translatable("lazystorage.filter.any", entry.displayStack().getHoverName());
-            case EXACT -> Component.translatable("lazystorage.filter.exact", entry.displayStack().getHoverName());
-            case TAG -> Component.translatable("lazystorage.filter.tag", entry.value());
-            case MOD -> Component.translatable("lazystorage.filter.mod", entry.value());
-            case CATEGORY -> {
-                Category.Info info = category(entry);
-                yield Component.translatable("lazystorage.filter.category", info == null ? Component.literal(entry.value()) : info.name());
-            }
-        });
+        lines.add(entryLabel(entry));
         if (entry.kind() == FilterEntry.Kind.EXACT) {
             // What "exactly" means here: the stack's own tooltip lines (enchantments, damage...).
             List<Component> details = getTooltipFromItem(minecraft, entry.displayStack());
@@ -566,6 +573,22 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
         }
         lines.add(Component.translatable("lazystorage.gui.rules.entry.remove").withStyle(ChatFormatting.GRAY));
         return lines;
+    }
+
+    /** "Oak Planks", "Tag: #minecraft:planks", "Category: Wood"... */
+    private Component entryLabel(FilterEntry entry) {
+        return switch (entry.kind()) {
+            case ITEM -> entry.source().isEmpty() ? entry.displayStack().getHoverName().copy()
+                    : Component.translatable("lazystorage.filter.any", entry.displayStack().getHoverName());
+            case EXACT -> Component.translatable("lazystorage.filter.exact", entry.displayStack().getHoverName());
+            case TAG -> Component.translatable("lazystorage.filter.tag", entry.value());
+            case MOD -> Component.translatable("lazystorage.filter.mod", entry.value());
+            case TEXT -> Component.translatable("lazystorage.filter.text", entry.value());
+            case CATEGORY -> {
+                Category.Info info = category(entry);
+                yield Component.translatable("lazystorage.filter.category", info == null ? Component.literal(entry.value()) : info.name());
+            }
+        };
     }
 
     // ---- pickers ----------------------------------------------------------------------------------------------
@@ -586,7 +609,7 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
         return gridTop() + visibleRows() * 18 + 1;
     }
 
-    /** Category picker: two columns of names. */
+    /** Rows in the category and options lists (one column, so names fit). */
     private int categoryRows() {
         return (pickerBottom() - pickerTopY() - 6) / PICKER_ROW;
     }
@@ -602,8 +625,17 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
         ItemPicker.drawPanel(graphics, left, top, right, bottom);
         if (picker == Picker.CATEGORY) {
             renderCategoryPicker(graphics, mouseX, mouseY);
+        } else if (picker == Picker.OPTIONS) {
+            renderOptionsPicker(graphics, mouseX, mouseY);
         } else {
             itemPicker.renderContents(graphics, mouseX, mouseY, partialTick);
+        }
+        if (picker == Picker.OPTIONS) {
+            // Long tag names are cut off in the list: show the hovered one in full (above the popup).
+            Component full = hoveredOptionLabel(mouseX, mouseY);
+            if (full != null) {
+                graphics.renderTooltip(font, font.split(full, 300), mouseX, mouseY);
+            }
         }
         graphics.pose().popPose();
     }
@@ -615,15 +647,15 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
         if (categories.isEmpty()) {
             graphics.drawString(font, Component.translatable("lazystorage.gui.rules.no_categories"), left + 4, top + 4, 0x404040, false);
         }
-        int columnWidth = (pickerRight() - left - 6) / 2;
+        int columnWidth = pickerRight() - left - 6;
         int hovered = categoryIndexAt(mouseX, mouseY);
-        for (int slot = 0; slot < categoryRows() * 2; slot++) {
-            int index = pickerScroll * 2 + slot;
+        for (int slot = 0; slot < categoryRows(); slot++) {
+            int index = pickerScroll + slot;
             if (index >= categories.size()) {
                 break;
             }
-            int x = left + 3 + (slot % 2) * columnWidth;
-            int y = top + 3 + (slot / 2) * PICKER_ROW;
+            int x = left + 3;
+            int y = top + 3 + slot * PICKER_ROW;
             if (index == hovered) {
                 graphics.fill(x, y, x + columnWidth - 2, y + PICKER_ROW, 0xFFFFFFFF);
                 graphics.fill(x + 1, y + 1, x + columnWidth - 3, y + PICKER_ROW - 1, 0xFFA8B8D0);
@@ -636,15 +668,71 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
 
 
 
-    private int categoryIndexAt(double mouseX, double mouseY) {
-        int left = pickerLeft();
-        int columnWidth = (pickerRight() - left - 6) / 2;
-        int col = (int) (mouseX - left - 3) / columnWidth;
+    /** What filter {@code index} can switch to (from the server), or empty. */
+    private List<String> filterOptions(int index) {
+        List<List<String>> options = state().options();
+        return index >= 0 && index < options.size() && index < rules().filters().size() ? options.get(index) : List.of();
+    }
+
+    /** Options popup: one row per option, the current one marked. */
+    private void renderOptionsPicker(GuiGraphics graphics, int mouseX, int mouseY) {
+        List<String> options = filterOptions(optionsFilter);
+        if (options.isEmpty()) {
+            return;
+        }
+        FilterEntry entry = rules().filters().get(optionsFilter);
+        int left = pickerLeft() + 3;
+        int width = pickerRight() - pickerLeft() - 6;
+        int top = pickerTopY();
+        int hovered = optionIndexAt(mouseX, mouseY);
+        for (int row = 0; row < categoryRows(); row++) {
+            int index = pickerScroll + row;
+            if (index >= options.size()) {
+                break;
+            }
+            int y = top + 3 + row * PICKER_ROW;
+            if (index == hovered) {
+                graphics.fill(left, y, left + width, y + PICKER_ROW, 0xFFFFFFFF);
+                graphics.fill(left + 1, y + 1, left + width - 1, y + PICKER_ROW - 1, 0xFFA8B8D0);
+            }
+            String option = options.get(index);
+            boolean current = option.equals(entry.filter());
+            Component label = entryLabel(new FilterEntry(option, entry.icon(), entry.source()));
+            String text = font.plainSubstrByWidth((current ? "> " : "") + label.getString(), width - 4);
+            graphics.drawString(font, text, left + 2, y + 2, current ? 0x1E6E1E : 0x202020, false);
+        }
+    }
+
+    /** The full label of the hovered option, or null if nothing is hovered or it fits in the list. */
+    @Nullable
+    private Component hoveredOptionLabel(double mouseX, double mouseY) {
+        int index = optionIndexAt(mouseX, mouseY);
+        if (index < 0) {
+            return null;
+        }
+        FilterEntry entry = rules().filters().get(optionsFilter);
+        Component label = entryLabel(new FilterEntry(filterOptions(optionsFilter).get(index), entry.icon(), entry.source()));
+        int width = pickerRight() - pickerLeft() - 6;
+        boolean current = filterOptions(optionsFilter).get(index).equals(entry.filter());
+        return font.width((current ? "> " : "") + label.getString()) > width - 4 ? label : null;
+    }
+
+    private int optionIndexAt(double mouseX, double mouseY) {
         int row = (int) (mouseY - pickerTopY() - 3) / PICKER_ROW;
-        if (mouseX < left + 3 || col < 0 || col > 1 || mouseY < pickerTopY() + 3 || row >= categoryRows()) {
+        if (mouseX < pickerLeft() + 3 || mouseX >= pickerRight() - 3 || mouseY < pickerTopY() + 3 || row >= categoryRows()) {
             return -1;
         }
-        int index = (pickerScroll + row) * 2 + col;
+        int index = pickerScroll + row;
+        return index < filterOptions(optionsFilter).size() ? index : -1;
+    }
+
+    private int categoryIndexAt(double mouseX, double mouseY) {
+        int left = pickerLeft();
+        int row = (int) (mouseY - pickerTopY() - 3) / PICKER_ROW;
+        if (mouseX < left + 3 || mouseX >= pickerRight() - 3 || mouseY < pickerTopY() + 3 || row >= categoryRows()) {
+            return -1;
+        }
+        int index = pickerScroll + row;
         return index < state().categories().size() ? index : -1;
     }
 
@@ -654,7 +742,10 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
     }
 
     private int maxPickerScroll() {
-        return Math.max(0, (state().categories().size() + 1) / 2 - categoryRows());
+        if (picker == Picker.OPTIONS) {
+            return Math.max(0, filterOptions(optionsFilter).size() - categoryRows());
+        }
+        return Math.max(0, state().categories().size() - categoryRows());
     }
 
     // ---- input ------------------------------------------------------------------------------------------------
@@ -678,12 +769,12 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
             scrollGridToMouse(mouseY);
             return true;
         }
-        if (button == 0 && isOverCheckbox(mouseX, mouseY, CHECKBOX_Y, ONLY_EXISTING_KEY)) {
-            send(StorageRulesMenu.TOGGLE_ONLY_EXISTING, 0, "");
+        if (button == 0 && isOverCheckbox(mouseX, mouseY, CHECKBOX_Y, firstKey())) {
+            send(state().smelter() ? StorageRulesMenu.TOGGLE_KEEP_FUEL : StorageRulesMenu.TOGGLE_ONLY_EXISTING, 0, "");
             return true;
         }
-        if (button == 0 && isOverCheckbox(mouseX, mouseY, LOCK_Y, LOCKED_KEY)) {
-            send(StorageRulesMenu.TOGGLE_LOCKED, 0, "");
+        if (button == 0 && isOverCheckbox(mouseX, mouseY, LOCK_Y, secondKey())) {
+            send(state().smelter() ? StorageRulesMenu.TOGGLE_COLLECT_OUTPUT : StorageRulesMenu.TOGGLE_LOCKED, 0, "");
             return true;
         }
         if (button == 0 && state().sortable() && isOverCheckbox(mouseX, mouseY, autoSortY(), AUTO_SORT_KEY)) {
@@ -703,6 +794,14 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
     }
 
     private void clickPicker(double mouseX, double mouseY, int button) {
+        if (picker == Picker.OPTIONS) {
+            int index = optionIndexAt(mouseX, mouseY);
+            if (index >= 0) {
+                send(StorageRulesMenu.SET_ENTRY, optionsFilter, filterOptions(optionsFilter).get(index));
+                openPicker(Picker.NONE);
+            }
+            return;
+        }
         if (picker == Picker.CATEGORY) {
             int index = categoryIndexAt(mouseX, mouseY);
             if (index >= 0) {
@@ -719,7 +818,10 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
         if (!menu.getCarried().isEmpty() && button == 0) {
             send(StorageRulesMenu.ADD_CARRIED, 0, "");
         } else if (hasEntry && button == 0) {
-            send(StorageRulesMenu.CYCLE_ENTRY, index, "");
+            if (filterOptions(index).size() > 1) {
+                optionsFilter = index;
+                openPicker(Picker.OPTIONS);
+            }
         } else if (hasEntry && button == 1) {
             send(StorageRulesMenu.REMOVE_ENTRY, index, "");
         } else if (!hasEntry && button == 0) {
@@ -738,6 +840,7 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        ButtonFocus.release(this);
         draggingScrollbar = false;
         return super.mouseReleased(mouseX, mouseY, button);
     }
@@ -748,7 +851,7 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
         if (picker == Picker.ITEM && itemPicker.mouseScrolled(mouseX, mouseY, scrollY)) {
             return true;
         }
-        if (picker == Picker.CATEGORY && isOverPicker(mouseX, mouseY)) {
+        if ((picker == Picker.CATEGORY || picker == Picker.OPTIONS) && isOverPicker(mouseX, mouseY)) {
             pickerScroll = Math.max(0, Math.min(maxPickerScroll(), pickerScroll + step));
             return true;
         }
@@ -823,6 +926,16 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
         addBox.setValue("");
     }
 
+    /** Typing over the shown auto name turns auto name off and keeps what was typed (sent as the new name). */
+    private void nameEdited(String value) {
+        if (autoNameShown && !autoNameTurningOff && !value.equals(state().defaultName().getString())) {
+            autoNameShown = false;
+            autoNameTurningOff = true;
+            sentName = state().label().map(Component::getString).orElse("");
+            send(StorageRulesMenu.TOGGLE_AUTO_NAME, 0, "");
+        }
+    }
+
     private void sendName() {
         if (!nameInitialised || autoNameShown) {
             return;
@@ -863,6 +976,15 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
         return filtersShown() && maxGridScroll() > 0
                 && mouseX >= leftPos + SCROLLBAR_X - 1 && mouseX < leftPos + SCROLLBAR_X + SCROLLBAR_WIDTH + 1
                 && mouseY >= gridTop() && mouseY < gridTop() + visibleRows() * 18;
+    }
+
+    /** Widest text line the panel fits (from x 8 to the right border). */
+    private static final int PANEL_TEXT_WIDTH = 160;
+
+    /** The line under the role buttons (priority, or what a smelter does). */
+    private boolean isOverInfoLine(double mouseX, double mouseY) {
+        return mouseX >= leftPos + 8 && mouseX < leftPos + 8 + PANEL_TEXT_WIDTH
+                && mouseY >= panelTop() + 51 && mouseY < panelTop() + 61;
     }
 
     private boolean isOverCheckbox(double mouseX, double mouseY, int y, String labelKey) {

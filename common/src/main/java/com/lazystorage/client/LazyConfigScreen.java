@@ -94,6 +94,14 @@ public class LazyConfigScreen extends Screen {
                         .displayOnlyValue()
                         .create(0, 0, WIDGET_WIDTH, 20, Component.translatable("lazystorage.config.deposit_only_stored"),
                                 (button, value) -> ClientConfig.setDepositOnlyStored(value))));
+        list.add(new FieldEntry(Component.translatable("lazystorage.config.sections_collapsed"),
+                Component.translatable("lazystorage.config.sections_collapsed.tooltip"),
+                CycleButton.booleanBuilder(Component.translatable("lazystorage.config.sections_collapsed.collapsed"),
+                                Component.translatable("lazystorage.config.sections_collapsed.expanded"))
+                        .withInitialValue(ClientConfig.sectionsCollapsed())
+                        .displayOnlyValue()
+                        .create(0, 0, WIDGET_WIDTH, 20, Component.translatable("lazystorage.config.sections_collapsed"),
+                                (button, value) -> ClientConfig.setSectionsCollapsed(value))));
 
         list.add(new HeaderEntry(Component.translatable("lazystorage.config.server")));
         list.add(new NoteEntry(Component.translatable(editable ? "lazystorage.config.server.note"

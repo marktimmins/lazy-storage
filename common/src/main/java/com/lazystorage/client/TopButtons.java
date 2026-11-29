@@ -33,9 +33,19 @@ final class TopButtons {
         return iconX(panelRight) - GAP - LABEL_WIDTH;
     }
 
+    /** An extra icon button left of the label (the terminal's expand / collapse all). */
+    static int extraIconX(int panelRight) {
+        return labelX(panelRight) - GAP - ICON_WIDTH;
+    }
+
     /** The area recipe viewers should keep clear of. */
     static Rect2i area(int panelRight, int panelTop) {
         return new Rect2i(labelX(panelRight), y(panelTop), LABEL_WIDTH + GAP + ICON_WIDTH, HEIGHT);
+    }
+
+    /** {@link #area} plus the extra icon button. */
+    static Rect2i areaWithExtra(int panelRight, int panelTop) {
+        return new Rect2i(extraIconX(panelRight), y(panelTop), ICON_WIDTH + GAP + LABEL_WIDTH + GAP + ICON_WIDTH, HEIGHT);
     }
 
     /**

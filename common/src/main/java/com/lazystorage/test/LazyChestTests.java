@@ -282,8 +282,8 @@ public final class LazyChestTests {
         chest.setItem(0, new ItemStack(Items.DIRT, 10));
         chest.rename(Component.literal("Stuff"));
         StorageRules rules = StorageRules.DEFAULT.withFilterAdded(FilterEntry.ofItem(Items.DIAMOND));
-        chest.setRules(rules);
-        helper.assertValueEqual(chest.displayLabel().getString(), "Stuff", "off by default");
+        chest.setRules(rules.withAutoName(false));
+        helper.assertValueEqual(chest.displayLabel().getString(), "Stuff", "off: the label shows");
         helper.assertTrue(chest.displayIcon().is(Items.DIRT), "auto icon: most common item");
 
         chest.setRules(rules.withAutoName(true));

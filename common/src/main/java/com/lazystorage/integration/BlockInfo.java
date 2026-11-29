@@ -45,7 +45,6 @@ public final class BlockInfo {
             tag.putInt("Role", rules.role().ordinal());
             tag.putBoolean("Blacklist", rules.blacklist());
             tag.putInt("Filters", rules.filters().size());
-            tag.putInt("Priority", rules.priority());
             tag.putBoolean("Locked", rules.locked());
             tag.putBoolean("Linked", member.controllerPos() != null);
         }
@@ -74,7 +73,7 @@ public final class BlockInfo {
         if (tag.contains("Role")) {
             StorageRole[] roles = StorageRole.values();
             StorageRole role = roles[Math.clamp(tag.getInt("Role"), 0, roles.length - 1)];
-            lines.add(RulesSummary.of(role, tag.getBoolean("Blacklist"), tag.getInt("Filters"), tag.getInt("Priority"),
+            lines.add(RulesSummary.of(role, tag.getBoolean("Blacklist"), tag.getInt("Filters"),
                     tag.getBoolean("Locked")));
             lines.add(tag.getBoolean("Linked")
                     ? Component.translatable("lazystorage.info.linked").withStyle(ChatFormatting.GRAY)

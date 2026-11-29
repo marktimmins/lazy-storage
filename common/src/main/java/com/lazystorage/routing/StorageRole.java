@@ -20,6 +20,16 @@ public enum StorageRole {
      */
     private static final StorageRole[] CYCLE = {GENERAL, FILTERED, OVERFLOW, MANUAL};
 
+    /** Where the role's storages are listed in the Chest Manager (and in the routing order): Filtered, Overflow, General, Manual. */
+    public int managerRank() {
+        return switch (this) {
+            case FILTERED -> 0;
+            case OVERFLOW -> 1;
+            case GENERAL -> 2;
+            case MANUAL -> 3;
+        };
+    }
+
     public StorageRole next() {
         return CYCLE[(cycleIndex() + 1) % CYCLE.length];
     }
