@@ -19,6 +19,58 @@ take full-screen images, the wiki usually wants the same scene cropped to just t
 well); `sort-all.png` shows the Sort All tooltip rather than its progress bar (the test network sorted too fast to
 catch).
 
+## Round 2: after the multiplayer playtest (2026-11-29)
+
+**Status (2026-11-29):** all taken and in use on the wiki, except R9 (`terminal-crafting-jei.png`, optional; the old
+one stays; the crop is unchanged). Extras taken: `smelters-out-of-fuel.png` (a red "Out of fuel" row) and
+`rules-name-filter.png` (a `*slab*` name filter), both on the wiki.
+
+The terminal, Chest Manager and rules editor changed since round 1, and there are new features. Same rules as above
+(1920x1080, GUI scale 3, PNGs into `docs/wiki/images/` under these exact names, replacing the old file where it
+exists). Tell Claude when they're in: the new ones still need adding to the wiki pages.
+
+**What changed everywhere in the terminal:** it's taller (grows with the window), "27,105 items" sits above its
+top-left corner, the Deposit arrow points up, and there's a fifth tab (Smelters, furnace icon). So every terminal shot
+needs retaking.
+
+Extra setup for this round: a **furnace bank** of 3-4 blast furnaces and a smoker, each with a Storage Connector,
+linked to the controller. Give them the **Smeltable** filter, put raw iron/gold and raw meat in the network, and let one
+run out of coal so the Smelters tab shows "Out of fuel".
+
+### Retake (the scene changed)
+
+| # | File | What's different now | Where it goes |
+|---|---|---|---|
+| R1 | `terminal.png` | Taller terminal, the items total above it, up-arrow Deposit, five tabs. Same scene as before (All Items, a recipe in the grid, hovering an item). | ★1. Wiki: Storage Network → The terminal |
+| R2 | `terminal-by-category.png` | The **expand / collapse all** chevron button above the terminal (left of Name); new categories (Functional Blocks, Transport, Smeltable...). 3-4 sections open, one collapsed. | ★3. Wiki: Storage Network → Tabs |
+| R3 | `terminal-by-chest.png` | Each chest's **front icon now on the left** of its section, only the count on the right. | Wiki: Storage Network → Tabs |
+| R4 | `chest-manager.png` | Rows show **#1, #2...**, "Filters: 3" instead of "Filtered", General in green; no smelters in the list. 8+ storages of every role. Mid-drag optional. | ★4. Wiki: Filters and Routing → Chest Manager |
+| R5 | `rules-editor.png` | No - / + priority buttons ("Priority: Chest Manager order" line instead). Show 4-6 filters including a **`*slab*` name pattern** (brown) next to an item, a tag and a category; Auto name on (green A). | ★5. Wiki: Filters and Routing → Filters |
+| R6 | `rules-item-picker.png` | Same as before, on the new rules editor layout. | Wiki: Filters and Routing → Filters (Adding filters) |
+| R7 | `sort-all.png` | The new terminal top: hover Sort All for its tooltip. | ★8. Wiki: Storage Network → Sort All |
+| R8 | `settings.png` | The settings screen now has **Terminal sections** (Start expanded / collapsed). | ★10 (optional). Wiki: Configuration → Settings screen |
+| R9 | `terminal-crafting-jei.png` | Optional: only the terminal's height changed. | Wiki: Storage Network → Crafting |
+
+Unchanged, no need to retake: `chest-wall.png`, `chest-screen.png`, `chest-upgrades.png`, `chest-colours.png`,
+`front-icon-picker.png`, `chest-upgrade-kit.png`, `linking-wand.png`, `connector.png`, `locate.png` and the
+`recipes/` views.
+
+### New features (new shots)
+
+| # | File | What to show | Where it goes |
+|---|---|---|---|
+| N1 | `smelters-tab.png` | The **Smelters tab** with 4-5 smelters: most "Cooking 40%" (green) with their input and fuel icons, one **"Out of fuel"** (red), one switched **Off** (grey power icon). Hover a row so its tooltip shows the slots and the reason. | ★ (new, after ★4). Wiki: Storage Connector → Smelters; Storage Network → Tabs |
+| N2 | `smelter-bank.png` | World shot, F1: the furnace bank lit up, a connector on each furnace (teal stripe facing the furnace), chests nearby. | Wiki: Storage Connector → Smelters (top) |
+| N3 | `smelter-rules.png` | A smelter's rules editor: status "Smelter: Blast Furnace", role **Filtered**, the **Smeltable** filter, **Keep fuel topped up** and **Collect smelted items** ticked. | Wiki: Storage Connector → Smelters |
+| N4 | `filter-options.png` | The rules editor after **clicking a filter**: the list of everything it can be (item, tags, mod, categories), the current one marked `>`, and the tooltip of a long, cut-off tag name. A modded item with many tags shows it off best. | Wiki: Filters and Routing → Changing filters |
+| N5 | `wand-wall-link.png` | World shot, HUD on: holding the Linking Wand after **sneak + right-clicking** a wall of chests: every chest outlined in cyan and the action bar saying "Linked 9 touching storages...". | Wiki: Linking Wand → Using it |
+| N6 | `terminal-collapsed.png` | Optional: By Category with **every section collapsed** (after the chevron button), showing how compact it gets. | Wiki: Storage Network → Tabs |
+
+### Store gallery order (round 2)
+
+★1 terminal · ★2 chest wall · ★3 By Category · ★4 Chest Manager · ★ Smelters tab (N1) · ★5 rules editor ·
+★6 chest screen · ★7 locate · ★8 Sort All · ★9 connector · ★10 settings (optional).
+
 ## Build this first
 
 A small storage room you can reuse for most shots:

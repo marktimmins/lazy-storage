@@ -47,7 +47,7 @@ Looking at a Lazy Storage block with **Jade** or **WTHIT** installed shows extra
 
 | Block | Shows |
 |---|---|
-| Lazy Chest | Slots used / total, stack upgrade, role (filters, priority, locked), whether it's linked |
+| Lazy Chest | Slots used / total, stack upgrade, role (filters, locked), whether it's linked |
 | Storage Connector | Role, whether it's linked |
 | Storage Controller | Number of linked storages, link range |
 
@@ -56,8 +56,8 @@ Jade can switch the lines off in its plugin settings.
 ## Inventory-tweak mods
 
 - **Mouse Tweaks:** supported. Lazy Chest screens have shift + drag built in. When Mouse Tweaks is installed,
-  Lazy Storage switches its own version off so the two never both act. Mouse Tweaks' scroll-wheel item moving may
-  compete with the mouse wheel, which the chest screen uses to scroll.
+  Lazy Storage switches its own version off so the two never both act. Mouse Tweaks' scroll-wheel item moving is
+  turned off in Lazy Chest screens, where the mouse wheel scrolls the chest (it works as usual everywhere else).
 - **Inventory sorting mods** (e.g. Inventory Profiles Next, Quark): their sort and "move all" buttons expect vanilla
   slots, so on a Lazy Chest screen (whose slots hold up to 1,024 and scroll) they may only partly work. Nothing is
   lost: the server checks every move. Use Lazy Storage's own **Sort** there. If one of them also sorts on
@@ -106,7 +106,12 @@ The [filter categories](Filters-and-Routing.md#categories) are datapack files in
 - Add a file to make a new category, or use the same path as one of ours
   (`data/lazystorage/lazystorage/categories/ores.json`) to replace it. `/reload` picks up changes.
 - Categories mostly use common `c:` tags, so most modded items are categorised without any extra files.
-- A category's id is its file path, which is what `%` filters use: `%ores`, `%ingots_gems`, `%mob_drops`, `%magic`
+- Besides items and tags, values can be worked out by the mod: `$smelting`, `$blasting`, `$smoking` (anything a
+  furnace, blast furnace or smoker can cook, from the loaded recipes), `$cooks_into_food` (food a smoker or furnace
+  turns into food), `$fuel` and `$unstackable`. An optional `"exclude"` list takes items out again, e.g. Smeltable is
+  `"values": ["#c:ores", "#c:raw_materials", "minecraft:ancient_debris", "$cooks_into_food"], "exclude":
+  ["$unstackable"]`.
+- A category's id is its file path, which is what `%` filters use: `%ores`, `%ingots_gems`, `%mob_drops`, `%potions`
   (Enchanting & Potions) and so on, as listed in [Filters and Routing](Filters-and-Routing.md#categories).
 - `icon` is optional (a bookshelf if missing). `name` is optional (the file path if missing). A `translate` name
   needs that key in a resource pack on every client; a plain string works everywhere.

@@ -16,7 +16,7 @@ everything you own, and storage that organises itself by rules you set once.
 | [Lazy Chest](Lazy-Chest.md) | Everything the chest does: upgrades, colours, labels, sorting, automation |
 | [Recipes](Recipes.md) | Every crafting recipe |
 | [Controls](Controls.md) | Every mouse and keyboard shortcut |
-| [Storage Network](Storage-Network.md) | Controller, linking, Storage Connectors for other mods' storage, the terminal, crafting, Sort All |
+| [Storage Network](Storage-Network.md) | Controller, linking, Storage Connectors for other mods' storage, Smelters, the terminal, crafting, Sort All |
 | [Filters and Routing](Filters-and-Routing.md) | Roles, filters, priorities, categories, the Chest Manager and Locate |
 | [Compatibility](Compatibility.md) | Other mods, modded items, AutoModpack |
 | [Items](Items.md) | Every block and item the mod adds, with recipes and details |

@@ -11,8 +11,8 @@ searchable screen. Take items out and put items in from there, and they go into 
    - **Auto-link:** place a Lazy Chest **touching the controller**, or **touching a chest that's already linked**.
      It joins automatically. (Only for the player who placed the controller; others use the wand.)
    - **[Linking Wand](Linking-Wand.md):** right-click the controller with the wand (the wand starts to glow), then right-click any
-     Lazy Chest within range. Click a linked chest again to unlink it. Sneak + right-click the air to clear the
-     wand.
+     Lazy Chest within range. Click a linked chest again to unlink it. **Sneak + right-click** a chest to link it
+     and every chest touching it, a whole wall in one click. Sneak + right-click the air to clear the wand.
 3. **Right-click the controller** to open the terminal.
 
 ### Other storage: the Storage Connector
@@ -31,8 +31,13 @@ auto-link by placing it touching the controller or a linked chest/connector).
   of a vanilla double chest.
 - If the inventory is removed, the connector stays linked and just shows nothing until something is there again.
 - Among storages with the same rules, new items fill **Lazy Chests first**. A connected inventory gets new items
-  when it already holds that item or the Lazy Chests are full, so a connector on a furnace won't swallow random
-  items. Set the connector to **Manual** to keep the network out of it completely, or give it filters.
+  when it already holds that item or the Lazy Chests are full. Set the connector to **Manual** to keep the network
+  out of it completely, or give it filters.
+- A connector on a **furnace, blast furnace or smoker** is a **Smelter**: the controller fuels it, feeds it what
+  its filters ask for and collects the results, once a second. See
+  [Smelters](Storage-Connector.md#smelters-connectors-on-furnaces).
+
+  ![The Smelters tab](images/smelters-tab.png)
 
 ### Seeing your links
 
@@ -72,7 +77,7 @@ removes it from the network.
 
 At the top is the search box, then the merged item grid, then your inventory. Above the terminal's top-right
 corner sit the **Name / Count / Mod** order button and **Sort All** (bars icon), like the Lazy Chest's sort buttons.
-Two small buttons on the right of the "Inventory" label are **Deposit** (arrow into a tray) and **Only stored**
+Two small buttons on the right of the "Inventory" label are **Deposit** (arrow up out of a tray) and **Only stored**
 (funnel, green when on). Hover over any of them to see what it does. The crafting grid is on the right.
 
 Every item type appears **once**, with the **total** across all linked chests. Totals up to 9,999 are shown exactly, in
@@ -99,6 +104,10 @@ smaller digits so they fit. Bigger ones are shortened: 12k is about 12,000 and 3
 | **Deposit** button | Stores your whole inventory **except the hotbar** |
 | **Only stored** toggle (funnel icon next to Deposit) | When on (green), Deposit only stores item types the network already holds, so new finds stay with you. Remembered between sessions. |
 
+The terminal grows with the height of your window (at least 6 rows, leaving a little room above and below), so
+taller windows or a smaller GUI scale show more at once. Above its top-left corner is the **total number of items** in the network; hover it to see how
+many different kinds that is.
+
 Where new items go is set by each storage's [filters, role and priority](Filters-and-Routing.md). Without any
 rules, they go into a chest that already holds that item if there's room, otherwise into the first linked chest
 with space. If nothing has room, the item stays with you and the action bar says so.
@@ -114,6 +123,9 @@ The **Sort All** button (the bars icon above the terminal) reorganises the whole
   chest, and items a Filtered chest no longer asks for move out of it.
 - **Overflow drains:** once a Filtered chest has room again, its items come back out of Overflow.
 - Items stack together: two half-empty chests of the same item become one.
+- **Full chests swap:** if a chest is full of things that belong elsewhere while the chest those things need is full
+  of items the first chest wants, the two trade places.
+- Items that couldn't move get another go after the rest have moved, since that often frees the room they needed.
 - Finally each Lazy Chest is sorted by its own sort rule.
 - **Manual** storages, and storages with **Exclude from Sort All** ticked in their rules, are left completely alone.
 
@@ -124,14 +136,15 @@ confirmed it has room.
 
 ### Tabs
 
-The **tabs on the left** of the terminal switch between four views:
+The **tabs on the left** of the terminal switch between five views:
 
 | Tab | Icon | Shows |
 |---|---|---|
 | **All Items** | Chest | Every item type once, with its total (the grid described above) |
 | **By Category** | Bookshelf | The same items in sections: Ores, Wood, Food, Tools and the other [categories](Filters-and-Routing.md#categories). An item that fits several categories shows in each; items that fit none are under **Other**, at the end. |
-| **By Chest** | Lazy Chest | A section per linked chest or connected inventory, with its name, colour and front icon. Each section shows only what's in that one storage. |
+| **By Chest** | Lazy Chest | A section per linked chest or connected inventory: its name, its Lazy Chest front icon on the left (or the chest or block itself when there's no front icon) and its item count on the right. Each section shows only what's in that one storage. |
 | **Chest Manager** | Book and quill | A list of every linked chest and connector, where you can edit rules, **sort** a Lazy Chest remotely and **locate** a storage (it's highlighted through walls). See [Filters and Routing](Filters-and-Routing.md#chest-manager). |
+| **Smelters** | Furnace | Every [Smelter](Storage-Connector.md#smelters-connectors-on-furnaces) (connector on a furnace) with what it's doing right now: "Cooking 62%", "Idle", "Out of fuel", "Output full" or "Off", and its input and fuel. A power button switches one off or on; hover for details. |
 
 ![The By Category view](images/terminal-by-category.png)
 
@@ -139,7 +152,13 @@ The **tabs on the left** of the terminal switch between four views:
 
 In the two section views:
 
-- **Click a section's header** to collapse or expand it. The terminal remembers this until you quit the game.
+- **Click a section's header** to collapse or expand it. **Shift + click** a header, or use the **chevron button**
+  above the terminal (left of the order button), to collapse or expand every section at once. The terminal remembers
+  this until you quit the game. Sections start expanded; the [settings](Configuration.md) can make them start
+  collapsed.
+
+  ![By Category with every section collapsed](images/terminal-collapsed.png)
+
 - Each header shows the section's item total; hover over it for the number of item types too.
 - Items are taken and stored with the same clicks as in All Items, and the Name / Count / Mod button orders the items
   inside each section.

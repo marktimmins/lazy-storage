@@ -27,6 +27,48 @@ chests, drawers or crates.
 
 ![A Storage Connector on a barrel, with its Jade tooltip](images/connector.png)
 
+## Smelters: connectors on furnaces
+
+![A bank of furnaces and blast furnaces, each with a Storage Connector](images/smelter-bank.png)
+
+A connector facing a **furnace, blast furnace or smoker** (or a modded furnace built on the vanilla one) becomes a
+**Smelter** by itself. The rules editor's status line says "Smelter: Furnace". A Smelter isn't a storage: Deposit and Sort All
+never put things in it, and its contents don't show in the terminal. Instead the controller runs it **once a
+second**:
+
+- **Takes items to cook** when its role is **Filtered**: a batch of 8 at a time of whatever its filters ask for,
+  but only items this furnace can actually cook (a blast furnace never takes food, a smoker never takes ores), and
+  food only when it cooks into food (never into charcoal, whatever recipes a modpack adds). Give
+  it the **Smeltable** category for "ores, raw metals and food", or narrower filters like Raw Iron or `#c:raw_materials`.
+  Several Smelters with the same filters share the work, 8 items each.
+- **Keep fuel topped up** (checkbox, on by default): while it has something to cook, it tops up the fuel it already
+  has. When the fuel slot is empty, it uses the first of coal, charcoal, a coal block, a blaze rod or a dried kelp
+  block that the network holds. It never chooses wood; put logs in yourself if that's what you want burned.
+- **Collect smelted items** (checkbox, on by default): finished items go back into the network, to the chests that
+  want them. Whatever doesn't fit stays in the furnace. An empty bucket left by a lava bucket comes out too.
+
+| Role | What it does |
+|---|---|
+| **Filtered** | Takes, fuels and collects (as above) |
+| **General** | Fuels and collects; you fill it yourself |
+| **Manual** | Off: the network leaves the furnace alone |
+
+There's no Overflow role for a Smelter: a furnace has nothing to overflow into.
+
+![A smelter's rules: Filtered, the Smeltable category, both checkboxes ticked](images/smelter-rules.png)
+
+- It only takes items from storages Sort All may use: never from **Manual** storages or ones with **Exclude from
+  Sort All** ticked.
+- Experience works as with hoppers: it stays stored in the furnace until a player next takes items out of it by
+  hand (or breaks it).
+- Smelters have their own **Smelters tab** in the terminal (furnace icon), not the Chest Manager: each row shows
+  what it's cooking and how far along, its fuel, and a warning when it's stuck ("Out of fuel", "Output full"). Hover
+  a row for the details and the reason; the power icon switches it off (Manual) and back on.
+
+![The Smelters tab: two furnaces cooking, with their input and fuel, and two idle](images/smelters-tab.png)
+
+![A blast furnace that ran out of coal shows "Out of fuel" in red](images/smelters-out-of-fuel.png)
+
 ## Good to know
 
 - Works with any block that offers its inventory to hoppers and pipes (NeoForge item handler capability, Fabric

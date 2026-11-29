@@ -23,15 +23,16 @@ and rules that keep it all organised by themselves.
 
 ## One terminal for everything
 
-Link your chests to a **Storage Controller** with the Linking Wand, and every item in every chest is in one
-searchable grid.
+Link your chests to a **Storage Controller** with the Linking Wand (one sneak-click links a whole wall of chests),
+and every item in every chest is in one searchable grid.
 
 - Search by name, `@mod` or `#tag`. Take a stack, half, or as many as fit; deposit your whole inventory, or only the
   items you already store.
 - **Craft straight from storage:** the terminal has a crafting grid that fills from the network, with the vanilla
   recipe book and JEI, EMI or REI "+" buttons. It refills itself as you craft.
-- **Views:** All Items, **By Category** (ores, wood, food, tools...), **By Chest**, and the **Chest Manager**, which
-  lists every chest so you can edit it, sort it remotely, or **locate** it (it glows through walls).
+- **Views:** All Items, **By Category** (ores, wood, food, tools...), **By Chest**, the **Chest Manager**, which
+  lists every chest so you can edit it, sort it remotely, or **locate** it (it glows through walls), and
+  **Smelters**, showing what every network-run furnace is doing.
 
 ![The By Category view](https://raw.githubusercontent.com/marktimmins/lazy-storage/main/docs/wiki/images/terminal-by-category.png)
 
@@ -42,8 +43,8 @@ searchable grid.
 Give each storage a role and some filters, and items go where they belong:
 
 - **Filtered** storages take what their filters ask for: an item, **exactly** an item (same enchantments, damage and
-  name), a tag, a mod, or a category like *Ores* or *Food*. More specific filters win, then priority (drag rows in
-  the Chest Manager to set it).
+  name), a tag, a mod, a name pattern like `*slab*`, or a category like *Ores* or *Food*. Drag rows in the Chest
+  Manager to set the order they fill in.
 - **General** catches everything else, **Overflow** catches what doesn't fit, **Manual** is left alone.
 - **Sort All** reorganises the whole network by your rules, spread over a few ticks so the server doesn't notice.
 - **Auto name** names a chest after its filter ("Diamond", "Ores & Raw"), and its front shows the matching item.
@@ -53,10 +54,15 @@ Give each storage a role and some filters, and items go where they belong:
 ## Works with your other mods
 
 - **Storage Connector:** put one on a barrel, a drawer or another mod's chest and it joins the network.
+- **Smelters:** put a connector on a furnace, blast furnace or smoker and the network keeps it fed, fuelled and
+  emptied: ores and raw food in, ingots and cooked food back to the right chests. Never logs into charcoal. A
+  Smelters tab shows what every furnace is doing.
 - **JEI, EMI, REI** recipe transfer, **Jade** and **WTHIT** tooltips.
 - Modded items are sorted into categories through common tags, and categories are datapack files you can extend.
 
 ![A Storage Connector on a barrel](https://raw.githubusercontent.com/marktimmins/lazy-storage/main/docs/wiki/images/connector.png)
+
+![The Smelters tab](https://raw.githubusercontent.com/marktimmins/lazy-storage/main/docs/wiki/images/smelters-tab.png)
 
 ## Details
 

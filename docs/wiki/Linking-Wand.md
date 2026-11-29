@@ -20,16 +20,23 @@ Links [Lazy Chests](Lazy-Chest.md) and [Storage Connectors](Storage-Connector.md
 |---|---|
 | Right-click a Storage Controller | Select it (the wand glows). Sneaking works too. |
 | Right-click a Lazy Chest or Storage Connector | Link it to the selected controller, or unlink it if it's already linked |
+| Sneak + right-click a Lazy Chest or Storage Connector | Link it **and every storage touching it** (a whole wall, up to 256), or unlink them all if they were all linked already |
 | Sneak + right-click the air | Clear the wand |
 | Hold it | Outline the selected controller (gold) and everything linked to it (cyan), through walls |
 
 ![Holding the wand: the controller outlined in gold, linked storages in cyan](images/linking-wand.png)
+
+![One sneak + right-click linked a wall of 8 chests: all outlined, "Linked 8 touching storages"](images/wand-wall-link.png)
 
 ## Good to know
 
 - The storage must be within the controller's [range](Storage-Controller.md#range) and in the same dimension; the
   wand tells you if it's too far.
 - A storage belongs to one controller at a time: linking it to another moves it there.
+- **Linking a whole wall:** sneak + right-click spreads through Lazy Chests and Connectors that touch face to face.
+  It only spreads through storages placed by you or by whoever placed the one you clicked, so it can't reach into a
+  neighbour's storage next door. (Storages placed with early test builds don't record who placed them, so it spreads
+  through those too.)
 - The controller's chunk must be loaded to link to it.
 - Its tooltip shows which controller it has selected.
 

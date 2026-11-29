@@ -27,6 +27,7 @@ Stored in `config/lazystorage-client.json`.
 | Setting | Default | What it does |
 |---|---|---|
 | Deposit only stored items (`depositOnlyStored`) | Off | The terminal's Deposit button only stores item types the network already holds. Also the **Only stored** button in the terminal. |
+| Terminal sections (`sectionsCollapsed`) | Start expanded | Whether the By Category and By Chest sections start expanded or collapsed. You can still open and close them in the terminal. |
 | Terminal search box (`terminalSearchAutofocus`) | Typing | **Typing:** the terminal's search box is selected when it opens, so you can type straight away (Esc closes). **Inventory key:** E closes the terminal; click the box to type. Also switched by the ⌨ / E button in the terminal. |
 
 Lazy Chests sort on **middle-click**. To use another key or mouse button instead, bind **Sort Lazy Chest** in

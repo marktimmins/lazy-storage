@@ -24,9 +24,11 @@ The **A** button next to the name turns on **Auto name**: the storage is named a
 
 - It only applies to **Filtered** storages with a **whitelist** and at least one filter. Otherwise the storage keeps
   its usual name.
-- While it's on, the name box is read-only. Typing a name (here or on the chest screen title) turns it off.
+- While it's on, the name box shows the auto name. Just type over it to name the storage yourself: typing (here or
+  on the chest screen title) turns Auto name off.
 - The name you typed before is kept, and comes back when you turn Auto name off.
-- It's off by default, and it stays on the item when you break the storage.
+- It's **on by default** for new storages, and it stays on the item when you break the storage. A chest you named in
+  an anvil keeps that name.
 
 ## Roles
 
@@ -54,6 +56,7 @@ a time, and scrolls once it has more than 4 rows. Each filter is:
 | Exact item | Exactly: Enchanted Book (Mending) | Only that item with the same enchantments, damage, name and other details |
 | Tag | `#c:ores` | Every item with the tag, including modded ones |
 | Mod | `@create` | Every item from that mod |
+| Name | `*slab*` | Every item whose id matches: `*` means "anything". `*slab*` is any id containing "slab", `oak_*` ids starting with "oak_", `*_ingot` ids ending in "_ingot", `create:*` everything from Create. Works on the id (`minecraft:oak_slab`), so it's the same in every language. |
 | Category | Ores & Raw | A ready-made group, see below |
 
 **Adding filters**
@@ -64,18 +67,23 @@ a time, and scrolls once it has more than 4 rows. Each filter is:
 
   ![Picking a filter from every item in the game](images/rules-item-picker.png)
 
-- Type in the box above the grid and press **Enter**: `#c:ores`, `@create`, `%ores` or `diamond`. A typo turns the
-  text red.
+- Type in the box above the grid and press **Enter**: `#c:ores`, `@create`, `%ores`, `*slab*` or `diamond`. A typo
+  turns the text red.
+
+  ![A "Slabs" chest with the name filter *slab*](images/rules-name-filter.png)
 - Click **Category** to pick a category from a list.
 
 **Changing filters**
-- **Click** a filter that was made from an item to switch it to that item's tags, its mod or its categories, and
-  back. For example: Raw Iron → `#c:raw_materials` → ... → Minecraft → Ores & Raw → Raw Iron. Tags are tinted blue,
-  mods purple, categories green.
-- If the item had enchantments, damage or a name (an enchanted book, a renamed sword), the first click switches it
-  to an **exact** filter (tinted gold): only items with the same details match. Hover it to see them. Exact filters
+- **Click** a filter that was made from an item to see everything it can be: the item itself, each of its tags, its
+  mod and its categories, all in one list (the current one is marked `>`; hover a cut-off name to read it in full). Click one to switch to it, or click
+  anywhere else to keep it as it is. For Raw Iron that's Raw Iron, `#c:raw_materials`, ..., Minecraft, Ores & Raw.
+  Tags are tinted blue, mods purple, categories green.
+- If the item had enchantments, damage or a name (an enchanted book, a renamed sword), the list also offers
+  **exactly this item** (tinted gold): only items with the same details match. Hover it to see them. Exact filters
   can only be made from a real item (cursor or Shift + click), not typed or picked from the list.
 - **Right-click** a filter to remove it.
+
+![Clicking a Brown Bed filter: the bed, its tags, its mod and its category, the current one marked](images/filter-options.png)
 
 **Whitelist / Blacklist** (the button next to the role): a whitelist takes only matching items. A blacklist takes *everything except* matching
 items.
@@ -94,22 +102,25 @@ for them.
 
 ## Priority
 
-Higher priority fills first. Use **-** and **+** (Shift: by 10). The default is 0, and negative numbers work too. Manual storages have no priority (or "only items it already holds"), since they never receive items.
-
-Or **drag** storages into order in the [Chest Manager](#chest-manager): the top one gets the highest priority.
+A storage's priority is **its place in the [Chest Manager](#chest-manager)**: **#1** fills first, then #2, and
+so on. Every storage has its own number, so there are no ties. **Drag** rows to change the order. A newly linked
+storage joins at the bottom of its role. The rules editor shows the priority but can't change it. Manual storages
+have no priority (or "only items it already holds"), since they never receive items.
 
 ## Where an item goes
 
 When you store an item, the network tries storages in this order:
 
-1. **Filtered storages that want it.** The most specific filter wins: an exact item beats an item, an item beats a
-   tag, a tag beats a mod, a mod beats a category, and a blacklist comes last. So a "Diamonds" chest fills before a "Gems" chest,
-   even if the Gems chest has a higher priority. Equally specific storages fill by priority.
+1. **Filtered storages that want it, in Chest Manager order** (#1 first). So put specific chests ("Diamonds")
+   above broad ones ("Gems", `@minecraft`): a broad chest dragged below the others only gets what they don't want.
+   (Before you've opened the Chest Manager, or for chests in unloaded chunks that share a priority, the most
+   specific filter wins: an exact item beats an item, an item beats a tag or a name pattern, those beat a mod, a
+   mod beats a category, and a blacklist comes last.)
 2. **Overflow storages**, if step 1 found a storage that wants the item but it's full.
 3. **General storages.**
 
-Ties are broken by priority, then storages that already hold the item, then Lazy Chests before connected
-inventories. Inside a storage, items stack onto existing stacks before using empty slots.
+Within Overflow and General storages it's also Chest Manager order; any remaining ties go to storages that
+already hold the item, then Lazy Chests before connected inventories. Inside a storage, items stack onto existing stacks before using empty slots.
 
 If nothing takes an item, it stays on your cursor or in your inventory, and you're told there's no room.
 
@@ -117,15 +128,15 @@ If nothing takes an item, it stays on your cursor or in your inventory, and you'
 
 ![The Chest Manager listing every linked storage](images/chest-manager.png)
 
-In the controller terminal, click the **Chest Manager tab** (book and quill, the bottom tab on the left). Every linked storage is listed with its
-name, role, number of filters, priority, and for Lazy Chests how many slots are used. Filtered storages are listed
-first, in about the order items reach them.
+In the controller terminal, click the **Chest Manager tab** (book and quill, the fourth tab on the left). Every linked storage is listed with its
+name, its priority (**#1**, **#2**...), its filter count (Filtered storages, in blue) or its role (Overflow in
+orange, General in green, Manual in grey), and for Lazy Chests how many slots are used. Filtered storages are
+listed first, then Overflow, General and Manual: the order items reach them.
 
 - **Click a row** to edit that storage's rules. **Back** returns to the Chest Manager.
 - **Drag a row** up or down to change its priority. Rows move within their role (Filtered, Overflow, General,
-  Manual); when you let go, that role's storages are renumbered so the top one has the highest priority (for three
-  storages: 2, 1, 0). Specificity still comes first for Filtered storages. Dragging is off while the search box has
-  text, and for storages that aren't loaded.
+  Manual), and every row is renumbered to match. Dragging is off while the search box has text, and for storages
+  that aren't loaded.
 - **Click the sort icon** (three bars) on a Lazy Chest's row to **sort** that chest by its own sort rule, without
   walking to it. Its items stay in that chest; to move items between chests, use **Sort All**.
 - **Click the target icon** on the right of a row to **locate** it: the terminal closes, the storage is
@@ -154,11 +165,18 @@ The other tabs return to the items: All Items, [By Category or By Chest](Storage
 | Tools | `%tools` | Pickaxes, axes, shovels, hoes, shears, buckets |
 | Weapons | `%weapons` | Swords, bows, crossbows, tridents, maces, arrows, shields |
 | Armour | `%armour` | All armour, elytra, horse armour, trim templates |
-| Enchanting & Potions | `%magic` | Potions, enchanted books, brewing ingredients |
+| Enchanting | `%enchanting` | Enchanted books, enchanting table, bookshelves, books, bottles o' enchanting, lapis, anvils, grindstone |
+| Potions & Brewing | `%potions` | Potions (all kinds), tipped arrows, glass bottles, brewing stand, cauldron, brewing ingredients |
 | Nether | `%nether` | Netherrack, nether wood, quartz, glowstone, basalt |
 | End | `%end` | End stone, purpur, chorus, shulker boxes |
+| Functional Blocks | `%functional` | Chests, barrels, crafting tables, furnaces, anvils, beds, signs, banners, torches, lanterns |
+| Transport | `%transport` | Boats, minecarts, rails, saddles, elytra |
+| Smeltable | `%smeltable` | Ores and raw metals (the common `c:ores` and `c:raw_materials` tags, plus ancient debris) and food that cooks into food (raw meat and fish, potatoes...). Modded ores and food join automatically. Not logs, sand, cobblestone, clay, tools and armour, or food that only burns (bread, beetroot), even if a modpack has a recipe for it. Made for [Smelters](Storage-Connector.md#smelters-connectors-on-furnaces). |
 
-Categories use the common `c:` tags too, so modded items fall into them automatically. An item can be in more
+Categories are lists of **tags** (vanilla `minecraft:` tags and the common `c:` tags that mods share), plus a few
+single items. Because mods tag their items, modded items fall into them automatically: a modded chest is in
+`#c:chests`, so it's in Functional Blocks. A few things have no shared tag (minecarts, torches, lanterns, item frames),
+so only the vanilla ones are listed and modded ones won't join unless a datapack adds them. An item can be in more
 than one category.
 
 **Modpack makers:** categories are datapack files, see [Compatibility](Compatibility.md#categories).
