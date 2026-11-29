@@ -9,7 +9,7 @@ replace each [screenshot: ...] line with the image link (or delete it).
 **Storage for people who'd rather be mining.** Upgradeable chests, one terminal to see and use everything you own,
 and rules that keep it all organised by themselves.
 
-[screenshot: 01 terminal]
+[screenshot: terminal.png]
 
 ## Lazy Chests
 
@@ -19,7 +19,7 @@ and rules that keep it all organised by themselves.
 - **Find it:** dye it, label it, and show any item on its front in a little frame, or let it show what it holds.
 - **Tidy it:** one click (or middle-click, or a key of your choice) sorts it. Tick *Keep sorted* and you never have to again.
 
-[screenshot: 02 chest wall]
+[screenshot: chest-wall.png]
 
 ## One terminal for everything
 
@@ -33,7 +33,7 @@ searchable grid.
 - **Views:** All Items, **By Category** (ores, wood, food, tools...), **By Chest**, and the **Chest Manager**, which
   lists every chest so you can edit it, sort it remotely, or **locate** it (it glows through walls).
 
-[screenshot: 03 by category] [screenshot: 04 chest manager]
+[screenshot: terminal-by-category.png] [screenshot: chest-manager.png]
 
 ## Rules, set once
 
@@ -46,7 +46,7 @@ Give each storage a role and some filters, and items go where they belong:
 - **Sort All** reorganises the whole network by your rules, spread over a few ticks so the server doesn't notice.
 - **Auto name** names a chest after its filter ("Diamond", "Ores & Raw"), and its front shows the matching item.
 
-[screenshot: 05 rules editor]
+[screenshot: rules-editor.png]
 
 ## Works with your other mods
 

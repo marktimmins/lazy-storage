@@ -591,11 +591,10 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
         return (pickerBottom() - pickerTopY() - 6) / PICKER_ROW;
     }
 
-
-
     private void renderPicker(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        graphics.flush(); // batched text underneath would otherwise be drawn on top of the picker (see ItemPicker)
         graphics.pose().pushPose();
-        graphics.pose().translate(0, 0, 300); // above the items in the filter grid
+        graphics.pose().translate(0, 0, ItemPicker.POPUP_Z); // above the filter grid's items and any stack counts
         int left = pickerLeft();
         int right = pickerRight();
         int top = pickerTopY();

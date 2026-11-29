@@ -76,4 +76,9 @@ public class FabricSafetyTests implements FabricGameTest {
     public void autoLinkOnlyForOwner(GameTestHelper helper) {
         SafetyTests.autoLinkOnlyForOwner(helper);
     }
+
+    @GameTest(template = TEMPLATE)
+    public void langStringsHaveValidPlaceholders(GameTestHelper helper) {
+        SafetyTests.langStringsHaveValidPlaceholders(helper);
+    }
 }

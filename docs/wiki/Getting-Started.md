@@ -6,9 +6,11 @@ You can get one in either of two ways:
 
 - **Craft one:** a **chest** in the middle, **iron nuggets** on the four edges and **redstone dust** in the four
   corners. See [Recipes](Recipes.md). The recipe shows up in the recipe book once you've held a chest.
-- **Upgrade a chest you already have:** craft a **Chest Upgrade Kit** (the same recipe with paper in the middle)
+- **Upgrade a chest you already have:** craft a **[Chest Upgrade Kit](Chest-Upgrade-Kit.md)** (the same recipe with paper in the middle)
   and **sneak + right-click** a placed chest with it (a plain chest, not a trapped chest). Its contents stay put. A double chest needs 2 kits and becomes two
   separate Lazy Chests.
+
+![A vanilla chest before and after using a Chest Upgrade Kit](images/chest-upgrade-kit.png)
 
 ## 2. Give it more room
 
@@ -33,12 +35,15 @@ Mod, Count or Type.
 
 ## 5. See everything in one place
 
-Craft a **Storage Controller** and place it. Lazy Chests you place touching it, or touching a chest that's already
+Craft a **[Storage Controller](Storage-Controller.md)** and place it. Lazy Chests you place touching it, or touching a chest that's already
 linked, link themselves (only for whoever placed the controller). Chests that were already there, or further away
-(up to 64 blocks), are linked with a **Linking Wand**. Right-click the controller to see and take every item from every linked chest.
+(up to 64 blocks), are linked with a **[Linking Wand](Linking-Wand.md)**. Right-click the controller to see and take every item from every linked chest.
 See [Storage Network](Storage-Network.md).
+
+![The controller terminal](images/terminal.png)
 
 ## Next
 
 - [Lazy Chest](Lazy-Chest.md) has the full details.
 - [Controls](Controls.md) lists every shortcut.
+- [Items](Items.md) has every block and item, with recipes.

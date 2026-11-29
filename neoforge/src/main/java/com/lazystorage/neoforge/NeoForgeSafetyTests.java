@@ -80,4 +80,9 @@ public final class NeoForgeSafetyTests {
     public static void autoLinkOnlyForOwner(GameTestHelper helper) {
         SafetyTests.autoLinkOnlyForOwner(helper);
     }
+
+    @GameTest(template = LazyChestTests.EMPTY_TEMPLATE)
+    public static void langStringsHaveValidPlaceholders(GameTestHelper helper) {
+        SafetyTests.langStringsHaveValidPlaceholders(helper);
+    }
 }

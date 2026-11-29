@@ -32,9 +32,10 @@
 | Mouse wheel / drag scrollbar | Scroll a chest with more than 6 rows |
 | Click a slot holding more than a stack | See [Bigger slots](Lazy-Chest.md#bigger-slots) |
 
-**Shift + drag and Mouse Tweaks:** the Lazy Chest screen has shift + drag built in, so you don't need another mod.
-If [Mouse Tweaks](https://modrinth.com/mod/mouse-tweaks) is installed, Lazy Storage turns its own version off and
-lets Mouse Tweaks handle it, in the Lazy Chest screen and everywhere else.
+**Shift + drag and Mouse Tweaks:** the Lazy Chest screen and the controller terminal have shift + drag built in, so
+you don't need another mod. If [Mouse Tweaks](https://modrinth.com/mod/mouse-tweaks) is installed, Lazy Storage lets
+it handle shift + drag over normal slots (chest and inventory) instead; dragging over the terminal's item grid is
+always Lazy Storage's own.
 
 ## Linking Wand
 
@@ -52,10 +53,12 @@ lets Mouse Tweaks handle it, in the Lazy Chest screen and everywhere else.
 | Left-click an item | Take 1 onto the cursor (click again for more) |
 | Right-click an item | Take half a stack onto the cursor |
 | Shift + left-click an item | Take a full stack into your inventory |
+| Shift + drag over items | Take a full stack of each item you pass over |
 | Ctrl + left-click an item | Take as many as fit into your inventory |
 | Left-click the grid holding an item | Store all of it |
 | Right-click the grid holding an item | Store one |
 | Shift + click in your inventory | Store that stack |
+| Shift + drag over your inventory | Store each stack you pass over |
 | **Deposit** (arrow icon, by the "Inventory" label) | Store your inventory except the hotbar |
 | **Only stored** (funnel icon, right of Deposit) | Toggle: Deposit only stores item types the network already holds (green when on, remembered) |
 | Type (the search box is selected when the terminal opens) | Filter (`word`, `@mod`, `#tag`). Right-click the box to clear it. Esc closes. |

@@ -136,13 +136,20 @@ public final class ItemPicker {
         graphics.fill(left + 1, top + 1, right - 1, bottom - 1, PANEL_COLOR);
     }
 
-    /** Draws the popup above everything (z 300), with the hovered item's tooltip. */
+    /** Height popups are drawn at: above slot contents (z 100) and their stack counts (z 300). */
+    public static final int POPUP_Z = 400;
+
+    /**
+     * Draws the popup above everything, with the hovered item's tooltip. At z 400 (tooltip height): slot contents are
+     * drawn at z 100 and their stack counts another 200 up, so anything at 300 or below loses to the counts.
+     */
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         if (!open) {
             return;
         }
+        graphics.flush(); // draw what's batched underneath first, so nothing from below lands on top of the panel
         graphics.pose().pushPose();
-        graphics.pose().translate(0, 0, 300);
+        graphics.pose().translate(0, 0, POPUP_Z);
         drawPanel(graphics, left, top, right, bottom);
         renderContents(graphics, mouseX, mouseY, partialTick);
         graphics.pose().popPose();

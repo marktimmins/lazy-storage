@@ -134,6 +134,18 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
 
     private EditBox searchBox;
     private final List<Button> tabButtons = new ArrayList<>();
+    /** Mouse Tweaks does shift + drag over real slots itself (as in the Lazy Chest screen); ours then stays out. */
+    private static final boolean MOUSE_TWEAKS = Services.PLATFORM.isModLoaded("mousetweaks");
+    /** Shift + drag: inventory slots already stored, and terminal items already taken, during this drag. */
+    private final Set<Slot> shiftDraggedSlots = new HashSet<>();
+    private final List<DraggedItem> shiftDraggedItems = new ArrayList<>();
+
+    /** A terminal item taken during a shift + drag: the item type and, in the By Chest view, the chest. */
+    private record DraggedItem(ItemStack prototype, @Nullable BlockPos source) {
+        boolean matches(ItemStack stack, @Nullable BlockPos from) {
+            return java.util.Objects.equals(source, from) && ItemStack.isSameItemSameComponents(prototype, stack);
+        }
+    }
     /** Chest Manager drag-to-reorder (decision 62): the row pressed, where, and whether it's being dragged yet. */
     @Nullable
     private MemberInfo pressedMember;
@@ -898,6 +910,17 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        shiftDraggedSlots.clear();
+        shiftDraggedItems.clear();
+        if (button == 0 && hasShiftDown()) {
+            // The click itself moves this one; a shift + drag from here moves the rest (see mouseDragged).
+            NetworkEntry entry = managerOpen() ? null : entryAt(mouseX, mouseY);
+            if (entry != null) {
+                shiftDraggedItems.add(new DraggedItem(entry.prototype(), dragSource(mouseX, mouseY)));
+            } else if (hoveredSlot != null) {
+                shiftDraggedSlots.add(hoveredSlot);
+            }
+        }
         if (recipeBook.mouseClicked(mouseX, mouseY, button)) {
             setFocused(recipeBook);
             return true;
@@ -1268,11 +1291,48 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
             scrollToMouse(mouseY);
             return true;
         }
+        if (button == 0 && hasShiftDown() && menu.getCarried().isEmpty() && shiftDrag(mouseX, mouseY)) {
+            return true;
+        }
         return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+    }
+
+    /**
+     * Shift + drag, like shift-clicking every cell the mouse passes over once: over the terminal's items it takes a
+     * stack of each (from that chest in the By Chest view); over your inventory it stores each stack. Only the main
+     * inventory and hotbar, never the crafting grid or its result. Returns whether the mouse is over either area.
+     */
+    private boolean shiftDrag(double mouseX, double mouseY) {
+        if (isOverGrid(mouseX, mouseY)) {
+            NetworkEntry entry = managerOpen() ? null : entryAt(mouseX, mouseY);
+            BlockPos source = dragSource(mouseX, mouseY);
+            if (entry != null && shiftDraggedItems.stream().noneMatch(d -> d.matches(entry.prototype(), source))) {
+                shiftDraggedItems.add(new DraggedItem(entry.prototype(), source));
+                send(ControllerMenu.TAKE_STACK, entry.prototype(), source);
+            }
+            return true;
+        }
+        Slot slot = hoveredSlot;
+        if (MOUSE_TWEAKS || slot == null || slot.index < ControllerMenu.INV_SLOT_START || slot.index >= ControllerMenu.INV_SLOT_END) {
+            return false;
+        }
+        if (slot.hasItem() && shiftDraggedSlots.add(slot)) {
+            slotClicked(slot, slot.index, 0, ClickType.QUICK_MOVE);
+        }
+        return true;
+    }
+
+    /** The chest under the mouse in the By Chest view (null elsewhere: the whole network). */
+    @Nullable
+    private BlockPos dragSource(double mouseX, double mouseY) {
+        Row row = tab == Tab.CHESTS ? rowAt(mouseX, mouseY) : null;
+        return row == null ? null : row.group().source().orElse(null);
     }
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        shiftDraggedSlots.clear();
+        shiftDraggedItems.clear();
         if (pressedMember != null && button == 0) {
             MemberInfo member = pressedMember;
             boolean dragged = draggingMember;

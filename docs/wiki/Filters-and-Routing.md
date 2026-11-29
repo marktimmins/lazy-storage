@@ -43,6 +43,8 @@ to Filtered again.
 
 ## Filters
 
+![The rules editor: a Filtered chest with item, exact, tag and category filters](images/rules-editor.png)
+
 A storage can have as many filters as you like. The grid always keeps a free slot (marked **+**): it grows a row at
 a time, and scrolls once it has more than 4 rows. Each filter is:
 
@@ -59,6 +61,9 @@ a time, and scrolls once it has more than 4 rows. Each filter is:
   where it is; only the filter is added.
 - Click an empty slot with nothing on your cursor to **pick from every item** in the game, even ones you don't
   have. Type to search. Shift + click to pick several at once.
+
+  ![Picking a filter from every item in the game](images/rules-item-picker.png)
+
 - Type in the box above the grid and press **Enter**: `#c:ores`, `@create`, `%ores` or `diamond`. A typo turns the
   text red.
 - Click **Category** to pick a category from a list.
@@ -110,6 +115,8 @@ If nothing takes an item, it stays on your cursor or in your inventory, and you'
 
 ## Chest Manager
 
+![The Chest Manager listing every linked storage](images/chest-manager.png)
+
 In the controller terminal, click the **Chest Manager tab** (book and quill, the bottom tab on the left). Every linked storage is listed with its
 name, role, number of filters, priority, and for Lazy Chests how many slots are used. Filtered storages are listed
 first, in about the order items reach them.
@@ -123,6 +130,9 @@ first, in about the order items reach them.
   walking to it. Its items stay in that chest; to move items between chests, use **Sort All**.
 - **Click the target icon** on the right of a row to **locate** it: the terminal closes, the storage is
   highlighted through walls for 10 seconds, and chat tells you where it is and how far away.
+
+  ![A located storage outlined through the wall, with its position in chat](images/locate.png)
+
 - The search box filters the list by name.
 - Storages in unloaded chunks show as "Not loaded". You can't edit them until you're close enough.
 

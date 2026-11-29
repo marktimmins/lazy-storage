@@ -369,6 +369,30 @@ public final class SafetyTests {
         helper.succeed();
     }
 
+    /**
+     * Every English string uses only valid placeholders: {@code %s}, {@code %1$s} or {@code %%}. Anything else
+     * ({@code %category}) is read as a broken placeholder and shows garbled text in game.
+     */
+    public static void langStringsHaveValidPlaceholders(GameTestHelper helper) {
+        try (var in = SafetyTests.class.getResourceAsStream("/assets/lazystorage/lang/en_us.json")) {
+            helper.assertTrue(in != null, "en_us.json found");
+            var json = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8))
+                    .getAsJsonObject();
+            java.util.regex.Pattern bad = java.util.regex.Pattern.compile("%(?!s|%|\\d+\\$s)");
+            List<String> broken = new ArrayList<>();
+            for (var entry : json.entrySet()) {
+                String text = entry.getValue().getAsString().replace("%%", "");
+                if (bad.matcher(text).find()) {
+                    broken.add(entry.getKey());
+                }
+            }
+            helper.assertTrue(broken.isEmpty(), "strings with a stray % (write %% for a literal one): " + broken);
+        } catch (java.io.IOException e) {
+            helper.fail("couldn't read en_us.json: " + e);
+        }
+        helper.succeed();
+    }
+
     // ---- helpers ------------------------------------------------------------------------------------------------
 
     private static StorageControllerBlockEntity placeController(GameTestHelper helper) {

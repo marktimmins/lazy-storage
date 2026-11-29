@@ -1,0 +1,49 @@
+# Storage Connector
+
+Brings any other inventory into a [storage network](Storage-Network.md): a barrel, a shulker box, or another mod's
+chests, drawers or crates.
+
+<img src="images/items/storage_connector.png" alt="Storage Connector" width="96" align="right">
+
+| | |
+|---|---|
+| **ID** | `lazystorage:storage_connector` |
+| **Type** | Block |
+| **Stacks to** | 64 |
+| **Tool** | Pickaxe (fastest); drops without one |
+| **Hardness** | 2 |
+| **Blast resistance** | 2 |
+| **Tags** | `minecraft:mineable/pickaxe` |
+| **Creative tab** | Lazy Storage |
+| **Added in** | 0.1.0 |
+
+## Using it
+
+1. **Place it against the inventory**: it faces the block you placed it on (its teal stripe is the front).
+2. **Link it** like a chest: with a [Linking Wand](Linking-Wand.md), or by placing it touching the
+   [Storage Controller](Storage-Controller.md) or something already linked.
+3. **Right-click it** to open its [rules](Filters-and-Routing.md) (role, filters, priority, name) and see what it's
+   connected to.
+
+![A Storage Connector on a barrel, with its Jade tooltip](images/connector.png)
+
+## Good to know
+
+- Works with any block that offers its inventory to hoppers and pipes (NeoForge item handler capability, Fabric
+  Transfer API), so most modded storage works with no special support.
+- Among storages with the same rules, new items fill [Lazy Chests](Lazy-Chest.md) first; a connected inventory gets
+  new items when it already holds that item or the Lazy Chests are full. Set it to **Manual** to keep the network
+  out of it entirely.
+- A connector facing a Lazy Chest uses that chest's own rules. Two connectors on the same inventory (including each
+  half of a vanilla double chest) count it once.
+- It can't face a controller or another connector. Modpacks can block more with the block tag
+  `lazystorage:connector_blacklist` (see [Compatibility](Compatibility.md#modded-storage)).
+- If the inventory is removed, the connector stays linked and shows nothing until something is there again.
+- Breaking it keeps its rules and name on the dropped item; it needs re-linking after placing it again.
+- See [Compatibility](Compatibility.md#modded-storage) for shared, multiblock and void inventories.
+
+## Recipe
+
+![Storage Connector recipe](images/recipes/storage-connector.png)
+
+The Lazy Chest pattern with a **hopper** in the middle: redstone dust in the corners, iron nuggets on the edges. Shows in the recipe book once you've held a **Storage Controller**.

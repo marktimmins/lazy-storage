@@ -4,6 +4,8 @@ Lazy Storage has a settings screen and two config files.
 
 ## Settings screen
 
+![The Lazy Storage settings screen](images/settings.png)
+
 - **NeoForge:** Mods list → Lazy Storage → **Config**.
 - **Fabric:** with [Mod Menu](https://modrinth.com/mod/modmenu) installed, Mods → Lazy Storage → the settings button.
   Without Mod Menu, edit the files below.

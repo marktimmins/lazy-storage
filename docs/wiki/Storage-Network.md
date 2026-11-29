@@ -3,18 +3,14 @@
 Place a **Storage Controller**, link your Lazy Chests to it, and every item in every linked chest shows up in one
 searchable screen. Take items out and put items in from there, and they go into the right chest automatically.
 
-> **Status:** the network works: controller, linking (with visible links and Range Upgrades), Storage Connectors
-> for other mods' storage, merged view, taking and storing, and [filters, roles and priorities](Filters-and-Routing.md)
-> with the Chest Manager, Sort All, and a crafting grid.
-
 ## Setting up
 
-1. **Craft a Storage Controller** (a Lazy Chest surrounded by iron and redstone, see [Recipes](Recipes.md)) and
+1. **Craft a [Storage Controller](Storage-Controller.md)** (a Lazy Chest surrounded by iron and redstone) and
    place it.
 2. **Link chests**, either way:
    - **Auto-link:** place a Lazy Chest **touching the controller**, or **touching a chest that's already linked**.
-     It joins automatically.
-   - **Linking Wand:** right-click the controller with the wand (the wand starts to glow), then right-click any
+     It joins automatically. (Only for the player who placed the controller; others use the wand.)
+   - **[Linking Wand](Linking-Wand.md):** right-click the controller with the wand (the wand starts to glow), then right-click any
      Lazy Chest within range. Click a linked chest again to unlink it. Sneak + right-click the air to clear the
      wand.
 3. **Right-click the controller** to open the terminal.
@@ -22,8 +18,10 @@ searchable screen. Take items out and put items in from there, and they go into 
 ### Other storage: the Storage Connector
 
 Want a barrel, a shulker box, or another mod's chest or drawers in the network? Place a **Storage Connector**
-against it. The connector faces the block you placed it on. Then link the connector like a chest (wand, or
+against it (see [Storage Connector](Storage-Connector.md)). The connector faces the block you placed it on. Then link the connector like a chest (wand, or
 auto-link by placing it touching the controller or a linked chest/connector).
+
+![A Storage Connector on a barrel, with its Jade tooltip](images/connector.png)
 
 - Works with any block that offers an inventory to other mods: vanilla barrels, chests, shulker boxes, hoppers,
   and most modded storage. No per-mod support needed.
@@ -38,6 +36,8 @@ auto-link by placing it touching the controller or a linked chest/connector).
 
 ### Seeing your links
 
+![Holding the Linking Wand: the controller outlined in gold, linked storages in cyan](images/linking-wand.png)
+
 While you hold a Linking Wand that has a controller selected, that controller is **outlined in gold** and every
 chest and connector linked to it is **outlined in cyan**, even through walls. Anything not outlined isn't linked.
 
@@ -46,7 +46,7 @@ chest and connector linked to it is **outlined in cyan**, even through walls. An
 Chests must be within **64 blocks** of the controller (measured as a sphere) and in the same dimension. If a chest
 is in an unloaded chunk, its items are hidden until the chunk loads again; the link isn't lost.
 
-**Range Upgrades** extend this. Sneak + right-click the controller with one (used on any other block, it tells you
+**[Range Upgrades](Range-Upgrade.md)** extend this. Sneak + right-click the controller with one (used on any other block, it tells you
 where it goes):
 
 | Upgrades applied | Range |
@@ -68,6 +68,8 @@ removes it from the network.
 
 ## The terminal
 
+![The controller terminal with an item tooltip and the recipe book](images/terminal.png)
+
 At the top is the search box, then the merged item grid, then your inventory. Above the terminal's top-right
 corner sit the **Name / Count / Mod** order button and **Sort All** (bars icon), like the Lazy Chest's sort buttons.
 Two small buttons on the right of the "Inventory" label are **Deposit** (arrow into a tray) and **Only stored**
@@ -83,6 +85,7 @@ smaller digits so they fit. Bigger ones are shortened: 12k is about 12,000 and 3
 | Left-click | 1 onto your cursor. Click again for more, up to a full stack. |
 | Right-click | Half a stack onto your cursor |
 | Shift + left-click | One full stack straight into your inventory |
+| Shift + drag | One full stack of each item you pass over |
 | Ctrl + left-click | As many as fit into your inventory |
 
 ### Storing items
@@ -92,6 +95,7 @@ smaller digits so they fit. Bigger ones are shortened: 12k is about 12,000 and 3
 | Left-click the grid while holding an item | Stores everything on the cursor |
 | Right-click the grid while holding an item | Stores one |
 | Shift + click an item in your inventory | Stores that stack |
+| Shift + drag over your inventory | Stores each stack you pass over (main inventory and hotbar, not the crafting grid) |
 | **Deposit** button | Stores your whole inventory **except the hotbar** |
 | **Only stored** toggle (funnel icon next to Deposit) | When on (green), Deposit only stores item types the network already holds, so new finds stay with you. Remembered between sessions. |
 
@@ -100,6 +104,8 @@ rules, they go into a chest that already holds that item if there's room, otherw
 with space. If nothing has room, the item stays with you and the action bar says so.
 
 ### Sort All
+
+![The Sort All button and its tooltip in the terminal](images/sort-all.png)
 
 The **Sort All** button (the bars icon above the terminal) reorganises the whole network by its
 [rules](Filters-and-Routing.md):
@@ -126,6 +132,10 @@ The **tabs on the left** of the terminal switch between four views:
 | **By Category** | Bookshelf | The same items in sections: Ores, Wood, Food, Tools and the other [categories](Filters-and-Routing.md#categories). An item that fits several categories shows in each; items that fit none are under **Other**, at the end. |
 | **By Chest** | Lazy Chest | A section per linked chest or connected inventory, with its name, colour and front icon. Each section shows only what's in that one storage. |
 | **Chest Manager** | Book and quill | A list of every linked chest and connector, where you can edit rules, **sort** a Lazy Chest remotely and **locate** a storage (it's highlighted through walls). See [Filters and Routing](Filters-and-Routing.md#chest-manager). |
+
+![The By Category view](images/terminal-by-category.png)
+
+![The By Chest view](images/terminal-by-chest.png)
 
 In the two section views:
 
@@ -155,6 +165,8 @@ box to clear it. Hover over it to see how many item types and chests the network
 it doesn't move anything in your chests.
 
 ### Crafting
+
+![JEI's + button fills the terminal's crafting grid from storage](images/terminal-crafting-jei.png)
 
 Every terminal has a **3x3 crafting grid** in a panel on its right. It works like a crafting table, but it's
 connected to your storage:
