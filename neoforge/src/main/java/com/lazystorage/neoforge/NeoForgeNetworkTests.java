@@ -27,6 +27,11 @@ public final class NeoForgeNetworkTests {
     }
 
     @GameTest(template = LazyChestTests.EMPTY_TEMPLATE)
+    public static void wandGroupLeavesOtherNetworksAlone(GameTestHelper helper) {
+        NetworkTests.wandGroupLeavesOtherNetworksAlone(helper);
+    }
+
+    @GameTest(template = LazyChestTests.EMPTY_TEMPLATE)
     public static void linkRangeIsEnforced(GameTestHelper helper) {
         NetworkTests.linkRangeIsEnforced(helper);
     }

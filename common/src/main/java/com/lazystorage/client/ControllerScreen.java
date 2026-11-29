@@ -1268,6 +1268,7 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
             case SmelterStatus.STATE_NO_FUEL -> Component.translatable("lazystorage.gui.smelters.no_fuel");
             case SmelterStatus.STATE_OUTPUT_FULL -> Component.translatable("lazystorage.gui.smelters.output_full");
             case SmelterStatus.STATE_OFF -> Component.translatable("lazystorage.gui.smelters.off");
+            case SmelterStatus.STATE_CANNOT_COOK -> Component.translatable("lazystorage.gui.smelters.cannot_cook");
             default -> Component.empty();
         };
     }
@@ -1275,7 +1276,7 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
     private static int smelterStateColor(int state) {
         return switch (state) {
             case SmelterStatus.STATE_COOKING -> 0xFF1E6E1E;
-            case SmelterStatus.STATE_NO_FUEL, SmelterStatus.STATE_OUTPUT_FULL -> 0xFFA02020;
+            case SmelterStatus.STATE_NO_FUEL, SmelterStatus.STATE_OUTPUT_FULL, SmelterStatus.STATE_CANNOT_COOK -> 0xFFA02020;
             case SmelterStatus.STATE_OFF -> 0xFF606060;
             default -> 0xFF404040;
         };
@@ -1384,6 +1385,7 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
                     : "lazystorage.gui.smelters.output_full.off";
             case SmelterStatus.STATE_IDLE -> member.rules().role() == StorageRole.FILTERED ? "lazystorage.gui.smelters.idle.filtered"
                     : "lazystorage.gui.smelters.idle.general";
+            case SmelterStatus.STATE_CANNOT_COOK -> "lazystorage.gui.smelters.cannot_cook.why";
             default -> null;
         };
         if (why != null) {

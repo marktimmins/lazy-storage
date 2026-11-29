@@ -35,4 +35,14 @@ public final class NeoForgeSmelterTests {
     public static void smelterStatusAndToggle(GameTestHelper helper) {
         SmelterTests.smelterStatusAndToggle(helper);
     }
+
+    @GameTest(template = LazyChestTests.EMPTY_TEMPLATE)
+    public static void smelterNeverLosesItems(GameTestHelper helper) {
+        SmelterTests.smelterNeverLosesItems(helper);
+    }
+
+    @GameTest(template = LazyChestTests.EMPTY_TEMPLATE)
+    public static void smelterCannotCookInput(GameTestHelper helper) {
+        SmelterTests.smelterCannotCookInput(helper);
+    }
 }

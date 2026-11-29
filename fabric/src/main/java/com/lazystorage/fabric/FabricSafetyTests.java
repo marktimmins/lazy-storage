@@ -81,4 +81,14 @@ public class FabricSafetyTests implements FabricGameTest {
     public void langStringsHaveValidPlaceholders(GameTestHelper helper) {
         SafetyTests.langStringsHaveValidPlaceholders(helper);
     }
+
+    @GameTest(template = TEMPLATE)
+    public void priorityStaysWithTheNetwork(GameTestHelper helper) {
+        SafetyTests.priorityStaysWithTheNetwork(helper);
+    }
+
+    @GameTest(template = TEMPLATE)
+    public void textFiltersAndRulesBudget(GameTestHelper helper) {
+        SafetyTests.textFiltersAndRulesBudget(helper);
+    }
 }

@@ -110,10 +110,13 @@ public class StorageControllerBlockEntity extends BlockEntity {
             return LinkResult.OUT_OF_RANGE;
         }
         BlockPos previous = member.controllerPos();
-        if (previous != null && !previous.equals(worldPosition) && level != null && level.isLoaded(previous)
-                && level.getBlockEntity(previous) instanceof StorageControllerBlockEntity old) {
-            old.links.remove(pos);
-            old.setChanged();
+        if (previous != null && !previous.equals(worldPosition)) {
+            if (level != null && level.isLoaded(previous) && level.getBlockEntity(previous) instanceof StorageControllerBlockEntity old) {
+                old.links.remove(pos);
+                old.setChanged();
+            }
+            // Its priority was its place in the old network (decision 80): start at the bottom of its role here.
+            member.setRules(member.rules().withPriority(0));
         }
         links.add(pos.immutable());
         member.setControllerPos(worldPosition);
@@ -162,6 +165,7 @@ public class StorageControllerBlockEntity extends BlockEntity {
         if (level != null && level.isLoaded(pos) && level.getBlockEntity(pos) instanceof NetworkMember member
                 && worldPosition.equals(member.controllerPos())) {
             member.setControllerPos(null);
+            member.setRules(member.rules().withPriority(0)); // its place in this network no longer means anything
         }
     }
 

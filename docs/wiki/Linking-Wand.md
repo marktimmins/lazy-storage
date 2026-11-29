@@ -35,7 +35,8 @@ Links [Lazy Chests](Lazy-Chest.md) and [Storage Connectors](Storage-Connector.md
 - A storage belongs to one controller at a time: linking it to another moves it there.
 - **Linking a whole wall:** sneak + right-click spreads through Lazy Chests and Connectors that touch face to face.
   It only spreads through storages placed by you or by whoever placed the one you clicked, so it can't reach into a
-  neighbour's storage next door. (Storages placed with early test builds don't record who placed them, so it spreads
+  neighbour's storage next door, and it never takes a storage that's linked to another controller unless you placed
+  it. (Storages placed with early test builds don't record who placed them, so it spreads
   through those too.)
 - The controller's chunk must be loaded to link to it.
 - Its tooltip shows which controller it has selected.

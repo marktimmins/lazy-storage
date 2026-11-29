@@ -104,7 +104,8 @@ for them.
 
 A storage's priority is **its place in the [Chest Manager](#chest-manager)**: **#1** fills first, then #2, and
 so on. Every storage has its own number, so there are no ties. **Drag** rows to change the order. A newly linked
-storage joins at the bottom of its role. The rules editor shows the priority but can't change it. Manual storages
+storage joins at the bottom of its role, and so does one moved from another network. The number isn't kept on a
+broken storage's item, so broken chests still stack. The rules editor shows the priority but can't change it. Manual storages
 have no priority (or "only items it already holds"), since they never receive items.
 
 ## Where an item goes

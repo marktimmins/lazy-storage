@@ -106,6 +106,11 @@ The [filter categories](Filters-and-Routing.md#categories) are datapack files in
 - Add a file to make a new category, or use the same path as one of ours
   (`data/lazystorage/lazystorage/categories/ores.json`) to replace it. `/reload` picks up changes.
 - Categories mostly use common `c:` tags, so most modded items are categorised without any extra files.
+- **Modded furnaces** built on vanilla's furnace block entity become Smelters too. Lazy Storage assumes vanilla's
+  layout (input, fuel, result slots) and recipe type (blast furnace: blasting, smoker: smoking, anything else:
+  smelting). A modded furnace with its own recipes may get items it can't cook; they wait in its input (shown as
+  "Can't cook this" in the Smelters tab) and are never lost. Modpacks can stop a connector treating a block as a
+  furnace with the `lazystorage:connector_blacklist` block tag (the connector then ignores it entirely).
 - Besides items and tags, values can be worked out by the mod: `$smelting`, `$blasting`, `$smoking` (anything a
   furnace, blast furnace or smoker can cook, from the loaded recipes), `$cooks_into_food` (food a smoker or furnace
   turns into food), `$fuel` and `$unstackable`. An optional `"exclude"` list takes items out again, e.g. Smeltable is

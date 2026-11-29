@@ -31,4 +31,14 @@ public class FabricSmelterTests implements FabricGameTest {
     public void smelterStatusAndToggle(GameTestHelper helper) {
         SmelterTests.smelterStatusAndToggle(helper);
     }
+
+    @GameTest(template = TEMPLATE)
+    public void smelterNeverLosesItems(GameTestHelper helper) {
+        SmelterTests.smelterNeverLosesItems(helper);
+    }
+
+    @GameTest(template = TEMPLATE)
+    public void smelterCannotCookInput(GameTestHelper helper) {
+        SmelterTests.smelterCannotCookInput(helper);
+    }
 }

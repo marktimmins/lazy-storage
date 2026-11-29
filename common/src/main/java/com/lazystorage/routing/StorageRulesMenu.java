@@ -143,6 +143,21 @@ public class StorageRulesMenu extends AbstractContainerMenu {
         }
     }
 
+    /** Client actions accepted per tick (like the terminal's, decision 65); real clicking never gets near it. */
+    public static final int ACTIONS_PER_TICK = 8;
+    private long budgetTick = -1;
+    private int budgetSpent;
+
+    /** Called by the payload handler: false once a client has sent {@link #ACTIONS_PER_TICK} actions this tick. */
+    public boolean spendClientBudget() {
+        long now = player.level().getGameTime();
+        if (now != budgetTick) {
+            budgetTick = now;
+            budgetSpent = 0;
+        }
+        return budgetSpent++ < ACTIONS_PER_TICK;
+    }
+
     private boolean isSmelter() {
         return member instanceof com.lazystorage.storage.StorageConnectorBlockEntity connector && connector.isSmelter();
     }

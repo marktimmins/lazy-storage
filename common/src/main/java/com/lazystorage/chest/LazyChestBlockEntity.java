@@ -1030,8 +1030,11 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
         if (!upgrades.isDefault()) {
             builder.set(ModRegistry.CHEST_UPGRADES, upgrades);
         }
-        if (!rules.isDefault()) {
-            builder.set(ModRegistry.STORAGE_RULES, rules);
+        // Not the priority: it's the Chest Manager order of the network it was in (decision 80). Without it, broken
+        // chests stack again and join the bottom of their role wherever they're placed next.
+        StorageRules carried = rules.withPriority(0);
+        if (!carried.isDefault()) {
+            builder.set(ModRegistry.STORAGE_RULES, carried);
         }
         if (!frontIcon.isDefault()) {
             builder.set(ModRegistry.FRONT_ICON, frontIcon);

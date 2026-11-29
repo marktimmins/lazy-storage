@@ -137,6 +137,7 @@ public record FilterEntry(String filter, Optional<Item> icon, ItemStack source) 
 
     /** Compiled text patterns, shared (routing checks them for every item it places). */
     private static final Map<String, Pattern> PATTERNS = new ConcurrentHashMap<>();
+    private static final int MAX_CACHED_PATTERNS = 1024;
     /** First item each text pattern matches, for drawing it (the registry doesn't change once the game runs). */
     private static final Map<String, Item> TEXT_ICONS = new ConcurrentHashMap<>();
 
@@ -145,6 +146,9 @@ public record FilterEntry(String filter, Optional<Item> icon, ItemStack source) 
      * ({@code *slab*}, {@code oak_*}). {@code *} stands for any characters; everything else is literal.
      */
     static boolean matchesText(String pattern, ResourceLocation id) {
+        if (PATTERNS.size() > MAX_CACHED_PATTERNS) {
+            PATTERNS.clear(); // only real filters get compiled again; this bounds what a modified client can pile up
+        }
         Pattern compiled = PATTERNS.computeIfAbsent(pattern, p -> {
             StringBuilder regex = new StringBuilder();
             for (String part : p.split("\\*", -1)) {
@@ -189,6 +193,9 @@ public record FilterEntry(String filter, Optional<Item> icon, ItemStack source) 
                 return new ItemStack(Items.NAME_TAG);
             }
             case TEXT -> {
+                if (TEXT_ICONS.size() > MAX_CACHED_PATTERNS) {
+                    TEXT_ICONS.clear();
+                }
                 Item first = TEXT_ICONS.computeIfAbsent(filter, f -> {
                     for (Item item : BuiltInRegistries.ITEM) {
                         if (item != Items.AIR && matchesText(f, BuiltInRegistries.ITEM.getKey(item))) {

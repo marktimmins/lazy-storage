@@ -391,6 +391,50 @@ public final class SafetyTests {
         helper.succeed();
     }
 
+    /**
+     * A storage's priority is its place in one network (decision 80/87): never copied onto its item, so broken
+     * storages stack, and reset when it leaves the network or moves to another controller.
+     */
+    public static void priorityStaysWithTheNetwork(GameTestHelper helper) {
+        helper.setBlock(CONTROLLER, ModRegistry.STORAGE_CONTROLLER);
+        StorageControllerBlockEntity first = helper.getBlockEntity(CONTROLLER);
+        helper.setBlock(OTHER, ModRegistry.STORAGE_CONTROLLER);
+        StorageControllerBlockEntity second = helper.getBlockEntity(OTHER);
+        LazyChestBlockEntity plain = placeChest(helper, CHEST);
+        LazyChestBlockEntity filtered = placeChest(helper, new BlockPos(2, 1, 0));
+        filtered.setRules(StorageRules.DEFAULT.withFilterAdded(FilterEntry.ofItem(Items.DIAMOND)));
+        first.link(plain);
+        first.link(filtered);
+        first.normalizePriorities();
+        helper.assertTrue(plain.rules().priority() > 0 && filtered.rules().priority() > 0, "numbered in the network");
+
+        helper.assertFalse(plain.collectComponents().has(ModRegistry.STORAGE_RULES), "plain chest item: no rules, so it stacks");
+        helper.assertValueEqual(filtered.collectComponents().get(ModRegistry.STORAGE_RULES).priority(), 0, "filters kept, priority not");
+
+        second.link(filtered);
+        helper.assertValueEqual(filtered.rules().priority(), 0, "moved to another network: bottom of its role");
+        first.unlink(helper.absolutePos(CHEST));
+        helper.assertValueEqual(plain.rules().priority(), 0, "unlinked: priority reset");
+        helper.succeed();
+    }
+
+    /** Typed name patterns: bad ones refused, and the rules editor takes at most 8 actions a tick from a client. */
+    public static void textFiltersAndRulesBudget(GameTestHelper helper) {
+        for (String bad : new String[]{"*", "**", "*sl ab*", "*sl!ab*", "*" + "a".repeat(70) + "*"}) {
+            helper.assertTrue(FilterEntry.parse(bad) == null, "refused: " + bad);
+        }
+        helper.assertTrue(FilterEntry.parse("*SLAB*") != null && FilterEntry.parse("*SLAB*").filter().equals("*slab*"), "lower-cased");
+
+        LazyChestBlockEntity chest = placeChest(helper, CHEST);
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        StorageRulesMenu menu = new StorageRulesMenu(0, player.getInventory(), chest, null, StorageRulesMenu.ORIGIN_CHEST);
+        for (int i = 0; i < StorageRulesMenu.ACTIONS_PER_TICK; i++) {
+            helper.assertTrue(menu.spendClientBudget(), "action " + i + " accepted");
+        }
+        helper.assertFalse(menu.spendClientBudget(), "the next one this tick is refused");
+        helper.succeed();
+    }
+
     // ---- helpers ------------------------------------------------------------------------------------------------
 
     private static StorageControllerBlockEntity placeController(GameTestHelper helper) {

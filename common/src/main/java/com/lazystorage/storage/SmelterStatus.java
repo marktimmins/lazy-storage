@@ -22,6 +22,7 @@ public record SmelterStatus(ItemStack input, ItemStack fuel, ItemStack output, i
     public static final int STATE_NO_FUEL = 3;  // something to cook, but no fuel and not burning
     public static final int STATE_OUTPUT_FULL = 4;
     public static final int STATE_OFF = 5;      // role Manual
+    public static final int STATE_CANNOT_COOK = 6; // its input is something this furnace can't cook (put in by hand)
 
     public static final SmelterStatus EMPTY = new SmelterStatus(ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, -1, STATE_NONE);
 
@@ -51,6 +52,8 @@ public record SmelterStatus(ItemStack input, ItemStack fuel, ItemStack output, i
             state = STATE_OUTPUT_FULL;
         } else if (input.isEmpty()) {
             state = STATE_IDLE;
+        } else if (!RecipeIndex.canCook(RecipeIndex.typeOf(furnace), input)) {
+            state = STATE_CANNOT_COOK;
         } else if (fuel.isEmpty() && !lit) {
             state = STATE_NO_FUEL;
         } else {

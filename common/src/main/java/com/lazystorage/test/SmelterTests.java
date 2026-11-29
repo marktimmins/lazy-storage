@@ -165,6 +165,49 @@ public final class SmelterTests {
         helper.succeed();
     }
 
+    /** With the network full, finished items and a leftover bucket stay in the furnace; nothing is lost. */
+    public static void smelterNeverLosesItems(GameTestHelper helper) {
+        RecipeIndex.setServer(helper.getLevel().getServer());
+        StorageControllerBlockEntity controller = controller(helper);
+        LazyChestBlockEntity chest = chest(helper, controller);
+        for (int slot = 0; slot < chest.getContainerSize(); slot++) {
+            chest.setItem(slot, new ItemStack(Items.DIRT, 64));
+        }
+        AbstractFurnaceBlockEntity furnace = furnace(helper, Blocks.FURNACE);
+        furnace.setItem(2, new ItemStack(Items.IRON_INGOT, 5));
+        furnace.setItem(1, new ItemStack(Items.BUCKET));
+        smelter(helper, controller, StorageRules.DEFAULT);
+
+        Smelters.serviceAll(controller);
+        helper.assertValueEqual(furnace.getItem(2).getCount(), 5, "no room: the ingots stay in the furnace");
+        helper.assertTrue(furnace.getItem(1).is(Items.BUCKET), "no room: the bucket stays too");
+
+        chest.setItem(0, ItemStack.EMPTY);
+        chest.setItem(1, ItemStack.EMPTY);
+        Smelters.serviceAll(controller);
+        helper.assertTrue(furnace.getItem(2).isEmpty() && furnace.getItem(1).isEmpty(), "room again: both collected");
+        helper.assertValueEqual(chest.countItem(Items.IRON_INGOT), 5, "ingots in the network");
+        helper.assertValueEqual(chest.countItem(Items.BUCKET), 1, "bucket in the network");
+        helper.succeed();
+    }
+
+    /** An input the furnace can't cook (put in by hand) shows as such and gets no fuel. */
+    public static void smelterCannotCookInput(GameTestHelper helper) {
+        RecipeIndex.setServer(helper.getLevel().getServer());
+        StorageControllerBlockEntity controller = controller(helper);
+        LazyChestBlockEntity chest = chest(helper, controller);
+        chest.setItem(0, new ItemStack(Items.COAL, 10));
+        AbstractFurnaceBlockEntity furnace = furnace(helper, Blocks.FURNACE);
+        furnace.setItem(0, new ItemStack(Items.DIRT, 3));
+        smelter(helper, controller, StorageRules.DEFAULT);
+
+        Smelters.serviceAll(controller);
+        helper.assertTrue(furnace.getItem(1).isEmpty(), "no fuel for dirt");
+        helper.assertValueEqual(com.lazystorage.storage.MemberInfo.of(helper.getLevel(), helper.absolutePos(CONNECTOR), true)
+                .status().state(), com.lazystorage.storage.SmelterStatus.STATE_CANNOT_COOK, "shown as can't cook");
+        helper.succeed();
+    }
+
     // ---- helpers ----------------------------------------------------------------------------------------------
 
     private static StorageControllerBlockEntity controller(GameTestHelper helper) {

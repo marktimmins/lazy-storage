@@ -23,6 +23,11 @@ public class FabricNetworkTests implements FabricGameTest {
     }
 
     @GameTest(template = TEMPLATE)
+    public void wandGroupLeavesOtherNetworksAlone(GameTestHelper helper) {
+        NetworkTests.wandGroupLeavesOtherNetworksAlone(helper);
+    }
+
+    @GameTest(template = TEMPLATE)
     public void linkRangeIsEnforced(GameTestHelper helper) {
         NetworkTests.linkRangeIsEnforced(helper);
     }

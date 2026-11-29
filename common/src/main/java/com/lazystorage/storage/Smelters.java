@@ -101,7 +101,8 @@ public final class Smelters {
         if (rules.role() == StorageRole.FILTERED && !rules.filters().isEmpty()) {
             changed |= feed(controller, network, sources, rules, furnace);
         }
-        if (rules.keepFuel() && !furnace.getItem(INPUT).isEmpty()) {
+        ItemStack input = furnace.getItem(INPUT);
+        if (rules.keepFuel() && !input.isEmpty() && RecipeIndex.canCook(RecipeIndex.typeOf(furnace), input)) {
             changed |= refuel(controller, network, sources, furnace);
         }
         if (changed) {
@@ -135,7 +136,8 @@ public final class Smelters {
         RecipeType<? extends AbstractCookingRecipe> type = RecipeIndex.typeOf(furnace);
         if (!input.isEmpty()) {
             // Keep cooking what's in there (if it's still wanted), never mix.
-            return wants(rules, type, input) && take(controller, network, sources, furnace, input.copyWithCount(1), input.getCount());
+            return wants(rules, type, input) && stored(controller, input.getItem())
+                    && take(controller, network, sources, furnace, input.copyWithCount(1), input.getCount());
         }
         // The first stored item type it should cook (from the controller's shared contents) that can really be taken.
         for (NetworkEntry entry : controller.cachedContents()) {
@@ -174,22 +176,24 @@ public final class Smelters {
             if (!AbstractFurnaceBlockEntity.isFuel(fuel)) {
                 return false; // something that doesn't burn: leave it (collected above when allowed)
             }
+            if (!stored(controller, fuel.getItem())) {
+                return false; // none left in the network: don't search every storage for it each second
+            }
             prototype = fuel.copyWithCount(1);
             keep = keepOf(fuel.getItem());
         } else {
-            prototype = null;
-            keep = 0;
+            // The first fuel the network has, from the controller's shared contents (no scan of every storage).
             for (Fuel candidate : FUELS) {
-                ItemStack stack = new ItemStack(candidate.item());
-                if (sources.count(stack) > 0) {
-                    prototype = stack;
-                    keep = candidate.keep();
-                    break;
+                if (!stored(controller, candidate.item())) {
+                    continue;
+                }
+                ItemStack taken = sources.extract(new ItemStack(candidate.item()), candidate.keep());
+                if (!taken.isEmpty()) {
+                    put(controller, network, furnace, FUEL, taken);
+                    return true;
                 }
             }
-            if (prototype == null) {
-                return false;
-            }
+            return false;
         }
         keep = Math.min(keep, prototype.getMaxStackSize());
         if (fuel.getCount() * 2 > keep) {
@@ -201,6 +205,16 @@ public final class Smelters {
         }
         put(controller, network, furnace, FUEL, taken);
         return true;
+    }
+
+    /** Whether the network holds {@code item}, from the controller's shared contents (at most 10 ticks old). */
+    private static boolean stored(StorageControllerBlockEntity controller, Item item) {
+        for (NetworkEntry entry : controller.cachedContents()) {
+            if (entry.prototype().is(item)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static int keepOf(Item item) {

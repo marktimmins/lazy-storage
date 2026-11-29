@@ -269,8 +269,9 @@ public class StorageConnectorBlockEntity extends BlockEntity implements NetworkM
     protected void collectImplicitComponents(DataComponentMap.Builder builder) {
         super.collectImplicitComponents(builder);
         builder.set(DataComponents.CUSTOM_NAME, label);
-        if (!rules.isDefault()) {
-            builder.set(ModRegistry.STORAGE_RULES, rules);
+        StorageRules carried = rules.withPriority(0); // see LazyChestBlockEntity: the priority belongs to the network
+        if (!carried.isDefault()) {
+            builder.set(ModRegistry.STORAGE_RULES, carried);
         }
     }
 

@@ -85,4 +85,14 @@ public final class NeoForgeSafetyTests {
     public static void langStringsHaveValidPlaceholders(GameTestHelper helper) {
         SafetyTests.langStringsHaveValidPlaceholders(helper);
     }
+
+    @GameTest(template = LazyChestTests.EMPTY_TEMPLATE)
+    public static void priorityStaysWithTheNetwork(GameTestHelper helper) {
+        SafetyTests.priorityStaysWithTheNetwork(helper);
+    }
+
+    @GameTest(template = LazyChestTests.EMPTY_TEMPLATE)
+    public static void textFiltersAndRulesBudget(GameTestHelper helper) {
+        SafetyTests.textFiltersAndRulesBudget(helper);
+    }
 }

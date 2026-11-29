@@ -144,7 +144,7 @@ The **tabs on the left** of the terminal switch between five views:
 | **By Category** | Bookshelf | The same items in sections: Ores, Wood, Food, Tools and the other [categories](Filters-and-Routing.md#categories). An item that fits several categories shows in each; items that fit none are under **Other**, at the end. |
 | **By Chest** | Lazy Chest | A section per linked chest or connected inventory: its name, its Lazy Chest front icon on the left (or the chest or block itself when there's no front icon) and its item count on the right. Each section shows only what's in that one storage. |
 | **Chest Manager** | Book and quill | A list of every linked chest and connector, where you can edit rules, **sort** a Lazy Chest remotely and **locate** a storage (it's highlighted through walls). See [Filters and Routing](Filters-and-Routing.md#chest-manager). |
-| **Smelters** | Furnace | Every [Smelter](Storage-Connector.md#smelters-connectors-on-furnaces) (connector on a furnace) with what it's doing right now: "Cooking 62%", "Idle", "Out of fuel", "Output full" or "Off", and its input and fuel. A power button switches one off or on; hover for details. |
+| **Smelters** | Furnace | Every [Smelter](Storage-Connector.md#smelters-connectors-on-furnaces) (connector on a furnace) with what it's doing right now: "Cooking 62%", "Idle", "Out of fuel", "Output full", "Can't cook this" or "Off", and its input and fuel. A power button switches one off or on; hover for details. |
 
 ![The By Category view](images/terminal-by-category.png)
 

@@ -248,13 +248,18 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
     @Override
     public void broadcastChanges() {
         super.broadcastChanges();
-        if (controller != null && player instanceof ServerPlayer serverPlayer
-                && (ticks++ % REFRESH_TICKS == 0 || controller.contentsPending())) {
-            sendContentsIfChanged(serverPlayer);
-            if (membersWanted) {
+        if (controller != null && player instanceof ServerPlayer serverPlayer) {
+            boolean regular = ticks++ % REFRESH_TICKS == 0;
+            // A linked chest changing only speeds up the item contents. The Chest Manager / Smelters list and the
+            // sections rebuild the network, so they stay on the regular refresh (hoppers and Smelters change chests
+            // all the time).
+            if (regular || controller.contentsPending()) {
+                sendContentsIfChanged(serverPlayer);
+            }
+            if (regular && membersWanted) {
                 sendMembersIfChanged(serverPlayer);
             }
-            if (groupsWanted != 0) {
+            if (regular && groupsWanted != 0) {
                 sendGroupsIfChanged(serverPlayer);
             }
         }

@@ -46,7 +46,9 @@ public record StorageRules(StorageRole role, boolean blacklist, List<FilterEntry
             Codec.BOOL.optionalFieldOf("only_existing", false).forGetter(StorageRules::onlyExisting),
             Codec.BOOL.optionalFieldOf("locked", false).forGetter(StorageRules::locked),
             Codec.BOOL.optionalFieldOf("auto_sort", false).forGetter(StorageRules::autoSort),
-            // Always written, and missing means off: saves from before auto name became the default keep their setting.
+            // Always written, and missing means off: storages saved with edited rules before auto name became the
+            // default keep it off. (Storages whose rules were never edited saved no rules at all, so they load as the
+            // new default, with it on; that only shows once they get filters.)
             Codec.BOOL.fieldOf("auto_name").orElse(false).forGetter(StorageRules::autoName),
             Codec.BOOL.optionalFieldOf("keep_fuel", true).forGetter(StorageRules::keepFuel),
             Codec.BOOL.optionalFieldOf("collect_output", true).forGetter(StorageRules::collectOutput)

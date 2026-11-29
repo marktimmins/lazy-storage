@@ -7,6 +7,7 @@ import com.lazystorage.routing.StorageRole;
 import com.lazystorage.routing.StorageRules;
 import com.lazystorage.storage.NetworkEntry;
 import com.lazystorage.storage.NetworkGroup;
+import com.lazystorage.storage.NetworkLinking;
 import com.lazystorage.storage.TerminalGroups;
 import com.lazystorage.storage.StorageControllerBlockEntity;
 import com.lazystorage.storage.StorageNetwork;
@@ -91,6 +92,31 @@ public final class NetworkTests {
 
         useWand(helper, player, wand, wall[2]);
         helper.assertValueEqual(controller.linkCount(), 0, "second sneak-click unlinks the group");
+        helper.succeed();
+    }
+
+    /** Wall-linking never takes a storage that belongs to another controller, unless the player placed it. */
+    public static void wandGroupLeavesOtherNetworksAlone(GameTestHelper helper) {
+        StorageControllerBlockEntity mine = placeController(helper, CONTROLLER);
+        StorageControllerBlockEntity theirs = placeController(helper, new BlockPos(0, 1, 2));
+        java.util.UUID me = java.util.UUID.randomUUID();
+        LazyChestBlockEntity start = placeChest(helper, new BlockPos(1, 2, 1));
+        start.setPlacerId(me);
+        LazyChestBlockEntity legacy = placeChest(helper, new BlockPos(2, 2, 1)); // no recorded placer
+        theirs.link(legacy);
+        LazyChestBlockEntity ownedElsewhere = placeChest(helper, new BlockPos(1, 3, 1));
+        ownedElsewhere.setPlacerId(me);
+        theirs.link(ownedElsewhere);
+        LazyChestBlockEntity free = placeChest(helper, new BlockPos(1, 2, 2)); // unlinked, no placer
+
+        NetworkLinking.GroupResult result = NetworkLinking.linkGroup(mine, helper.getLevel(), helper.absolutePos(new BlockPos(1, 2, 1)), me);
+        helper.assertTrue(mine.isLinked(start.getBlockPos()) && mine.isLinked(free.getBlockPos()), "own and free storages linked");
+        helper.assertTrue(theirs.isLinked(legacy.getBlockPos()), "another network's storage isn't taken");
+        helper.assertTrue(mine.isLinked(ownedElsewhere.getBlockPos()), "unless the player placed it");
+        helper.assertValueEqual(result.changed(), 3, "counts what it changed");
+
+        NetworkLinking.GroupResult again = NetworkLinking.linkGroup(mine, helper.getLevel(), helper.absolutePos(new BlockPos(1, 2, 1)), me);
+        helper.assertTrue(again.unlinked(), "all already linked: the second click unlinks");
         helper.succeed();
     }
 

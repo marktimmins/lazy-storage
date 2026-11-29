@@ -56,10 +56,11 @@ public final class NetworkLinking {
      * controller, unlinks it instead.
      * <p>
      * The spread only passes through storages placed by the clicking player or by whoever placed {@code start}
-     * (or of unknown placer), so a wall can't reach into someone else's storage across a claim border.
+     * (or of unknown placer), so a wall can't reach into someone else's storage across a claim border; and it never
+     * takes a storage linked to another controller unless the clicking player placed it (review fix).
      */
     public static GroupResult linkGroup(StorageControllerBlockEntity controller, Level level, BlockPos start, @Nullable UUID player) {
-        List<NetworkMember> group = connectedGroup(level, start, player);
+        List<NetworkMember> group = connectedGroup(level, start, player, controller.getBlockPos());
         boolean allLinked = !group.isEmpty();
         for (NetworkMember member : group) {
             allLinked &= controller.isLinked(member.memberPos()) && controller.getBlockPos().equals(member.controllerPos());
@@ -73,6 +74,10 @@ public final class NetworkLinking {
         int linked = 0;
         int outOfRange = 0;
         for (NetworkMember member : group) {
+            boolean already = controller.isLinked(member.memberPos()) && controller.getBlockPos().equals(member.controllerPos());
+            if (already) {
+                continue; // only count what this click changed
+            }
             if (controller.link(member) == StorageControllerBlockEntity.LinkResult.LINKED) {
                 linked++;
             } else {
@@ -83,7 +88,7 @@ public final class NetworkLinking {
     }
 
     /** {@code start} and the storages connected to it through faces (see {@link #linkGroup}). */
-    public static List<NetworkMember> connectedGroup(Level level, BlockPos start, @Nullable UUID player) {
+    public static List<NetworkMember> connectedGroup(Level level, BlockPos start, @Nullable UUID player, BlockPos controllerPos) {
         List<NetworkMember> group = new ArrayList<>();
         if (!(level.getBlockEntity(start) instanceof NetworkMember first)) {
             return group;
@@ -103,7 +108,9 @@ public final class NetworkLinking {
                 }
                 if (level.getBlockEntity(next) instanceof NetworkMember member) {
                     UUID placer = member.placerId();
-                    if (placer == null || placer.equals(player) || placer.equals(startPlacer)) {
+                    boolean mine = placer != null && placer.equals(player);
+                    boolean otherNetwork = member.controllerPos() != null && !member.controllerPos().equals(controllerPos);
+                    if ((placer == null || mine || placer.equals(startPlacer)) && (!otherNetwork || mine)) {
                         group.add(member);
                         queue.add(next);
                     }

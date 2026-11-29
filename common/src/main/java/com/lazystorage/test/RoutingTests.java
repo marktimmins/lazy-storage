@@ -214,7 +214,7 @@ public final class RoutingTests {
         helper.succeed();
     }
 
-    /** Rules ride along on the item, and survive a save and load. */
+    /** Rules ride along on the item (except the priority, decision 87), and survive a save and load. */
     public static void rulesStayOnTheItem(GameTestHelper helper) {
         StorageControllerBlockEntity controller = controller(helper);
         StorageRules rules = filtered(FilterEntry.parse("#c:ores")).withPriority(-3).withOnlyExisting(true);
@@ -222,13 +222,13 @@ public final class RoutingTests {
 
         ItemStack item = new ItemStack(ModRegistry.LAZY_CHEST);
         item.applyComponents(chest.collectComponents());
-        helper.assertValueEqual(item.get(ModRegistry.STORAGE_RULES), rules, "rules copied to the item");
+        helper.assertValueEqual(item.get(ModRegistry.STORAGE_RULES), rules.withPriority(0), "rules copied to the item, without the priority");
 
         BlockPos other = new BlockPos(2, 1, 2);
         helper.setBlock(other, ModRegistry.LAZY_CHEST);
         LazyChestBlockEntity placed = helper.getBlockEntity(other);
         placed.applyComponentsFromItemStack(item);
-        helper.assertValueEqual(placed.rules(), rules, "rules applied when placed");
+        helper.assertValueEqual(placed.rules(), rules.withPriority(0), "rules applied when placed");
 
         var tag = chest.saveWithoutMetadata(helper.getLevel().registryAccess());
         // A fresh block entity, so the check can't pass on rules it already had.

@@ -181,6 +181,8 @@
   "lazystorage.gui.smelters.no_fuel": "Out of fuel",
   "lazystorage.gui.smelters.output_full": "Output full",
   "lazystorage.gui.smelters.off": "Off",
+  "lazystorage.gui.smelters.cannot_cook": "Can't cook this",
+  "lazystorage.gui.smelters.cannot_cook.why": "This furnace can't cook what's in its input. Take it out by hand; it gets no fuel meanwhile.",
   "lazystorage.gui.smelters.input": "Cooking: %s (%s)",
   "lazystorage.gui.smelters.fuel": "Fuel: %s (%s)",
   "lazystorage.gui.smelters.output": "Done: %s (%s), waiting to be collected",
