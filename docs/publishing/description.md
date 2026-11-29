@@ -1,7 +1,7 @@
 <!--
 Store page text for Modrinth and CurseForge (both take Markdown). Paste everything below this comment.
-Screenshot placeholders refer to docs/publishing/screenshots.md; upload the images to the site's gallery and
-replace each [screenshot: ...] line with the image link (or delete it).
+Images load straight from the repo (docs/wiki/images on main), so updating a screenshot there updates the store
+pages too. Upload the same files to each site's gallery as well (order in docs/publishing/screenshots.md).
 -->
 
 # Lazy Storage
@@ -9,7 +9,7 @@ replace each [screenshot: ...] line with the image link (or delete it).
 **Storage for people who'd rather be mining.** Upgradeable chests, one terminal to see and use everything you own,
 and rules that keep it all organised by themselves.
 
-[screenshot: terminal.png]
+![The controller terminal](https://raw.githubusercontent.com/marktimmins/lazy-storage/main/docs/wiki/images/terminal.png)
 
 ## Lazy Chests
 
@@ -19,7 +19,7 @@ and rules that keep it all organised by themselves.
 - **Find it:** dye it, label it, and show any item on its front in a little frame, or let it show what it holds.
 - **Tidy it:** one click (or middle-click, or a key of your choice) sorts it. Tick *Keep sorted* and you never have to again.
 
-[screenshot: chest-wall.png]
+![A wall of labelled Lazy Chests with front icons](https://raw.githubusercontent.com/marktimmins/lazy-storage/main/docs/wiki/images/chest-wall.png)
 
 ## One terminal for everything
 
@@ -33,7 +33,9 @@ searchable grid.
 - **Views:** All Items, **By Category** (ores, wood, food, tools...), **By Chest**, and the **Chest Manager**, which
   lists every chest so you can edit it, sort it remotely, or **locate** it (it glows through walls).
 
-[screenshot: terminal-by-category.png] [screenshot: chest-manager.png]
+![The By Category view](https://raw.githubusercontent.com/marktimmins/lazy-storage/main/docs/wiki/images/terminal-by-category.png)
+
+![The Chest Manager](https://raw.githubusercontent.com/marktimmins/lazy-storage/main/docs/wiki/images/chest-manager.png)
 
 ## Rules, set once
 
@@ -46,13 +48,15 @@ Give each storage a role and some filters, and items go where they belong:
 - **Sort All** reorganises the whole network by your rules, spread over a few ticks so the server doesn't notice.
 - **Auto name** names a chest after its filter ("Diamond", "Ores & Raw"), and its front shows the matching item.
 
-[screenshot: rules-editor.png]
+![The rules editor](https://raw.githubusercontent.com/marktimmins/lazy-storage/main/docs/wiki/images/rules-editor.png)
 
 ## Works with your other mods
 
 - **Storage Connector:** put one on a barrel, a drawer or another mod's chest and it joins the network.
 - **JEI, EMI, REI** recipe transfer, **Jade** and **WTHIT** tooltips.
 - Modded items are sorted into categories through common tags, and categories are datapack files you can extend.
+
+![A Storage Connector on a barrel](https://raw.githubusercontent.com/marktimmins/lazy-storage/main/docs/wiki/images/connector.png)
 
 ## Details
 
