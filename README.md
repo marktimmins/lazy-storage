@@ -5,7 +5,7 @@ everything in one place, and network-wide auto-sorting by filters, categories an
 
 [![Build](https://github.com/marktimmins/lazy-storage/actions/workflows/build.yml/badge.svg)](https://github.com/marktimmins/lazy-storage/actions/workflows/build.yml)
 
-- **Player guide:** the [wiki](https://github.com/marktimmins/lazy-storage/wiki) (source in [docs/wiki](docs/wiki/Home.md))
+- **Player guide:** the [wiki](https://github.com/marktimmins/lazy-storage/wiki) (source in [docs/wiki](docs/wiki/Lazy-Storage-Wiki.md))
 - **Changes:** [CHANGELOG.md](CHANGELOG.md) · **Issues:** https://github.com/marktimmins/lazy-storage/issues
 - **Design and decisions:** [SPEC.md](SPEC.md)
 

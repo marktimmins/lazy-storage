@@ -1,4 +1,4 @@
-**[Home](Home.md)**
+**[Home](Lazy-Storage-Wiki.md)**
 
 **Playing**
 - [Getting Started](Getting-Started.md)

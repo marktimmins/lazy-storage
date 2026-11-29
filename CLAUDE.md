@@ -7,7 +7,7 @@ Guidance for Claude (and other contributors) working on **Lazy Storage**, a Mine
 - **[SPEC.md](SPEC.md) is the source of truth.** It holds the design, the milestone plan (M0–M10) and a
   **decision log** (section 11). Read the relevant section before changing behaviour. Never re-decide something
   the log already settles: ask the user instead.
-- **[docs/wiki/](docs/wiki/Home.md) is the player documentation.** Player-facing docs must always match the code.
+- **[docs/wiki/](docs/wiki/Lazy-Storage-Wiki.md) is the player documentation.** Player-facing docs must always match the code.
 - The user playtests in the dev client and reports feedback, often with screenshots. Their feedback has changed
   decisions before (e.g. double chests were built, playtested, then removed). Expect iteration and keep changes
   small and testable.

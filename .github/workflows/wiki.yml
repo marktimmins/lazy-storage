@@ -36,9 +36,8 @@ jobs:
           find wiki -name '*.md' -not -path 'wiki/.git/*' -print0 \
             | xargs -0 sed -i -E 's/\]\(([A-Za-z0-9_-]+)\.md(#[^)]*)?\)/](\1\2)/g'
           # The wiki shows the page name as its title, so drop each page's own "# Title" line (and the blank after it).
-          # Except Home: GitHub always titles it "Home", so its "# Lazy Storage Wiki" heading stays.
-          find wiki -name '*.md' -not -path 'wiki/.git/*' -not -name Home.md -print0 | xargs -0 sed -i -E '1{/^# /d}'
-          find wiki -name '*.md' -not -path 'wiki/.git/*' -not -name Home.md -print0 | xargs -0 sed -i -E '1{/^$/d}'
+          find wiki -name '*.md' -not -path 'wiki/.git/*' -print0 | xargs -0 sed -i -E '1{/^# /d}'
+          find wiki -name '*.md' -not -path 'wiki/.git/*' -print0 | xargs -0 sed -i -E '1{/^$/d}'
 
       - name: Publish
         working-directory: wiki
