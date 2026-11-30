@@ -95,6 +95,14 @@ scrolls the chest there.
 | Click the target icon on a row | Locate the storage: highlighted through walls for 10 seconds |
 | Type | Filter the list by name |
 
+## Smelter rules (rules screen of a connector on a furnace)
+
+| Input | Action |
+|---|---|
+| Role button | General (fuel and output only) → Filtered (takes items to cook) → Manual (off) |
+| **Keep in stock** - / + (Filtered) | Step the stock limit: Off, 16, 32, 64 ... 8192 |
+| Checkboxes | **Keep fuel topped up**, **Collect smelted items**, **Full batches only** (Filtered) |
+
 ## Smelters (controller terminal tab)
 
 | Input | Action |

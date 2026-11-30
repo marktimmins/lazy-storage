@@ -1378,6 +1378,14 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
         addSlotLine(lines, "lazystorage.gui.smelters.input", status.input());
         addSlotLine(lines, "lazystorage.gui.smelters.fuel", status.fuel());
         addSlotLine(lines, "lazystorage.gui.smelters.output", status.output());
+        if (member.rules().role() == StorageRole.FILTERED) {
+            if (member.rules().fullBatches()) {
+                lines.add(Component.translatable("lazystorage.gui.smelters.full_batches").withStyle(ChatFormatting.DARK_GRAY));
+            }
+            if (member.rules().stockLimit() > 0) {
+                lines.add(Component.translatable("lazystorage.gui.smelters.stock", member.rules().stockLimit()).withStyle(ChatFormatting.DARK_GRAY));
+            }
+        }
         String why = switch (status.state()) {
             case SmelterStatus.STATE_NO_FUEL -> member.rules().keepFuel() ? "lazystorage.gui.smelters.no_fuel.network"
                     : "lazystorage.gui.smelters.no_fuel.off";

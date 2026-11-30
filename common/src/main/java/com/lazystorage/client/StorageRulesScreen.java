@@ -71,6 +71,13 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
     private static final String ONLY_EXISTING_KEY = "lazystorage.gui.rules.only_existing";
     private static final String LOCKED_KEY = "lazystorage.gui.rules.locked";
     private static final String AUTO_SORT_KEY = "lazystorage.gui.rules.auto_sort";
+    /** A Filtered smelter's third checkbox, where storages have auto-sort (decision 88). */
+    private static final String FULL_BATCHES_KEY = "lazystorage.gui.rules.full_batches";
+
+    /** A Filtered smelter: it takes items from the network, so it has full batches and a stock limit (decision 88). */
+    private boolean smelterFeeds() {
+        return state().smelter() && rules().role() == StorageRole.FILTERED;
+    }
 
     /** The first storage checkbox, or "Keep fuel topped up" on a Smelter (decision 84). */
     private String firstKey() {
@@ -87,6 +94,9 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
     private EditBox nameBox;
     private EditBox addBox;
     private Button roleButton;
+    /** A Filtered smelter's stock limit steps, in the row where storages show their priority (decision 88). */
+    private Button stockMinus;
+    private Button stockPlus;
     private Button modeButton;
     private Button categoryButton;
     @Nullable
@@ -238,6 +248,14 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
         modeButton = addRenderableWidget(Button.builder(Component.empty(), b -> send(StorageRulesMenu.TOGGLE_BLACKLIST, 0, ""))
                 .bounds(leftPos + 90, top + 31, 78, 14)
                 .build());
+        stockMinus = addRenderableWidget(Button.builder(Component.literal("-"), b -> send(StorageRulesMenu.STOCK_STEP, -1, ""))
+                .bounds(leftPos + 110, top + 49, 14, 14)
+                .tooltip(Tooltip.create(Component.translatable("lazystorage.gui.rules.stock.tooltip")))
+                .build());
+        stockPlus = addRenderableWidget(Button.builder(Component.literal("+"), b -> send(StorageRulesMenu.STOCK_STEP, 1, ""))
+                .bounds(leftPos + 154, top + 49, 14, 14)
+                .tooltip(Tooltip.create(Component.translatable("lazystorage.gui.rules.stock.tooltip")))
+                .build());
         addBox = new EditBox(font, leftPos + 8, top + ADD_ROW_Y, 108, 12, Component.translatable("lazystorage.gui.rules.add"));
         addBox.setMaxLength(100);
         addBox.setHint(Component.translatable("lazystorage.gui.rules.add.hint").withStyle(ChatFormatting.DARK_GRAY));
@@ -294,6 +312,8 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
                 ? "lazystorage.gui.rules.blacklist.tooltip" : "lazystorage.gui.rules.whitelist.tooltip")));
         roleButton.visible = !underPicker;
         modeButton.visible = filtered && !underPicker;
+        stockMinus.visible = smelterFeeds() && !underPicker;
+        stockPlus.visible = smelterFeeds() && !underPicker;
         addBox.visible = filtered && !underPicker;
         categoryButton.visible = filtered && !underPicker;
         boolean autoName = rules.autoName();
@@ -373,6 +393,8 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
         if (picker == Picker.NONE && !state().smelter()) { // smelters can't sort themselves
             drawCheckbox(graphics, top + autoSortY(), rules().autoSort() && state().sortable(),
                     state().sortable() && isOverCheckbox(mouseX, mouseY, autoSortY(), AUTO_SORT_KEY), !state().sortable());
+        } else if (picker == Picker.NONE && smelterFeeds()) {
+            drawCheckbox(graphics, top + autoSortY(), rules().fullBatches(), isOverCheckbox(mouseX, mouseY, autoSortY(), FULL_BATCHES_KEY), false);
         }
         if (!receivesItems()) {
             return;
@@ -505,10 +527,15 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
         int top = -extra; // labels are drawn relative to topPos
         graphics.drawString(font, font.substrByWidth(state().status(), 160).getString(), 8, top + 20,
                 state().status().getStyle().getColor() == null ? 0x404040 : state().status().getStyle().getColor().getValue(), false);
-        if (picker == Picker.NONE && receivesItems()) {
+        if (picker == Picker.NONE && smelterFeeds()) {
+            // A Filtered smelter's stock limit (decision 88): "Keep in stock" ... - 128 +
+            graphics.drawString(font, Component.translatable("lazystorage.gui.rules.stock"), 8, top + 52, 0x404040, false);
+            String limit = rules().stockLimit() > 0 ? Integer.toString(rules().stockLimit())
+                    : Component.translatable("lazystorage.gui.rules.stock.none").getString();
+            graphics.drawString(font, limit, 139 - font.width(limit) / 2, top + 52, 0x404040, false);
+        } else if (picker == Picker.NONE && receivesItems()) {
             // Read-only (decision 80): the Chest Manager's order sets it. Smelters aren't storages, so instead: what it does.
             Component line = Component.translatable(!state().smelter() ? "lazystorage.gui.rules.priority.managed"
-                    : rules().role() == StorageRole.FILTERED ? "lazystorage.gui.rules.smelter.feeds"
                     : "lazystorage.gui.rules.smelter.no_input");
             // Clipped to the panel, whatever the language (playtest: it ran off the edge).
             graphics.drawString(font, font.substrByWidth(line, PANEL_TEXT_WIDTH).getString(), 8, top + 52, 0x404040, false);
@@ -516,6 +543,8 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
         if (picker == Picker.NONE && !state().smelter()) { // smelters can't sort themselves
             graphics.drawString(font, Component.translatable(AUTO_SORT_KEY), CHECKBOX_X + 14, top + autoSortY() + 1,
                     state().sortable() ? 0x404040 : 0x8B8B8B, false);
+        } else if (picker == Picker.NONE && smelterFeeds()) {
+            graphics.drawString(font, Component.translatable(FULL_BATCHES_KEY), CHECKBOX_X + 14, top + autoSortY() + 1, 0x404040, false);
         }
         if (receivesItems()) {
             graphics.drawString(font, Component.translatable(firstKey()), CHECKBOX_X + 14, top + CHECKBOX_Y + 1, 0x404040, false);
@@ -545,9 +574,11 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
             graphics.renderTooltip(font, font.split(Component.translatable(firstKey() + ".tooltip"), 200), mouseX, mouseY);
         } else if (isOverCheckbox(mouseX, mouseY, LOCK_Y, secondKey())) {
             graphics.renderTooltip(font, font.split(Component.translatable(secondKey() + ".tooltip"), 200), mouseX, mouseY);
+        } else if (smelterFeeds() && isOverCheckbox(mouseX, mouseY, autoSortY(), FULL_BATCHES_KEY)) {
+            graphics.renderTooltip(font, font.split(Component.translatable(FULL_BATCHES_KEY + ".tooltip"), 200), mouseX, mouseY);
         } else if (picker == Picker.NONE && receivesItems() && isOverInfoLine(mouseX, mouseY)) {
-            graphics.renderTooltip(font, font.split(Component.translatable(state().smelter()
-                    ? "lazystorage.gui.rules.smelter.tooltip" : "lazystorage.gui.rules.priority.tooltip"), 200), mouseX, mouseY);
+            graphics.renderTooltip(font, font.split(Component.translatable(smelterFeeds() ? "lazystorage.gui.rules.stock.tooltip"
+                    : state().smelter() ? "lazystorage.gui.rules.smelter.tooltip" : "lazystorage.gui.rules.priority.tooltip"), 200), mouseX, mouseY);
         } else if (!state().smelter() && isOverCheckbox(mouseX, mouseY, autoSortY(), AUTO_SORT_KEY)) {
             String key = AUTO_SORT_KEY + (state().sortable() ? ".tooltip" : ".unavailable");
             graphics.renderTooltip(font, font.split(Component.translatable(key), 200), mouseX, mouseY);
@@ -777,6 +808,10 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
             send(state().smelter() ? StorageRulesMenu.TOGGLE_COLLECT_OUTPUT : StorageRulesMenu.TOGGLE_LOCKED, 0, "");
             return true;
         }
+        if (button == 0 && smelterFeeds() && isOverCheckbox(mouseX, mouseY, autoSortY(), FULL_BATCHES_KEY)) {
+            send(StorageRulesMenu.TOGGLE_FULL_BATCHES, 0, "");
+            return true;
+        }
         if (button == 0 && state().sortable() && isOverCheckbox(mouseX, mouseY, autoSortY(), AUTO_SORT_KEY)) {
             send(StorageRulesMenu.TOGGLE_AUTO_SORT, 0, "");
             return true;
@@ -983,7 +1018,9 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
 
     /** The line under the role buttons (priority, or what a smelter does). */
     private boolean isOverInfoLine(double mouseX, double mouseY) {
-        return mouseX >= leftPos + 8 && mouseX < leftPos + 8 + PANEL_TEXT_WIDTH
+        // On a Filtered smelter only the "Keep in stock" label: the - / + buttons have their own tooltips.
+        int width = smelterFeeds() ? font.width(Component.translatable("lazystorage.gui.rules.stock")) : PANEL_TEXT_WIDTH;
+        return mouseX >= leftPos + 8 && mouseX < leftPos + 8 + width
                 && mouseY >= panelTop() + 51 && mouseY < panelTop() + 61;
     }
 

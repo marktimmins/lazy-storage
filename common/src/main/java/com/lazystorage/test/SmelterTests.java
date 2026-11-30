@@ -73,7 +73,7 @@ public final class SmelterTests {
         helper.assertValueEqual(controller.network().storages().size(), 1, "the furnace isn't a storage");
         helper.assertValueEqual(Smelters.serviceAll(controller), 1, "one smelter serviced");
         helper.assertTrue(furnace.getItem(0).is(Items.RAW_IRON) && furnace.getItem(0).getCount() == Smelters.BATCH, "fed a batch of raw iron");
-        helper.assertTrue(furnace.getItem(1).is(Items.COAL) && furnace.getItem(1).getCount() == 8, "fuelled with coal");
+        helper.assertTrue(furnace.getItem(1).is(Items.COAL) && furnace.getItem(1).getCount() == 1, "one spare coal");
         helper.assertTrue(furnace.getItem(2).isEmpty(), "output collected");
         helper.assertValueEqual(chest.countItem(Items.IRON_INGOT), 5, "ingots went to the network");
         helper.assertValueEqual(chest.countItem(Items.RAW_IRON), 20 - Smelters.BATCH, "raw iron taken");
@@ -102,7 +102,7 @@ public final class SmelterTests {
 
         chest.setItem(2, new ItemStack(Items.RAW_GOLD, 3));
         controller.invalidateContents();
-        connector.setRules(connector.rules().withKeepFuel(false));
+        connector.setRules(connector.rules().withKeepFuel(false).withFullBatches(false)); // 3 isn't a full batch
         Smelters.serviceAll(controller);
         helper.assertTrue(blast.getItem(0).is(Items.RAW_GOLD) && blast.getItem(0).getCount() == 3, "raw gold fed");
         helper.assertTrue(blast.getItem(1).isEmpty(), "keep fuel off: no coal");
@@ -205,6 +205,115 @@ public final class SmelterTests {
         helper.assertTrue(furnace.getItem(1).isEmpty(), "no fuel for dirt");
         helper.assertValueEqual(com.lazystorage.storage.MemberInfo.of(helper.getLevel(), helper.absolutePos(CONNECTOR), true)
                 .status().state(), com.lazystorage.storage.SmelterStatus.STATE_CANNOT_COOK, "shown as can't cook");
+        helper.succeed();
+    }
+
+    /** Full batches (decision 88): only as many as one coal cooks, once the network has them; fuel one piece at a time. */
+    public static void smelterFullBatchesAndOneFuel(GameTestHelper helper) {
+        RecipeIndex.setServer(helper.getLevel().getServer());
+        StorageControllerBlockEntity controller = controller(helper);
+        LazyChestBlockEntity chest = chest(helper, controller);
+        chest.setItem(0, new ItemStack(Items.RAW_IRON, 5));
+        chest.setItem(1, new ItemStack(Items.COAL, 10));
+        AbstractFurnaceBlockEntity furnace = furnace(helper, Blocks.FURNACE);
+        StorageConnectorBlockEntity connector = smelter(helper, controller,
+                StorageRules.DEFAULT.withFilterAdded(FilterEntry.ofItem(Items.RAW_IRON)));
+        helper.assertTrue(connector.rules().fullBatches(), "full batches on by default");
+
+        Smelters.serviceAll(controller);
+        helper.assertTrue(furnace.getItem(0).isEmpty() && furnace.getItem(1).isEmpty(), "5 raw iron: not a full batch, nothing used");
+
+        chest.setItem(2, new ItemStack(Items.RAW_IRON, 4));
+        controller.invalidateContents();
+        Smelters.serviceAll(controller);
+        helper.assertValueEqual(furnace.getItem(0).getCount(), 8, "9 raw iron: a batch of 8 (one coal)");
+        helper.assertValueEqual(furnace.getItem(1).getCount(), 1, "one coal");
+        helper.assertValueEqual(chest.countItem(Items.RAW_IRON), 1, "one left over");
+        Smelters.serviceAll(controller);
+        helper.assertValueEqual(furnace.getItem(1).getCount(), 1, "still just one spare coal");
+
+        furnace.setItem(0, ItemStack.EMPTY);
+        connector.setRules(connector.rules().withFullBatches(false));
+        controller.invalidateContents();
+        Smelters.serviceAll(controller);
+        helper.assertValueEqual(furnace.getItem(0).getCount(), 1, "full batches off: even a single one is cooked");
+        helper.succeed();
+    }
+
+    /** A stock limit counts what every smelter already has coming, so a bank of furnaces doesn't overshoot. */
+    public static void smelterStockLimitAcrossFurnaces(GameTestHelper helper) {
+        RecipeIndex.setServer(helper.getLevel().getServer());
+        StorageControllerBlockEntity controller = controller(helper);
+        LazyChestBlockEntity chest = chest(helper, controller);
+        chest.setItem(0, new ItemStack(Items.RAW_IRON, 64));
+        chest.setItem(1, new ItemStack(Items.COAL, 10));
+        chest.setItem(2, new ItemStack(Items.IRON_INGOT, 12));
+        StorageRules rules = StorageRules.DEFAULT.withFilterAdded(FilterEntry.ofItem(Items.RAW_IRON)).withStockLimit(16);
+        AbstractFurnaceBlockEntity first = furnace(helper, Blocks.FURNACE);
+        smelter(helper, controller, rules);
+        BlockPos secondFurnace = new BlockPos(2, 2, 1);
+        BlockPos secondConnector = new BlockPos(1, 2, 1);
+        helper.setBlock(secondFurnace, Blocks.FURNACE);
+        AbstractFurnaceBlockEntity second = helper.getBlockEntity(secondFurnace);
+        helper.setBlock(secondConnector, ModRegistry.STORAGE_CONNECTOR.defaultBlockState().setValue(StorageConnectorBlock.FACING, Direction.EAST));
+        StorageConnectorBlockEntity other = helper.getBlockEntity(secondConnector);
+        other.setRules(rules);
+        controller.link(other);
+
+        Smelters.serviceAll(controller);
+        int fed = first.getItem(0).getCount() + second.getItem(0).getCount();
+        helper.assertValueEqual(fed, 8, "12 ingots + one batch of 8 coming reaches 16: only one furnace starts");
+        Smelters.serviceAll(controller);
+        helper.assertValueEqual(first.getItem(0).getCount() + second.getItem(0).getCount(), 8, "and stays at one batch");
+
+        StorageRules limited = rules.withStockLimit(8);
+        helper.assertValueEqual(limited.withStockStep(1).stockLimit(), 16, "steps up");
+        helper.assertValueEqual(limited.withStockStep(-1).stockLimit(), 0, "steps down to no limit");
+        helper.succeed();
+    }
+
+    /** A full batch split over a locked chest isn't takeable: nothing is fed, moved or dropped (review fix). */
+    public static void smelterFullBatchNeedsTakeableItems(GameTestHelper helper) {
+        RecipeIndex.setServer(helper.getLevel().getServer());
+        StorageControllerBlockEntity controller = controller(helper);
+        LazyChestBlockEntity open = chest(helper, controller);
+        open.setItem(0, new ItemStack(Items.RAW_IRON, 5));
+        open.setItem(1, new ItemStack(Items.COAL, 4));
+        BlockPos lockedPos = new BlockPos(0, 2, 0);
+        helper.setBlock(lockedPos, ModRegistry.LAZY_CHEST);
+        LazyChestBlockEntity locked = helper.getBlockEntity(lockedPos);
+        locked.setRules(StorageRules.DEFAULT.withLocked(true));
+        controller.link(locked);
+        locked.setItem(0, new ItemStack(Items.RAW_IRON, 3));
+        AbstractFurnaceBlockEntity furnace = furnace(helper, Blocks.FURNACE);
+        smelter(helper, controller, StorageRules.DEFAULT.withFilterAdded(FilterEntry.ofItem(Items.RAW_IRON)));
+
+        Smelters.serviceAll(controller);
+        helper.assertTrue(furnace.getItem(0).isEmpty(), "8 counted but only 5 takeable: no batch");
+        helper.assertValueEqual(open.countItem(Items.RAW_IRON), 5, "nothing moved out of the open chest");
+        helper.assertValueEqual(locked.countItem(Items.RAW_IRON), 3, "the locked chest untouched");
+        helper.assertTrue(helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                new net.minecraft.world.phys.AABB(helper.absolutePos(CONTROLLER)).inflate(3)).isEmpty(), "nothing dropped");
+        helper.succeed();
+    }
+
+    /** The new smelter settings survive saving, loading and syncing; old saves get the defaults. */
+    public static void smelterSettingsSaveAndSync(GameTestHelper helper) {
+        var registries = helper.getLevel().registryAccess();
+        StorageRules rules = StorageRules.DEFAULT.withFullBatches(false).withStockLimit(8192).withKeepFuel(false);
+        var ops = registries.createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
+        net.minecraft.nbt.CompoundTag tag = (net.minecraft.nbt.CompoundTag) StorageRules.CODEC.encodeStart(ops, rules).getOrThrow();
+        helper.assertValueEqual(StorageRules.CODEC.parse(ops, tag).getOrThrow(), rules, "saved and loaded");
+        tag.remove("full_batches");
+        tag.remove("stock_limit");
+        StorageRules old = StorageRules.CODEC.parse(ops, tag).getOrThrow();
+        helper.assertTrue(old.fullBatches() && old.stockLimit() == 0, "old saves: full batches on, no stock limit");
+
+        net.minecraft.network.RegistryFriendlyByteBuf buf = new net.minecraft.network.RegistryFriendlyByteBuf(
+                io.netty.buffer.Unpooled.buffer(), registries);
+        StorageRules.STREAM_CODEC.encode(buf, rules);
+        helper.assertValueEqual(StorageRules.STREAM_CODEC.decode(buf), rules, "synced to clients unchanged");
+        helper.assertValueEqual(rules.withStockLimit(99999).stockLimit(), StorageRules.MAX_STOCK_LIMIT, "clamped");
         helper.succeed();
     }
 

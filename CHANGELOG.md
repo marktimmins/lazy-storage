@@ -19,7 +19,8 @@ First release, for Minecraft 1.21.1 on NeoForge and Fabric.
   (`*slab*`) and category filters, priorities, and an auto name from the first filter. **Sort All** reorganises the whole network by your rules.
 - **Storage Connector:** brings other mods' storage (barrels, drawers, modded chests) into the network. On a
   furnace, blast furnace or smoker it becomes a **Smelter**: the network feeds it what its filters ask for, keeps it
-  fuelled and collects the results.
+  fuelled (one spare piece of fuel at a time) and collects the results, in full batches so a single ore never burns a whole piece of coal, with an
+  optional "keep in stock" limit.
 - Jade and WTHIT tooltips, a settings screen, and a server config for range, chest size and stack sizes.
 - Built for servers: claim-mod friendly (auto-linking only for the controller's owner), limits on what clients can
   send, and large networks synced in parts so nobody gets disconnected. See the wiki's Server Admins page.

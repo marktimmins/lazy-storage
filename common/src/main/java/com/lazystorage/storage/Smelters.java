@@ -12,7 +12,9 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Smelter connectors (decision 84): a Storage Connector facing a furnace, blast furnace or smoker (anything built on
@@ -21,10 +23,11 @@ import java.util.List;
  *     <li><b>Collect</b> ("collect output", on by default): the finished items go into the network by the usual
  *     routing; what doesn't fit stays in the furnace. An empty bucket left in the fuel slot goes too.</li>
  *     <li><b>Feed</b> (role Filtered): items its filters ask for, that this furnace can cook (and, for food, cooks
- *     into food: never food into charcoal, decision 85), are taken from the
- *     network {@link #BATCH} at a time, so several furnaces with the same filters share a big stack.</li>
- *     <li><b>Fuel</b> ("keep fuel", on by default, only while there's something to cook): tops up whatever fuel is
- *     in the slot; when empty, the first of {@link #FUELS} the network has. It never picks wood by itself.</li>
+ *     into food: never food into charcoal, decision 85), in full batches by default (see {@link #feed}), and only
+ *     while the network is below the smelter's stock limit, so several furnaces share the work without
+ *     overshooting.</li>
+ *     <li><b>Fuel</b> ("keep fuel", on by default, only while there's something to cook): one spare piece when the
+ *     fuel slot is empty, the first of {@link #FUELS} the network has. It never picks wood by itself.</li>
  * </ol>
  * Role General: collect and fuel only (fill it by hand). Manual: nothing. Items are only taken from storages Sort
  * All may touch (not Manual or locked ones), and every move checks what really moved: a remainder goes back where it
@@ -34,19 +37,18 @@ public final class Smelters {
 
     /** Ticks between services. */
     public static final int INTERVAL = 20;
-    /** Items fed per furnace at a time (one piece of coal's worth). */
+    /** Items fed at a time when full batches are off, and the batch when the fuel is unknown (one coal's worth). */
     public static final int BATCH = 8;
-    /** Fuels picked for an empty fuel slot, best first, with how many to keep. */
+    /** Fuels picked for an empty fuel slot, best first, with how many items one piece cooks. */
     static final List<Fuel> FUELS = List.of(new Fuel(Items.COAL, 8), new Fuel(Items.CHARCOAL, 8),
-            new Fuel(Items.COAL_BLOCK, 1), new Fuel(Items.BLAZE_ROD, 6), new Fuel(Items.DRIED_KELP_BLOCK, 4));
-    /** How many of a fuel the player chose (one not in {@link #FUELS}) to keep. */
-    private static final int OTHER_FUEL_KEEP = 8;
+            new Fuel(Items.COAL_BLOCK, 80), new Fuel(Items.BLAZE_ROD, 12), new Fuel(Items.DRIED_KELP_BLOCK, 20));
 
     private static final int INPUT = 0;
     private static final int FUEL = 1;
     private static final int RESULT = 2;
 
-    record Fuel(Item item, int keep) {
+    /** A fuel and how many items one piece of it cooks (the same in every furnace type). */
+    record Fuel(Item item, int cooks) {
     }
 
     private Smelters() {
@@ -67,28 +69,53 @@ public final class Smelters {
         if (level == null) {
             return 0;
         }
-        int count = 0;
-        StorageNetwork network = null;
+        List<StorageConnectorBlockEntity> smelters = new java.util.ArrayList<>();
         for (BlockPos pos : controller.linkedPositions()) {
-            if (!level.isLoaded(pos) || !(level.getBlockEntity(pos) instanceof StorageConnectorBlockEntity connector)
-                    || !controller.getBlockPos().equals(connector.controllerPos())) {
-                continue;
+            if (level.isLoaded(pos) && level.getBlockEntity(pos) instanceof StorageConnectorBlockEntity connector
+                    && controller.getBlockPos().equals(connector.controllerPos()) && connector.furnace() != null) {
+                smelters.add(connector);
             }
-            AbstractFurnaceBlockEntity furnace = connector.furnace();
-            if (furnace == null || connector.rules().role() == StorageRole.MANUAL) {
-                continue;
+        }
+        if (smelters.isEmpty()) {
+            return 0;
+        }
+        // What every smelter of this network will still add to the network (cooking, or done but not collected),
+        // so a bank of furnaces with a stock limit doesn't all start on the same shortfall (decision 88).
+        // What the network holds, counted once per round before anything is collected (so collected output isn't
+        // counted twice with `coming`), and kept up to date as smelters take from it (review fix).
+        Map<Item, Long> stock = new HashMap<>();
+        for (NetworkEntry entry : controller.cachedContents()) {
+            stock.merge(entry.prototype().getItem(), entry.count(), Long::sum);
+        }
+        Map<Item, Long> coming = new HashMap<>();
+        for (StorageConnectorBlockEntity connector : smelters) {
+            addComing(coming, connector.furnace());
+        }
+        StorageNetwork network = controller.network(); // the furnaces aren't in it: smelters aren't storages
+        int count = 0;
+        for (StorageConnectorBlockEntity connector : smelters) {
+            if (connector.rules().role() != StorageRole.MANUAL) {
+                service(controller, network, connector.rules(), connector.furnace(), stock, coming);
+                count++;
             }
-            if (network == null) {
-                network = controller.network(); // the furnaces aren't in it: smelters aren't storages
-            }
-            service(controller, network, connector.rules(), furnace);
-            count++;
         }
         return count;
     }
 
+    private static void addComing(Map<Item, Long> coming, AbstractFurnaceBlockEntity furnace) {
+        ItemStack input = furnace.getItem(INPUT);
+        ItemStack result = RecipeIndex.result(RecipeIndex.typeOf(furnace), input);
+        if (!result.isEmpty()) {
+            coming.merge(result.getItem(), (long) input.getCount() * result.getCount(), Long::sum);
+        }
+        ItemStack done = furnace.getItem(RESULT);
+        if (!done.isEmpty()) {
+            coming.merge(done.getItem(), (long) done.getCount(), Long::sum);
+        }
+    }
+
     static void service(StorageControllerBlockEntity controller, StorageNetwork network, StorageRules rules,
-                        AbstractFurnaceBlockEntity furnace) {
+                        AbstractFurnaceBlockEntity furnace, Map<Item, Long> stock, Map<Item, Long> coming) {
         boolean changed = false;
         if (rules.collectOutput()) {
             changed |= collect(controller, network, furnace, RESULT);
@@ -99,11 +126,11 @@ public final class Smelters {
         }
         StorageNetwork sources = SortAllJob.sortable(network);
         if (rules.role() == StorageRole.FILTERED && !rules.filters().isEmpty()) {
-            changed |= feed(controller, network, sources, rules, furnace);
+            changed |= feed(controller, network, sources, rules, furnace, stock, coming);
         }
         ItemStack input = furnace.getItem(INPUT);
         if (rules.keepFuel() && !input.isEmpty() && RecipeIndex.canCook(RecipeIndex.typeOf(furnace), input)) {
-            changed |= refuel(controller, network, sources, furnace);
+            changed |= refuel(controller, network, sources, furnace, stock);
         }
         if (changed) {
             furnace.setChanged();
@@ -126,38 +153,83 @@ public final class Smelters {
         return true;
     }
 
-    /** Tops the input up to {@link #BATCH} with something the filters want and this furnace can cook. */
+    /**
+     * Gives the furnace something its filters want and it can cook:
+     * <ul>
+     *     <li><b>Full batches</b> (on by default): only into an empty input, and only exactly as many as whole pieces
+     *     of its fuel cook ({@link #batchSize}), once the network holds that many.</li>
+     *     <li>Otherwise up to {@link #BATCH} at a time, topped up when it runs low.</li>
+     *     <li><b>Stock limit</b>: never while the network, plus what every smelter has coming, already holds the
+     *     limit of that item's result.</li>
+     * </ul>
+     */
     private static boolean feed(StorageControllerBlockEntity controller, StorageNetwork network, StorageNetwork sources,
-                                StorageRules rules, AbstractFurnaceBlockEntity furnace) {
+                                StorageRules rules, AbstractFurnaceBlockEntity furnace, Map<Item, Long> stock,
+                                Map<Item, Long> coming) {
         ItemStack input = furnace.getItem(INPUT);
-        if (input.getCount() >= BATCH / 2) {
-            return false;
-        }
         RecipeType<? extends AbstractCookingRecipe> type = RecipeIndex.typeOf(furnace);
         if (!input.isEmpty()) {
-            // Keep cooking what's in there (if it's still wanted), never mix.
-            return wants(rules, type, input) && stored(controller, input.getItem())
-                    && take(controller, network, sources, furnace, input.copyWithCount(1), input.getCount());
+            if (rules.fullBatches() || input.getCount() >= BATCH / 2 || !wants(rules, type, input)) {
+                return false; // let it finish (full batches never top up), and never mix items
+            }
+            return give(controller, network, sources, rules, furnace, type, input.copyWithCount(1), input.getCount(), stock, coming);
         }
-        // The first stored item type it should cook (from the controller's shared contents) that can really be taken.
+        // The first stored item type it should cook (from the controller's shared contents) that can really be given.
         for (NetworkEntry entry : controller.cachedContents()) {
-            if (wants(rules, type, entry.prototype()) && take(controller, network, sources, furnace, entry.prototype(), 0)) {
+            if (wants(rules, type, entry.prototype())
+                    && give(controller, network, sources, rules, furnace, type, entry.prototype(), 0, stock, coming)) {
                 return true;
             }
         }
         return false;
     }
 
-    private static boolean take(StorageControllerBlockEntity controller, StorageNetwork network, StorageNetwork sources,
-                                AbstractFurnaceBlockEntity furnace, ItemStack prototype, int have) {
-        int room = Math.min(BATCH, prototype.getMaxStackSize()) - have;
-        if (room <= 0) {
+    /** Feeds {@code prototype} on top of {@code have} already in the input, if the rules allow. */
+    private static boolean give(StorageControllerBlockEntity controller, StorageNetwork network, StorageNetwork sources,
+                                StorageRules rules, AbstractFurnaceBlockEntity furnace,
+                                RecipeType<? extends AbstractCookingRecipe> type, ItemStack prototype, int have,
+                                Map<Item, Long> stock, Map<Item, Long> coming) {
+        long stored = storedCount(stock, prototype.getItem());
+        if (stored <= 0) {
             return false;
         }
-        ItemStack taken = sources.extract(prototype, room);
+        int want = rules.fullBatches() ? batchSize(stock, furnace, prototype, rules.keepFuel())
+                : Math.min(BATCH, prototype.getMaxStackSize()) - have;
+        ItemStack result = RecipeIndex.result(type, prototype);
+        int perItem = Math.max(1, result.getCount());
+        if (rules.stockLimit() > 0) {
+            long already = storedCount(stock, result.getItem()) + coming.getOrDefault(result.getItem(), 0L);
+            long missing = rules.stockLimit() - already;
+            if (missing <= 0) {
+                return false; // enough in stock (or on its way)
+            }
+            if (!rules.fullBatches()) {
+                want = (int) Math.min(want, (missing + perItem - 1) / perItem);
+            }
+        }
+        if (want <= 0 || rules.fullBatches() && stored < want) {
+            return false; // full batches: wait until the network has a whole batch
+        }
+        ItemStack output = furnace.getItem(RESULT);
+        if (!output.isEmpty() && (!ItemStack.isSameItemSameComponents(output, result)
+                || output.getCount() + (long) want * perItem > output.getMaxStackSize())) {
+            return false; // no room for what it would make (collect output is off, or the network is full)
+        }
+        if (rules.fullBatches() && sources.count(prototype) < want) {
+            // Counted, but not all takeable (some in Manual or locked storages, or with other components): wait,
+            // rather than take part and have to put it somewhere else (review fix).
+            return false;
+        }
+        ItemStack taken = sources.extract(prototype, want);
         if (taken.isEmpty()) {
             return false;
         }
+        if (rules.fullBatches() && taken.getCount() < want) {
+            putAway(controller, network, taken); // fewer than counted (some sit in Manual or locked storages)
+            return false;
+        }
+        coming.merge(result.getItem(), (long) taken.getCount() * perItem, Long::sum);
+        stock.merge(prototype.getItem(), (long) -taken.getCount(), Long::sum);
         put(controller, network, furnace, INPUT, taken);
         return true;
     }
@@ -166,64 +238,72 @@ public final class Smelters {
         return rules.specificity(stack) >= 0 && RecipeIndex.worthCooking(type, stack);
     }
 
-    /** Keeps the fuel slot stocked. */
-    private static boolean refuel(StorageControllerBlockEntity controller, StorageNetwork network, StorageNetwork sources,
-                                  AbstractFurnaceBlockEntity furnace) {
+    /**
+     * How many items whole pieces of fuel cook (decision 88): one piece of the fuel in the slot, or of the fuel it
+     * would be given next; capped at a stack. 8 for coal, so a single ore never burns a whole piece.
+     */
+    static int batchSize(Map<Item, Long> stock, AbstractFurnaceBlockEntity furnace, ItemStack prototype, boolean keepFuel) {
         ItemStack fuel = furnace.getItem(FUEL);
-        ItemStack prototype;
-        int keep;
-        if (!fuel.isEmpty()) {
-            if (!AbstractFurnaceBlockEntity.isFuel(fuel)) {
-                return false; // something that doesn't burn: leave it (collected above when allowed)
-            }
-            if (!stored(controller, fuel.getItem())) {
-                return false; // none left in the network: don't search every storage for it each second
-            }
-            prototype = fuel.copyWithCount(1);
-            keep = keepOf(fuel.getItem());
-        } else {
-            // The first fuel the network has, from the controller's shared contents (no scan of every storage).
+        int cooks = BATCH;
+        if (!fuel.isEmpty() && AbstractFurnaceBlockEntity.isFuel(fuel)) {
+            cooks = cooksPerPiece(fuel.getItem());
+        } else if (keepFuel) { // otherwise it won't be given any: assume coal
             for (Fuel candidate : FUELS) {
-                if (!stored(controller, candidate.item())) {
-                    continue;
-                }
-                ItemStack taken = sources.extract(new ItemStack(candidate.item()), candidate.keep());
-                if (!taken.isEmpty()) {
-                    put(controller, network, furnace, FUEL, taken);
-                    return true;
+                if (storedCount(stock, candidate.item()) > 0) {
+                    cooks = candidate.cooks();
+                    break;
                 }
             }
-            return false;
         }
-        keep = Math.min(keep, prototype.getMaxStackSize());
-        if (fuel.getCount() * 2 > keep) {
-            return false; // still more than half full
-        }
-        ItemStack taken = sources.extract(prototype, keep - fuel.getCount());
-        if (taken.isEmpty()) {
-            return false;
-        }
-        put(controller, network, furnace, FUEL, taken);
-        return true;
+        return Math.max(1, Math.min(cooks, Math.min(prototype.getMaxStackSize(), furnace.getMaxStackSize())));
     }
 
-    /** Whether the network holds {@code item}, from the controller's shared contents (at most 10 ticks old). */
-    private static boolean stored(StorageControllerBlockEntity controller, Item item) {
-        for (NetworkEntry entry : controller.cachedContents()) {
-            if (entry.prototype().is(item)) {
+    private static int cooksPerPiece(Item item) {
+        for (Fuel fuel : FUELS) {
+            if (fuel.item() == item) {
+                return fuel.cooks();
+            }
+        }
+        return item == Items.LAVA_BUCKET ? 100 : BATCH;
+    }
+
+    /**
+     * Keeps one spare piece of fuel in the slot (decision 88): only when it's empty, and only one, so scarce fuel
+     * spreads over the furnaces that need it and you can see each one is fuelled. Fuel the player put in is left as
+     * it is; an empty slot gets the first of {@link #FUELS} the network has, never wood.
+     */
+    private static boolean refuel(StorageControllerBlockEntity controller, StorageNetwork network, StorageNetwork sources,
+                                  AbstractFurnaceBlockEntity furnace, Map<Item, Long> stock) {
+        if (!furnace.getItem(FUEL).isEmpty()) {
+            return false;
+        }
+        for (Fuel candidate : FUELS) {
+            if (storedCount(stock, candidate.item()) <= 0) {
+                continue; // from the controller's shared contents: no scan of every storage
+            }
+            ItemStack taken = sources.extract(new ItemStack(candidate.item()), 1);
+            if (!taken.isEmpty()) {
+                stock.merge(candidate.item(), -1L, Long::sum);
+                put(controller, network, furnace, FUEL, taken);
                 return true;
             }
         }
         return false;
     }
 
-    private static int keepOf(Item item) {
-        for (Fuel fuel : FUELS) {
-            if (fuel.item() == item) {
-                return fuel.keep();
-            }
+    /** How many of {@code item} the network holds (any components), from this round's counts. */
+    private static long storedCount(Map<Item, Long> stock, Item item) {
+        return stock.getOrDefault(item, 0L);
+    }
+
+    /** Puts {@code stack} back into the network; what doesn't fit is dropped at the controller. Never deletes. */
+    private static void putAway(StorageControllerBlockEntity controller, StorageNetwork network, ItemStack stack) {
+        ItemStack rest = network.insert(stack);
+        Level level = controller.getLevel();
+        if (!rest.isEmpty() && level != null) {
+            BlockPos pos = controller.getBlockPos();
+            Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5, rest);
         }
-        return OTHER_FUEL_KEEP;
     }
 
     /** Adds {@code stack} to the furnace slot; anything that doesn't fit goes back into the network (or is dropped). */
@@ -239,12 +319,7 @@ public final class Smelters {
             stack.shrink(fits);
         }
         if (!stack.isEmpty()) {
-            ItemStack rest = network.insert(stack);
-            Level level = controller.getLevel();
-            if (!rest.isEmpty() && level != null) {
-                BlockPos pos = controller.getBlockPos();
-                Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5, rest);
-            }
+            putAway(controller, network, stack);
         }
     }
 }

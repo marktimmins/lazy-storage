@@ -56,7 +56,7 @@ right-clicking blocks in claims they aren't trusted in. With that in mind:
   everyone viewing the same controller.
 - Terminal actions from each player are limited per tick, so a modified client can't flood the server.
 - Smelters (connectors on furnaces) are serviced once a second per controller: each can collect its output, take
-  a batch to cook and top up fuel. What the network holds is looked up in the controller's shared contents (rebuilt
+  a batch to cook and add one piece of fuel. What the network holds is looked up in the controller's shared contents (rebuilt
   at most every 10 ticks), so a furnace waiting for coal the network doesn't have costs almost nothing.
 - Open terminals refresh the Chest Manager, Smelters and section lists every 10 ticks; only the item grid
   refreshes faster when linked chests change.

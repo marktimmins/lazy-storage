@@ -41,4 +41,24 @@ public class FabricSmelterTests implements FabricGameTest {
     public void smelterCannotCookInput(GameTestHelper helper) {
         SmelterTests.smelterCannotCookInput(helper);
     }
+
+    @GameTest(template = TEMPLATE)
+    public void smelterFullBatchesAndOneFuel(GameTestHelper helper) {
+        SmelterTests.smelterFullBatchesAndOneFuel(helper);
+    }
+
+    @GameTest(template = TEMPLATE)
+    public void smelterStockLimitAcrossFurnaces(GameTestHelper helper) {
+        SmelterTests.smelterStockLimitAcrossFurnaces(helper);
+    }
+
+    @GameTest(template = TEMPLATE)
+    public void smelterFullBatchNeedsTakeableItems(GameTestHelper helper) {
+        SmelterTests.smelterFullBatchNeedsTakeableItems(helper);
+    }
+
+    @GameTest(template = TEMPLATE)
+    public void smelterSettingsSaveAndSync(GameTestHelper helper) {
+        SmelterTests.smelterSettingsSaveAndSync(helper);
+    }
 }

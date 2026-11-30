@@ -45,4 +45,24 @@ public final class NeoForgeSmelterTests {
     public static void smelterCannotCookInput(GameTestHelper helper) {
         SmelterTests.smelterCannotCookInput(helper);
     }
+
+    @GameTest(template = LazyChestTests.EMPTY_TEMPLATE)
+    public static void smelterFullBatchesAndOneFuel(GameTestHelper helper) {
+        SmelterTests.smelterFullBatchesAndOneFuel(helper);
+    }
+
+    @GameTest(template = LazyChestTests.EMPTY_TEMPLATE)
+    public static void smelterStockLimitAcrossFurnaces(GameTestHelper helper) {
+        SmelterTests.smelterStockLimitAcrossFurnaces(helper);
+    }
+
+    @GameTest(template = LazyChestTests.EMPTY_TEMPLATE)
+    public static void smelterFullBatchNeedsTakeableItems(GameTestHelper helper) {
+        SmelterTests.smelterFullBatchNeedsTakeableItems(helper);
+    }
+
+    @GameTest(template = LazyChestTests.EMPTY_TEMPLATE)
+    public static void smelterSettingsSaveAndSync(GameTestHelper helper) {
+        SmelterTests.smelterSettingsSaveAndSync(helper);
+    }
 }

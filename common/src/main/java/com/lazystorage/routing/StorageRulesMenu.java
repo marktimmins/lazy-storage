@@ -58,6 +58,8 @@ public class StorageRulesMenu extends AbstractContainerMenu {
     public static final int SET_ENTRY = 13;          // index = filter, text = one of its options
     public static final int TOGGLE_KEEP_FUEL = 14;   // smelters only (decision 84)
     public static final int TOGGLE_COLLECT_OUTPUT = 15;
+    public static final int TOGGLE_FULL_BATCHES = 16; // smelters only (decision 88)
+    public static final int STOCK_STEP = 17;          // smelters only: index = +1 / -1, one step of the stock limit
 
     public static final int MAX_NAME_LENGTH = 50;
     /** Top of the player inventory, in GUI coordinates. */
@@ -202,6 +204,8 @@ public class StorageRulesMenu extends AbstractContainerMenu {
             case TOGGLE_AUTO_NAME -> rules.withAutoName(!rules.autoName());
             case TOGGLE_KEEP_FUEL -> isSmelter() ? rules.withKeepFuel(!rules.keepFuel()) : rules;
             case TOGGLE_COLLECT_OUTPUT -> isSmelter() ? rules.withCollectOutput(!rules.collectOutput()) : rules;
+            case TOGGLE_FULL_BATCHES -> isSmelter() ? rules.withFullBatches(!rules.fullBatches()) : rules;
+            case STOCK_STEP -> isSmelter() ? rules.withStockStep(index) : rules;
             case RENAME -> text.isBlank() ? rules : rules.withAutoName(false); // a typed name wins over the auto name
             case ADD_CARRIED -> getCarried().isEmpty() ? rules : rules.withFilterAdded(FilterEntry.ofStack(getCarried(), player.registryAccess()));
             case CYCLE_ENTRY -> {

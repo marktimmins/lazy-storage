@@ -36,14 +36,23 @@ A connector facing a **furnace, blast furnace or smoker** (or a modded furnace b
 never put things in it, and its contents don't show in the terminal. Instead the controller runs it **once a
 second**:
 
-- **Takes items to cook** when its role is **Filtered**: a batch of 8 at a time of whatever its filters ask for,
-  but only items this furnace can actually cook (a blast furnace never takes food, a smoker never takes ores), and
-  food only when it cooks into food (never into charcoal, whatever recipes a modpack adds). Give
-  it the **Smeltable** category for "ores, raw metals and food", or narrower filters like Raw Iron or `#c:raw_materials`.
-  Several Smelters with the same filters share the work, 8 items each.
-- **Keep fuel topped up** (checkbox, on by default): while it has something to cook, it tops up the fuel it already
-  has. When the fuel slot is empty, it uses the first of coal, charcoal, a coal block, a blaze rod or a dried kelp
-  block that the network holds. It never chooses wood; put logs in yourself if that's what you want burned.
+- **Takes items to cook** when its role is **Filtered**: whatever its filters ask for, but only items this furnace
+  can actually cook (a blast furnace never takes food, a smoker never takes ores), and food only when it cooks into
+  food (never into charcoal, whatever recipes a modpack adds). Give it the **Smeltable** category for "ores, raw
+  metals and food", or narrower filters like Raw Iron or `#c:raw_materials`. Several Smelters with the same filters
+  share the work.
+- **Full batches only** (checkbox, on by default): it only takes as many as whole pieces of fuel cook, and waits
+  until the network has that many. That's 8 for coal or charcoal, 12 for a blaze rod, 20 for a dried kelp block,
+  and a stack for a coal block. So dropping a single ore into the network doesn't burn a whole piece of coal; it
+  waits for the other 7. Untick it to cook anything straight away (up to 8 at a time). It also never starts a
+  batch its output slot couldn't hold.
+- **Keep in stock** (the - / + row, Off by default): stop cooking an item once the network holds that many of what
+  it makes, e.g. 128 Iron Ingots. It counts what every Smelter is already cooking or holding finished, so with a
+  wall of furnaces at 127 of 128, one furnace starts a batch and the rest wait. You end up at most one batch's worth over.
+- **Keep fuel topped up** (checkbox, on by default): while it has something to cook and its fuel slot is empty, it
+  puts in **one** piece of fuel: the first of coal, charcoal, a coal block, a blaze rod or a dried kelp block that
+  the network holds. One spare piece at a time, so scarce coal goes to the furnaces that need it, and you can see
+  each one is fuelled. It never chooses wood; put logs in yourself if that's what you want burned.
 - **Collect smelted items** (checkbox, on by default): finished items go back into the network, to the chests that
   want them. Whatever doesn't fit stays in the furnace. An empty bucket left by a lava bucket comes out too.
 
