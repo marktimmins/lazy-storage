@@ -6,9 +6,9 @@ Guidance for Claude (and other contributors) working on **Lazy Storage**, a Mine
 
 - **[SPEC.md](SPEC.md) is the source of truth.** It holds the design, the milestone plan (M0–M10) and a
   **decision log** (section 11). Read the relevant section before changing behaviour. Never re-decide something
-  the log already settles: ask the user instead.
+  the log already settles: ask the maintainer instead.
 - **[docs/wiki/](docs/wiki/Home.md) is the player documentation.** Player-facing docs must always match the code.
-- The user playtests in the dev client and reports feedback, often with screenshots. Their feedback has changed
+- The maintainer playtests in the dev client and reports feedback, often with screenshots. Their feedback has changed
   decisions before (e.g. double chests were built, playtested, then removed). Expect iteration and keep changes
   small and testable.
 
@@ -18,10 +18,10 @@ Guidance for Claude (and other contributors) working on **Lazy Storage**, a Mine
 2. GameTests pass on **both** loaders (see Testing). Add or adjust tests for new behaviour.
 3. **Wiki updated** for anything a player could notice: recipes → `Recipes.md`, shortcuts → `Controls.md`,
    mechanics → the feature's page, and remove 🚧 when a planned feature lands. This is a standing request from the
-   user.
+   maintainer.
 4. **SPEC.md updated**: the decision log for any new or changed decision, and the milestone status line.
 5. README status line, if the milestone changed.
-6. Commit **only when the user asks**. End commit messages with the co-author line from the session's
+6. Commit **only when the maintainer asks**. End commit messages with the co-author line from the session's
    instructions.
 
 ## Project facts
@@ -31,7 +31,7 @@ Guidance for Claude (and other contributors) working on **Lazy Storage**, a Mine
 | Mod id / package | `lazystorage` / `com.lazystorage` |
 | Minecraft | 1.21.1 (Mojang mappings + Parchment). Later: port up to latest, backport 1.20.1 only on demand. |
 | Loaders | NeoForge 21.1 and Fabric (Loader 0.16 + Fabric API). No Forge. |
-| Java | 21 (Temurin). If `./gradlew` can't find Java, set `JAVA_HOME` to `C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot`. |
+| Java | 21 (Temurin). If `./gradlew` can't find Java, set `JAVA_HOME` to a JDK 21 install. |
 | Template | [MultiLoader-Template](https://github.com/jaredlll08/MultiLoader-Template), 1.21.1 branch |
 | Licence | MIT |
 
@@ -55,7 +55,7 @@ Guidance for Claude (and other contributors) working on **Lazy Storage**, a Mine
 | `common/.../test/` | GameTest bodies, shared by both loaders |
 | `docs/wiki/` | Player wiki, the source of the GitHub wiki: `.github/workflows/wiki.yml` copies it there on every change to `main` (link `Page.md` in the repo; the sync strips `.md`). Sidebar: `_Sidebar.md`. One page per item (`Items.md` lists them). All images (screenshots, recipes, generated item pictures) live in `docs/wiki/images/`, also used for the store pages. |
 | `scripts/` | Dev helper scripts (`gen_textures.py`, `gen_icon.py`, `gen_test_holders.py`) |
-| `docs/publishing/` | Store page text, icon, screenshot list, release setup. Releases: `.github/workflows/release.yml` publishes when `version` in `gradle.properties` changes on `main` (add a `CHANGELOG.md` section first). |
+| `docs/publishing/` | Store page text, icon, release setup. Releases: `.github/workflows/release.yml` publishes every push to `main` that changes the mod, with the next patch number (`gradle.properties` `version` is MAJOR.MINOR; bump it only when the maintainer asks, and add a `CHANGELOG.md` section for that version). |
 
 ## Commands
 
@@ -76,7 +76,7 @@ python scripts/gen_wiki_items.py         # regenerate the wiki's item pictures (
   `none`), or per run: `./gradlew :fabric:runClient -Pdev_recipe_viewer=emi`. Likewise `dev_info_overlay` (`jade`, `wthit`,
   `none`) picks the block info overlay. GameTest runs never load an overlay.
 
-- Don't run `runServer` without asking. It needs the Mojang EULA accepted (`eula=true`), which is the user's
+- Don't run `runServer` without asking. It needs the Mojang EULA accepted (`eula=true`), which is the maintainer's
   decision. GameTest servers don't need it.
 - Dev clients keep running until closed. When you launch one for a check, close it afterwards (stop the Gradle
   task, then kill the leftover `java.exe` whose command line contains the repo path).
@@ -95,7 +95,7 @@ python scripts/gen_wiki_items.py         # regenerate the wiki's item pictures (
   Fabric uses `FabricGameTest` + the `fabric-gametest` entrypoint. **Don't edit the holders by hand.** Run
   `python scripts/gen_test_holders.py` after adding, removing or renaming a test or test class. It regenerates
   every holder and the Fabric entrypoint list.
-- Run both loaders' GameTests before saying something works. The user's playtests cover visuals; GameTests cover
+- Run both loaders' GameTests before saying something works. The maintainer's playtests cover visuals; GameTests cover
   logic.
 
 ## Gotchas learned the hard way

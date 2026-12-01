@@ -949,7 +949,7 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
         return List.copyOf(pendingSpill);
     }
 
-    /** Saves from builds before 0.1.0's int slots used vanilla's unsigned-byte slot index. */
+    /** Saves from early development builds (before int slots) used vanilla's unsigned-byte slot index. */
     private static int slotOf(CompoundTag entry) {
         return entry.getTagType("Slot") == Tag.TAG_BYTE ? entry.getByte("Slot") & 255 : entry.getInt("Slot");
     }

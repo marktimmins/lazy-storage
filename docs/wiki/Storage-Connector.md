@@ -15,7 +15,7 @@ chests, drawers or crates.
 | **Blast resistance** | 2 |
 | **Tags** | `minecraft:mineable/pickaxe` |
 | **Creative tab** | Lazy Storage |
-| **Added in** | 0.1.0 |
+| **Added in** | 1.0.0 |
 
 ## Using it
 
@@ -64,7 +64,7 @@ second**:
 
 There's no Overflow role for a Smelter: a furnace has nothing to overflow into.
 
-![A smelter's rules: Filtered, the Smeltable category, both checkboxes ticked](images/smelter-rules.png)
+![A smelter's rules: Filtered, the Smeltable category, Keep in stock Off, all three checkboxes ticked](images/smelter-rules.png)
 
 - It only takes items from storages Sort All may use: never from **Manual** storages or ones with **Exclude from
   Sort All** ticked.

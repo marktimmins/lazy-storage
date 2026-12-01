@@ -12,7 +12,7 @@ Makes every slot of a [Lazy Chest](Lazy-Chest.md) hold **2 times** as much.
 | **Used up** | Yes |
 | **Multiplier** | x2 |
 | **Creative tab** | Lazy Storage |
-| **Added in** | 0.1.0 |
+| **Added in** | 1.0.0 |
 
 ## Using it
 

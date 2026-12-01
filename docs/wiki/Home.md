@@ -5,7 +5,9 @@ everything you own, and storage that organises itself by rules you set once.
 
 ![A wall of labelled Lazy Chests around a Storage Controller](images/chest-wall.png)
 
-> **Version:** 0.1.0, for Minecraft 1.21.1.
+> **For Minecraft 1.21.1**, on NeoForge and Fabric. Downloads and the latest version:
+> [Modrinth](https://modrinth.com/mod/lazy-storage), [CurseForge](https://www.curseforge.com/minecraft/mc-mods/lazy-storage)
+> or [GitHub](https://github.com/marktimmins/lazy-storage/releases).
 > The full design is in [SPEC.md](https://github.com/marktimmins/lazy-storage/blob/main/SPEC.md).
 
 ## Pages

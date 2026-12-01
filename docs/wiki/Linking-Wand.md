@@ -12,7 +12,7 @@ Links [Lazy Chests](Lazy-Chest.md) and [Storage Connectors](Storage-Connector.md
 | **Stacks to** | 1 |
 | **Used up** | No |
 | **Creative tab** | Lazy Storage |
-| **Added in** | 0.1.0 |
+| **Added in** | 1.0.0 |
 
 ## Using it
 

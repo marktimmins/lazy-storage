@@ -14,7 +14,7 @@ An upgradeable chest you can label, colour and sort, and that works with automat
 | **Blast resistance** | 2.5 |
 | **Tags** | `minecraft:mineable/axe` |
 | **Creative tab** | Lazy Storage |
-| **Added in** | 0.1.0 |
+| **Added in** | 1.0.0 |
 
 ![A wall of labelled Lazy Chests with front icons](images/chest-wall.png)
 

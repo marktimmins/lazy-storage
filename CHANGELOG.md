@@ -1,9 +1,10 @@
 # Changelog
 
-Each `## <version>` section becomes that version's release notes on GitHub, Modrinth and CurseForge (see
-`.github/workflows/release.yml`). Add a section before bumping `version` in `gradle.properties`.
+Every push to `main` that changes the mod is released automatically with the next patch version (1.0.1, 1.0.2...),
+and its release notes list its commits. Bigger releases (a new MAJOR or MINOR, like 1.1.0) get a written section
+here, which becomes that version's notes on GitHub, Modrinth and CurseForge (see `.github/workflows/release.yml`).
 
-## 0.1.0
+## 1.0.0
 
 First release, for Minecraft 1.21.1 on NeoForge and Fabric.
 

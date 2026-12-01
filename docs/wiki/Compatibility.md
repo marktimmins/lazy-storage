@@ -117,7 +117,7 @@ The [filter categories](Filters-and-Routing.md#categories) are datapack files in
   `"values": ["#c:ores", "#c:raw_materials", "minecraft:ancient_debris", "$cooks_into_food"], "exclude":
   ["$unstackable"]`.
 - A category's id is its file path, which is what `%` filters use: `%ores`, `%ingots_gems`, `%mob_drops`, `%potions`
-  (Enchanting & Potions) and so on, as listed in [Filters and Routing](Filters-and-Routing.md#categories).
+  (Potions & Brewing), `%smeltable` and so on, as listed in [Filters and Routing](Filters-and-Routing.md#categories).
 - `icon` is optional (a bookshelf if missing). `name` is optional (the file path if missing). A `translate` name
   needs that key in a resource pack on every client; a plain string works everywhere.
 - A file replaces the whole category of the same path; there is no merging. An empty `values` list keeps the

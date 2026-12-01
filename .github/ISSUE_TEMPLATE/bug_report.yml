@@ -33,7 +33,7 @@ body:
     attributes:
       label: Versions
       description: Lazy Storage, Minecraft, and NeoForge or Fabric Loader + Fabric API.
-      placeholder: "Lazy Storage 0.1.0, Minecraft 1.21.1, Fabric Loader 0.16.9, Fabric API 0.109.0"
+      placeholder: "Lazy Storage 1.0.3, Minecraft 1.21.1, Fabric Loader 0.16.9, Fabric API 0.109.0"
     validations:
       required: true
   - type: dropdown

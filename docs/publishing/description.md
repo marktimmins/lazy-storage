@@ -1,7 +1,7 @@
 <!--
 Store page text for Modrinth and CurseForge (both take Markdown). Paste everything below this comment.
 Images load straight from the repo (docs/wiki/images on main), so updating a screenshot there updates the store
-pages too. Upload the same files to each site's gallery as well (order in docs/publishing/screenshots.md).
+pages too. Upload the same files to each site's gallery as well (terminal.png first, as the featured image).
 -->
 
 # Lazy Storage

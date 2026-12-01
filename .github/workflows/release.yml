@@ -1,10 +1,15 @@
 name: Release
 
-# Publishes a new version when the version in gradle.properties changes on main:
+# Publishes every push to main that changes the mod, with the next patch version (decision 89):
 #   1. The Build workflow (build + GameTests on both loaders) must pass for the push.
-#   2. If tag v<version> doesn't exist yet: build, tag, create a GitHub Release with both jars, and upload them to
-#      Modrinth and CurseForge.
-#   3. Pushes that don't change the version do nothing here.
+#   2. gradle.properties `version` gives MAJOR.MINOR (its patch number is ignored). The release is the next free
+#      patch: 1.0.0 if there's no v1.0.* tag yet, otherwise one more than the highest (1.0.1, 1.0.2...). Bump
+#      MAJOR or MINOR in gradle.properties to start a new line (1.1.0).
+#   3. Pushes that change nothing that goes into the jars (only docs, wiki, screenshots, workflows) are skipped.
+#      Running the workflow by hand always releases.
+#   4. Build with that version, tag v<version>, create a GitHub Release with both jars, upload to Modrinth and
+#      CurseForge. Release notes: the CHANGELOG.md section for that exact version if there is one, otherwise the
+#      list of commits since the previous release.
 #
 # Setup (see docs/publishing/README.md):
 #   - Repository variable PUBLISH = true turns this on (nothing is released until then).
@@ -40,19 +45,30 @@ jobs:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           fetch-depth: 0
 
-      - name: Read version
+      - name: Work out the version
         id: version
         run: |
-          version=$(grep '^version=' gradle.properties | cut -d= -f2 | tr -d '\r ')
+          base=$(grep '^version=' gradle.properties | cut -d= -f2 | tr -d '\r ')
+          line=$(echo "$base" | cut -d. -f1-2)
           mc=$(grep '^minecraft_version=' gradle.properties | cut -d= -f2 | tr -d '\r ')
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "mc=$mc" >> "$GITHUB_OUTPUT"
-          if git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
-            echo "new=false" >> "$GITHUB_OUTPUT"
-            echo "v$version is already released. Bump 'version' in gradle.properties to publish a new one."
+          last=$(git tag --list "v$line.*" --sort=-v:refname | grep -E "^v$line\.[0-9]+$" | head -1 || true)
+          if [ -z "$last" ]; then
+            version="$line.0"
           else
-            echo "new=true" >> "$GITHUB_OUTPUT"
+            version="$line.$(( ${last##*.} + 1 ))"
           fi
+          new=true
+          # Skip pushes that change nothing that goes into the jars (a manual run always releases).
+          if [ -n "$last" ] && [ "${{ github.event_name }}" != "workflow_dispatch" ] \
+              && git diff --quiet "$last" HEAD -- common fabric neoforge buildSrc build.gradle settings.gradle gradle.properties gradle; then
+            new=false
+            echo "Nothing in the mod changed since $last: no release."
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "last=$last" >> "$GITHUB_OUTPUT"
+          echo "mc=$mc" >> "$GITHUB_OUTPUT"
+          echo "new=$new" >> "$GITHUB_OUTPUT"
+          echo "Releasing $version (previous: ${last:-none}): $new"
 
       - uses: actions/setup-java@v6
         if: steps.version.outputs.new == 'true'
@@ -67,15 +83,20 @@ jobs:
         if: steps.version.outputs.new == 'true'
         run: |
           chmod +x gradlew
-          ./gradlew build --console=plain
+          ./gradlew build --console=plain -Pversion=${{ steps.version.outputs.version }}
 
       - name: Release notes
         if: steps.version.outputs.new == 'true'
         run: |
-          # The CHANGELOG.md section for this version ("## 1.0.0 ..." up to the next "## ").
+          # The CHANGELOG.md section for this exact version ("## 1.1.0 ..." up to the next "## "), if written...
           awk -v v="${{ steps.version.outputs.version }}" '
-            /^## / { inside = (index($0, "## " v) == 1 || index($0, "## [" v "]") == 1); next }
+            /^## / { inside = ($0 == "## " v || index($0, "## " v " ") == 1 || index($0, "## [" v "]") == 1); next }
             inside { print }' CHANGELOG.md > release-notes.md
+          # ...otherwise the commits since the previous release that touched the mod.
+          if [ ! -s release-notes.md ] && [ -n "${{ steps.version.outputs.last }}" ]; then
+            git log --no-merges --pretty='- %s' "${{ steps.version.outputs.last }}..HEAD" \
+              -- common fabric neoforge buildSrc build.gradle settings.gradle gradle.properties gradle > release-notes.md
+          fi
           if [ ! -s release-notes.md ]; then echo "See CHANGELOG.md." > release-notes.md; fi
           cat release-notes.md
 
