@@ -121,6 +121,69 @@ public final class LazyChestTests {
         helper.succeed();
     }
 
+    /**
+     * A chest saved by Minecraft 1.21.1 (no DataVersion, decision 94) loads with its stacks upgraded: the old
+     * enchantment and JSON name formats, a renamed item (chain), the label and a pinned front icon. Saved again, a
+     * label that looks like JSON ({@code [Ores]}) stays as it is.
+     */
+    public static void oldWorldChestUpgrades(GameTestHelper helper) {
+        LazyChestBlockEntity chest = placeChest(helper);
+        CompoundTag saved = chest.saveWithoutMetadata(helper.getLevel().registryAccess());
+        saved.remove(com.lazystorage.chest.OldSaves.VERSION_TAG);
+
+        CompoundTag sword = new CompoundTag();
+        sword.putInt("Slot", 0);
+        sword.putString("id", "minecraft:diamond_sword");
+        sword.putInt("count", 1);
+        CompoundTag levels = new CompoundTag();
+        levels.putInt("minecraft:mending", 1);
+        CompoundTag enchantments = new CompoundTag();
+        enchantments.put("levels", levels);
+        enchantments.putBoolean("show_in_tooltip", true);
+        CompoundTag components = new CompoundTag();
+        components.put("minecraft:enchantments", enchantments);
+        components.putString("minecraft:custom_name", "{\"text\":\"Bob\"}");
+        sword.put("components", components);
+        CompoundTag chain = new CompoundTag();
+        chain.putInt("Slot", 1);
+        chain.putString("id", "minecraft:chain");
+        chain.putInt("count", 5);
+        ListTag items = new ListTag();
+        items.add(sword);
+        items.add(chain);
+        saved.put("Items", items);
+        saved.putString("CustomName", "{\"text\":\"[Ores]\"}");
+        CompoundTag icon = (CompoundTag) FrontIcon.CODEC.encodeStart(
+                helper.getLevel().registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE),
+                FrontIcon.of(FrontIcon.Mode.PINNED, new ItemStack(Items.STONE))).getOrThrow();
+        CompoundTag oldIcon = new CompoundTag();
+        oldIcon.putString("id", "minecraft:chain");
+        oldIcon.putInt("count", 1);
+        icon.put("item", oldIcon);
+        saved.put("FrontIcon", icon);
+
+        LazyChestBlockEntity copy = new LazyChestBlockEntity(chest.getBlockPos(), chest.getBlockState());
+        TestBlocks.load(helper, copy, saved);
+        ItemStack loadedSword = copy.getItem(0);
+        var mending = helper.getLevel().registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
+                .getOrThrow(net.minecraft.world.item.enchantment.Enchantments.MENDING);
+        helper.assertTrue(loadedSword.is(Items.DIAMOND_SWORD), "the sword survived");
+        helper.assertValueEqual(net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(mending, loadedSword), 1,
+                "with its Mending");
+        helper.assertValueEqual(loadedSword.getHoverName().getString(), "Bob", "and its name");
+        assertSlot(helper, copy, 1, Items.IRON_CHAIN, 5);
+        helper.assertValueEqual(copy.getCustomName().getString(), "[Ores]", "the label");
+        helper.assertTrue(copy.frontIcon().pinned().is(Items.IRON_CHAIN), "the pinned icon, renamed too");
+
+        CompoundTag again = copy.saveWithoutMetadata(helper.getLevel().registryAccess());
+        LazyChestBlockEntity reloaded = new LazyChestBlockEntity(chest.getBlockPos(), chest.getBlockState());
+        TestBlocks.load(helper, reloaded, again);
+        helper.assertValueEqual(reloaded.getCustomName().getString(), "[Ores]", "a [label] isn't read as JSON once saved");
+        helper.assertValueEqual(reloaded.getItem(0).getHoverName().getString(), "Bob", "items keep their names");
+        assertSlot(helper, reloaded, 1, Items.IRON_CHAIN, 5);
+        helper.succeed();
+    }
+
     /** A save with items beyond the current capacity (e.g. the per-pearl size changed) grows to fit, never deletes. */
     public static void loadGrowsToFitOldSaves(GameTestHelper helper) {
         LazyChestBlockEntity chest = placeChest(helper);

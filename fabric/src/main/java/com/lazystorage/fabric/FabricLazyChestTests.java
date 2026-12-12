@@ -26,6 +26,11 @@ public class FabricLazyChestTests {
     }
 
     @GameTest(structure = STRUCTURE, maxTicks = 100)
+    public void oldWorldChestUpgrades(GameTestHelper helper) {
+        LazyChestTests.oldWorldChestUpgrades(helper);
+    }
+
+    @GameTest(structure = STRUCTURE, maxTicks = 100)
     public void loadGrowsToFitOldSaves(GameTestHelper helper) {
         LazyChestTests.loadGrowsToFitOldSaves(helper);
     }

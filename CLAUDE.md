@@ -165,6 +165,10 @@ python scripts/gen_wiki_items.py         # regenerate the wiki's item pictures (
   the slots underneath.
 - **Popups drawn over slots start a new GUI stratum** (`graphics.nextStratum()`). The GUI has no z heights any more;
   later strata draw over earlier ones, slot counts included. See `ItemPicker.render`.
+- **Vanilla never data-fixes our block entities' contents** (only block entities and components it knows). Our block
+  entities save a `DataVersion`; read saved stacks through `chest/OldSaves` (raw tag → vanilla's `item_stack` fixer
+  → codec), and use `OldSaves.LENIENT_STACK` for stacks inside our own components (SPEC decision 94). Test with a
+  hand-built old-format tag (`LazyChestTests.oldWorldChestUpgrades`).
 - **Item stacks can't be created while datapacks reload** ("Components not bound yet"). Keep the `Item` and build the
   stack on demand (see `routing/Category.icon()`).
 - **Fabric item tint sources** register through `ItemTintSources.ID_MAPPER` (access widener); NeoForge has

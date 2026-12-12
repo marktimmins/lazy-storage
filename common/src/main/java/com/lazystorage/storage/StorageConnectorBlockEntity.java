@@ -247,6 +247,7 @@ public class StorageConnectorBlockEntity extends BlockEntity implements NetworkM
     @Override
     protected void saveAdditional(ValueOutput output) {
         super.saveAdditional(output);
+        com.lazystorage.chest.OldSaves.writeVersion(output);
         if (controllerPos != null) {
             output.putLong("Controller", controllerPos.asLong());
         }

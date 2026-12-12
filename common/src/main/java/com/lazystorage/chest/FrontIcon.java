@@ -44,7 +44,7 @@ public record FrontIcon(Mode mode, ItemStack pinned) {
 
     public static final Codec<FrontIcon> CODEC = RecordCodecBuilder.create(i -> i.group(
             Mode.CODEC.optionalFieldOf("mode", Mode.AUTO).forGetter(FrontIcon::mode),
-            ItemStack.OPTIONAL_CODEC.optionalFieldOf("item", ItemStack.EMPTY).forGetter(FrontIcon::pinned)
+            OldSaves.LENIENT_STACK.optionalFieldOf("item", ItemStack.EMPTY).forGetter(FrontIcon::pinned)
     ).apply(i, FrontIcon::of));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, FrontIcon> STREAM_CODEC = StreamCodec.composite(

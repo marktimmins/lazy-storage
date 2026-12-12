@@ -176,9 +176,12 @@ public class LazyConfigScreen extends Screen {
             @Override
             public void insertText(String input) {
                 String before = getValue();
+                int cursor = getCursorPosition();
                 super.insertText(input);
                 if (!getValue().matches("-?[0-9]*\\.?[0-9]*")) { // numbers only (EditBox lost its filter in 1.21.9)
                     setValue(before);
+                    setCursorPosition(cursor); // setValue jumps to the end
+                    setHighlightPos(cursor);
                 }
             }
         };

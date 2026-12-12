@@ -38,7 +38,15 @@ public record PlaceRecipePayload(Identifier recipe, boolean max) implements Cust
         player.level().getServer().getRecipeManager().byKey(ResourceKey.create(Registries.RECIPE, payload.recipe()))
                 .filter(holder -> holder.value() instanceof CraftingRecipe)
                 .filter(holder -> !holder.value().placementInfo().isImpossibleToPlace())
-                .ifPresent(holder -> menu.handlePlacement(payload.max(), player.isCreative(), holder, player.level(),
-                        player.getInventory()));
+                .ifPresent(holder -> {
+                    var action = menu.handlePlacement(payload.max(), player.isCreative(), holder, player.level(),
+                            player.getInventory());
+                    // Like vanilla's recipe book: what's missing shows as a ghost recipe in the grid.
+                    if (action == net.minecraft.world.inventory.RecipeBookMenu.PostPlaceAction.PLACE_GHOST_RECIPE
+                            && !holder.value().display().isEmpty()) {
+                        player.connection.send(new net.minecraft.network.protocol.game.ClientboundPlaceGhostRecipePacket(
+                                menu.containerId, holder.value().display().getFirst()));
+                    }
+                });
     }
 }

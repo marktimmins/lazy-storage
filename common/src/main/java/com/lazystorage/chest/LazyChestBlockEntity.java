@@ -841,17 +841,23 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
             resize();
             return;
         }
+        // Read the raw tags, so stacks from an older Minecraft can be upgraded first (decision 94).
+        int from = OldSaves.version(input);
+        var ops = input.lookup().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
+        var rawList = CompoundTag.CODEC.listOf();
         pendingSpill.clear();
-        input.listOrEmpty(SPILL_TAG, ItemStack.CODEC).stream().forEach(pendingSpill::add);
+        for (CompoundTag raw : input.read(SPILL_TAG, rawList).orElse(List.of())) {
+            readStack(ops, raw, from).ifPresent(pendingSpill::add);
+        }
         java.util.TreeMap<Integer, ItemStack> saved = new java.util.TreeMap<>();
-        list.get().stream().forEach(entry -> {
-            int slot = slotOf(entry);
-            ItemStack stack = entry.read(ItemStack.MAP_CODEC).orElse(ItemStack.EMPTY);
+        for (CompoundTag raw : input.read(ITEMS_TAG, rawList).orElse(List.of())) {
+            int slot = slotOf(raw);
+            ItemStack stack = readStack(ops, raw, from).orElse(ItemStack.EMPTY);
             if (slot >= 0 && !stack.isEmpty()) {
-                entry.getInt(BIG_COUNT_TAG).ifPresent(stack::setCount);
+                raw.getInt(BIG_COUNT_TAG).ifPresent(stack::setCount);
                 saved.put(slot, stack);
             }
-        });
+        }
         // Saves from before the layout was recorded used the default settings.
         int[] layout = input.getIntArray(LAYOUT_TAG).orElse(new int[0]);
         int savedMultiplier = layout.length > 0 ? layout[0] : defaultMultiplier(stackTier);
@@ -949,9 +955,23 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
     }
 
     /** Saves from early development builds (before int slots) used vanilla's unsigned-byte slot index. */
-    private static int slotOf(ValueInput entry) {
-        int slot = entry.getIntOr("Slot", -1);
-        return slot < -1 ? slot & 255 : slot; // a negative byte: slots 128-255 of an old byte-slot save
+    private static int slotOf(CompoundTag entry) {
+        net.minecraft.nbt.Tag slot = entry.get("Slot");
+        if (slot instanceof net.minecraft.nbt.ByteTag b) {
+            return b.value() & 255; // slots 128-255 of an old byte-slot save are negative bytes
+        }
+        return entry.getIntOr("Slot", -1);
+    }
+
+    /** A saved stack, upgraded from the Minecraft version that saved it; empty if it can't be read. */
+    private java.util.Optional<ItemStack> readStack(net.minecraft.resources.RegistryOps<net.minecraft.nbt.Tag> ops,
+                                                    CompoundTag raw, int from) {
+        var result = ItemStack.CODEC.parse(ops, OldSaves.fixItem(raw, from));
+        if (result.isError()) {
+            LazyStorage.LOG.warn("Lazy Chest at {}: couldn't read a saved item {}: {}", worldPosition, raw,
+                    result.error().map(Object::toString).orElse(""));
+        }
+        return result.result();
     }
 
     private void saveItems(ValueOutput output) {
@@ -979,6 +999,7 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
     @Override
     protected void saveAdditional(ValueOutput output) {
         super.saveAdditional(output);
+        OldSaves.writeVersion(output);
         writeSettings(output);
         output.discard("CustomName");
         output.storeNullable("CustomName", ComponentSerialization.CODEC, customName);
@@ -1058,6 +1079,7 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, registries);
+        OldSaves.writeVersion(output); // so names aren't read as 1.21.1's JSON
         writeSettings(output);
         output.storeNullable("CustomName", ComponentSerialization.CODEC, customName);
         output.store(DISPLAY_ICON_TAG, ItemStack.OPTIONAL_CODEC, displayIcon);

@@ -12,6 +12,12 @@ Everything a server owner or modpack maker should know before running Lazy Stora
 - Optional, client-side only: JEI or REI (and EMI on 1.21.1) (recipe transfer), Jade or WTHIT (block tooltips), and on Fabric Mod
   Menu (opens the settings screen).
 
+## Moving a world to a newer Minecraft
+
+A world from Minecraft 1.21.1 can be opened on 26.3 with the 26.3 version of Lazy Storage. Chest contents, labels,
+front icons, filters and links come along, and stored items are upgraded like vanilla's own (renamed items,
+enchantments, names). As with any upgrade, back the world up first.
+
 ## Settings
 
 The balance settings (link range, chest size, stack multipliers, Sort All speed) are in
