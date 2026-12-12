@@ -29,10 +29,10 @@ Guidance for Claude (and other contributors) working on **Lazy Storage**, a Mine
 | | |
 |---|---|
 | Mod id / package | `lazystorage` / `com.lazystorage` |
-| Minecraft | 1.21.1 (Mojang mappings + Parchment). Later: port up to latest, backport 1.20.1 only on demand. |
+| Minecraft | 26.3 on this branch (unobfuscated: Minecraft's own names, no Parchment, no remapping). 1.21.1 lives on its own branch (SPEC decision 92). Backport 1.20.1 only on demand. |
 | Loaders | NeoForge 21.1 and Fabric (Loader 0.16 + Fabric API). No Forge. |
-| Java | 21 (Temurin). If `./gradlew` can't find Java, set `JAVA_HOME` to a JDK 21 install. |
-| Template | [MultiLoader-Template](https://github.com/jaredlll08/MultiLoader-Template), 1.21.1 branch |
+| Java | 25 (Temurin). If `./gradlew` can't find Java, set `JAVA_HOME` to a JDK 25 install. |
+| Template | [MultiLoader-Template](https://github.com/jaredlll08/MultiLoader-Template), 26.3 branch (shared build logic in `build-logic/`) |
 | Licence | MIT |
 
 ## Layout
@@ -40,7 +40,7 @@ Guidance for Claude (and other contributors) working on **Lazy Storage**, a Mine
 | Path | Contents |
 |---|---|
 | `common/` | ~all code, all assets and data. Vanilla code only: **no loader imports**. |
-| `fabric/`, `neoforge/` | Entry points, platform-service implementations, client hooks, GameTest holders |
+| `fabric/`, `neoforge/` | Entry points, platform-service implementations, client hooks, GameTest holders (Fabric: one `Fabric<Class>` per test class; NeoForge: one `NeoForgeGameTests` list) |
 | `common/.../platform/services/IPlatformHelper.java` | Loader abstraction (menu types with open data, opening menus, sending packets, BE types, creative tabs). Implemented per loader and loaded via `META-INF/services`. |
 | `common/.../registry/ModRegistry.java` | All registration, called from each loader in this order: data components → blocks → items → block entities → menus → creative tabs |
 | `common/.../routing/` | Routing rules (SPEC 5): `StorageRules` (role, filters, priority) on every `NetworkMember`, `FilterEntry`, datapack `Categories`, the rules editor menu. The insertion order itself is `StorageNetwork.insertionOrder`. |
@@ -48,7 +48,7 @@ Guidance for Claude (and other contributors) working on **Lazy Storage**, a Mine
 | `common/.../block/`, `item/` | The blocks and items themselves (placement, use, tooltips) |
 | `common/.../chest/` | Lazy Chest logic: block entity, menu, upgrades component, front icon, sort rules, colours |
 | `common/.../storage/` | Storage network: controller (links), `NetworkMember` (anything linkable: Lazy Chest, Connector), `NetworkStorage` (any inventory: `LazyChestStorage`, loader `FabricItemStorage` / `NeoForgeItemStorage` via `IPlatformHelper.findItemStorage`), `StorageNetwork` (merged view, routing, built fresh per operation), `SortAllJob` (Sort All, ticked by the controller), `Smelters` (connectors on furnaces, serviced by the controller each second; `SmelterStatus` for the Smelters tab; `RecipeIndex` answers "can this furnace cook it"), terminal menu |
-| `common/.../integration/` | Recipe viewers: `RecipeViewerSupport` (shared, no viewer imports), `jei/`, `emi/`. REI's plugin is in `common/src/rei/java` (compiled by each loader against its REI build; NeoForge adds an annotated subclass). Fabric loads them via `fabric.mod.json` entrypoints. Jade/WTHIT: `BlockInfo` (shared lines) plus plugins in `common/src/overlay/java`, compiled by each loader like REI's (Jade: `@WailaPlugin` + Fabric `jade` entrypoint; WTHIT: `waila_plugins.json`). |
+| `common/.../integration/` | Recipe viewers: `RecipeViewerSupport` (shared, no viewer imports), `jei/` (EMI has no build after 1.21.1, so it's gone on 26.x). Clients don't know recipes, so the terminal has its own `client/TerminalRecipeBook` and viewers' "+" sends `PlaceRecipePayload` (recipe id). REI's plugin is in `common/src/rei/java` (compiled by each loader against its REI build; NeoForge adds an annotated subclass). Fabric loads them via `fabric.mod.json` entrypoints. Jade/WTHIT: `BlockInfo` (shared lines) plus plugins in `common/src/overlay/java`, compiled by each loader like REI's (Jade: `@WailaPlugin` + Fabric `jade` entrypoint; WTHIT: `waila_plugins.json`). |
 | `common/.../client/` | Screens, renderers, colour providers (registered by each loader's client entry point) |
 | `common/src/stubs/` | Compile-only copies of optional mods' API annotations (e.g. Mouse Tweaks' `@MouseTweaksDisableWheelTweak`), built by `:common:compileStubs` and never packaged |
 | `common/.../network/` | Custom payloads (registered in both loader entry points). S2C payload handlers live in `client/ClientPayloadHandlers`. |
@@ -68,12 +68,12 @@ Guidance for Claude (and other contributors) working on **Lazy Storage**, a Mine
 python scripts/gen_test_holders.py       # regenerate both loaders' GameTest holders
 python scripts/gen_textures.py           # regenerate all textures
 python scripts/gen_icon.py               # regenerate the mod icon (in-game 128px + docs/publishing 512px)
-python scripts/check_remap.py            # check the built Fabric jar for remapping problems (also runs in CI)
+python scripts/check_remap.py            # check the built Fabric jar for remapping problems (CI; can't fail on 26.x, kept for 1.21.1)
 python scripts/gen_wiki_items.py         # regenerate the wiki's item pictures (docs/wiki/images/items) from the textures
 ```
 
-- Dev clients load one recipe viewer, picked by `dev_recipe_viewer` in `gradle.properties` (`jei`, `emi`, `rei`,
-  `none`), or per run: `./gradlew :fabric:runClient -Pdev_recipe_viewer=emi`. Likewise `dev_info_overlay` (`jade`, `wthit`,
+- Dev clients load one recipe viewer, picked by `dev_recipe_viewer` in `gradle.properties` (`jei`, `rei`,
+  `none`), or per run: `./gradlew :fabric:runClient -Pdev_recipe_viewer=rei`. Likewise `dev_info_overlay` (`jade`, `wthit`,
   `none`) picks the block info overlay. GameTest runs never load an overlay.
 
 - Don't run `runServer` without asking. It needs the Mojang EULA accepted (`eula=true`), which is the maintainer's
@@ -91,8 +91,8 @@ python scripts/gen_wiki_items.py         # regenerate the wiki's item pictures (
 - `ServerConfig.runWith(values, body)` runs a test body under other settings; use it only around synchronous code
   (never around `succeedWhen` / sequences). NeoForge GameTests run in `neoforge/build/gametest`, so they never read
   the dev client's config.
-- Each loader needs an annotated holder: NeoForge uses `@GameTestHolder` + `@PrefixGameTestTemplate(false)`, and
-  Fabric uses `FabricGameTest` + the `fabric-gametest` entrypoint. **Don't edit the holders by hand.** Run
+- Each loader needs a holder: GameTests are data-driven, so NeoForge registers each test as a `TEST_FUNCTION` plus a
+  `FunctionGameTestInstance` (`NeoForgeGameTests`), and Fabric uses `@GameTest` methods + the `fabric-gametest` entrypoint. **Don't edit the holders by hand.** Run
   `python scripts/gen_test_holders.py` after adding, removing or renaming a test or test class. It regenerates
   every holder and the Fabric entrypoint list.
 - Run both loaders' GameTests before saying something works. The maintainer's playtests cover visuals; GameTests cover
@@ -122,17 +122,16 @@ python scripts/gen_wiki_items.py         # regenerate the wiki's item pictures (
   `common/src/main/resources/META-INF/accesstransformer.cfg` (NeoForge) and
   `common/src/main/resources/lazystorage.accesswidener` (Fabric). Note that NeoForge's own sources already make
   some members public that vanilla doesn't, so check the *vanilla* sources jar when deciding.
-- **World rendering hooks:** Fabric `WorldRenderEvents.AFTER_TRANSLUCENT` and NeoForge
-  `RenderLevelStageEvent` stage `AFTER_PARTICLES`. Both run inside `LevelRenderer.renderLevel` with the view
-  rotation on RenderSystem's model-view stack, so draw with a fresh `PoseStack` and camera-relative positions
-  (see `client/LinkHighlights`).
-- **Drawing through walls:** `RenderStateShard.NO_DEPTH_TEST` is a no-op in vanilla (it assumes depth testing is
-  already off). Wrap the `endBatch` in `RenderSystem.disableDepthTest()` / `enableDepthTest()`. Use `MAIN_TARGET`,
-  not `ITEM_ENTITY_TARGET`, so Fabulous graphics doesn't depth-composite it away.
+- **World outlines (links, Locate):** use vanilla gizmos, added each client tick (Fabric
+  `ClientTickEvents.END_CLIENT_TICK`, NeoForge `ClientTickEvent.Post`):
+  `Gizmos.cuboid(aabb, GizmoStyle.stroke(argb, width)).setAlwaysOnTop()` draws through walls. See `client/LinkHighlights`.
+- **Block entity renderers are extract-then-submit:** copy what you need into a `BlockEntityRenderState` in
+  `extractRenderState`, then draw only from that state in `submit` (see `client/LazyChestRenderer`). Block render layers
+  come from the texture's transparency; there's no render-layer registration any more.
 - **Unicode symbols in the GUI** (e.g. ⌨) often only exist in the tiny fallback font. Draw small icons as pixel
   art with `GuiGraphics.fill` (see the pencil in `LazyChestScreen` and the keyboard in `ControllerScreen`).
 - To check a vanilla signature, unzip from
-  `common/build/moddev/artifacts/vanilla-1.21.1-*-minecraft-sources.jar` (NeoForge sources live in the Gradle
+  `common/build/moddev/artifacts/vanilla-26.3-*-sources.jar` (NeoForge sources live in the Gradle
   cache). Do this before guessing.
 - **Network links are two-sided.** The controller stores chest positions, and each chest stores
   `controllerPos`. A link only counts when both agree. `StorageControllerBlockEntity.network()` skips unloaded
@@ -157,15 +156,19 @@ python scripts/gen_wiki_items.py         # regenerate the wiki's item pictures (
   block-entity interface). In dev everything uses Mojang names, but the released Fabric jar remaps Minecraft's names
   (`method_11016`) and not ours, so the inherited method stops matching: `AbstractMethodError` in real installs only,
   and GameTests can't see it. Implement interface methods explicitly (`NetworkMember.memberPos()`).
-  `scripts/check_remap.py` checks the built jar.
+  `scripts/check_remap.py` checks the built jar. (26.x isn't obfuscated, so this can't happen there, but keep the habit
+  for the 1.21.1 branch.)
 - **Mod jars built with a newer Fabric Loom fail the Fabric build** ("Mod was built with a newer version of Loom").
   Check a dependency's `Fabric-Loom-Version` manifest entry before bumping it (that's why JEI is pinned, SPEC decision 47).
 - **A widget registered with `addWidget`/`addRenderableWidget` takes clicks whenever `visible` is true, drawn or not.**
   Popups (e.g. `ItemPicker`'s search box) must set `visible = false` while closed, or they silently swallow clicks on
   the slots underneath.
-- **Popups drawn over slots go at z 400 (`ItemPicker.POPUP_Z`).** Slot contents are drawn at z 100 and stack counts
-  200 above that, so a popup at 300 loses to the count text. Also `graphics.flush()` before drawing one. See
-  `ItemPicker.render`.
+- **Popups drawn over slots start a new GUI stratum** (`graphics.nextStratum()`). The GUI has no z heights any more;
+  later strata draw over earlier ones, slot counts included. See `ItemPicker.render`.
+- **Item stacks can't be created while datapacks reload** ("Components not bound yet"). Keep the `Item` and build the
+  stack on demand (see `routing/Category.icon()`).
+- **Fabric item tint sources** register through `ItemTintSources.ID_MAPPER` (access widener); NeoForge has
+  `RegisterColorHandlersEvent.ItemTintSources`.
 - **Terminal slot order matches vanilla's crafting table** (result 0, grid 1-9, inventory 10-45). The recipe book
   and recipe viewers rely on it.
 

@@ -11,7 +11,7 @@ import com.lazystorage.routing.StorageRulesMenu;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
@@ -250,16 +250,16 @@ public class LazyChestMenu extends AbstractContainerMenu {
     // ---- clicks -------------------------------------------------------------------------------------------------
 
     @Override
-    public void clicked(int slotId, int button, ClickType clickType, Player player) {
+    public void clicked(int slotId, int button, ContainerInput clickType, Player player) {
         if (slotId == iconSlotIndex()) {
-            if (chest != null && clickType == ClickType.PICKUP) {
+            if (chest != null && clickType == ContainerInput.PICKUP) {
                 clickIcon(button);
             }
             return; // never takes or holds items
         }
         boolean viewSlot = slotId >= 0 && slotId < viewSlots();
-        boolean handled = clickType == ClickType.PICKUP || clickType == ClickType.QUICK_MOVE
-                || clickType == ClickType.SWAP || clickType == ClickType.THROW;
+        boolean handled = clickType == ContainerInput.PICKUP || clickType == ContainerInput.QUICK_MOVE
+                || clickType == ContainerInput.SWAP || clickType == ContainerInput.THROW;
         if (viewSlot && handled) {
             ViewSlot slot = (ViewSlot) slots.get(slotId);
             if (chest != null && slot.isActive() && validButton(clickType, button)) {
@@ -274,7 +274,7 @@ public class LazyChestMenu extends AbstractContainerMenu {
      * The buttons vanilla's own click handling accepts. A modified client can send anything; without this a hotbar
      * swap with button 41 would delete the items and 36-39 would put any stack into the armour slots.
      */
-    private static boolean validButton(ClickType clickType, int button) {
+    private static boolean validButton(ContainerInput clickType, int button) {
         return switch (clickType) {
             case SWAP -> button >= 0 && button < Inventory.getSelectionSize() || button == Inventory.SLOT_OFFHAND;
             case PICKUP, THROW -> button == 0 || button == 1;
@@ -314,7 +314,7 @@ public class LazyChestMenu extends AbstractContainerMenu {
      *     <li>number keys swap with the hotbar, Q drops one (Ctrl + Q a stack)</li>
      * </ul>
      */
-    private void clickView(int group, int button, ClickType clickType, Player player) {
+    private void clickView(int group, int button, ContainerInput clickType, Player player) {
         ItemStack shown = chest.groupDisplay(group);
         int stack = shown.isEmpty() ? 0 : Math.min(shown.getCount(), shown.getMaxStackSize());
         ItemStack carried = getCarried();
@@ -369,7 +369,7 @@ public class LazyChestMenu extends AbstractContainerMenu {
             }
             case THROW -> {
                 if (carried.isEmpty() && !shown.isEmpty()) {
-                    player.drop(chest.removeFromGroup(group, button == 1 ? stack : 1), true);
+                    player.drop(chest.removeFromGroup(group, button == 1 ? stack : 1), true, net.minecraft.util.Prediction.PREDICTED);
                 }
             }
             default -> {

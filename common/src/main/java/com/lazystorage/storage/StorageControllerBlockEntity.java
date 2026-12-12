@@ -1,5 +1,8 @@
 package com.lazystorage.storage;
 
+import net.minecraft.core.component.DataComponentGetter;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import com.lazystorage.chest.LazyChestBlockEntity;
 import com.lazystorage.registry.ModRegistry;
 import net.minecraft.core.BlockPos;
@@ -288,8 +291,10 @@ public class StorageControllerBlockEntity extends BlockEntity {
                 ServerPlayer player = level.getServer().getPlayerList().getPlayer(done.starter());
                 if (player != null) {
                     player.sendSystemMessage(done.report());
-                    player.playNotifySound(net.minecraft.sounds.SoundEvents.PLAYER_LEVELUP,
-                            net.minecraft.sounds.SoundSource.BLOCKS, 0.3f, 1.6f);
+                    player.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(
+                            net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(net.minecraft.sounds.SoundEvents.PLAYER_LEVELUP),
+                            net.minecraft.sounds.SoundSource.BLOCKS,
+                            player.getX(), player.getY(), player.getZ(), 0.3f, 1.6f, player.getRandom().nextLong()));
                 }
             }
         }
@@ -298,14 +303,15 @@ public class StorageControllerBlockEntity extends BlockEntity {
     // ---- persistence ------------------------------------------------------------------------------------------
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
         links.clear();
-        for (long packed : tag.getLongArray("Links")) {
+        for (long packed : input.read("Links", com.mojang.serialization.Codec.LONG_STREAM).map(java.util.stream.LongStream::toArray)
+                .orElse(new long[0])) {
             links.add(BlockPos.of(packed));
         }
-        rangeTier = Math.max(0, Math.min(tag.getInt("RangeTier"), ControllerUpgrades.MAX_RANGE_TIER));
-        owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
+        rangeTier = Math.max(0, Math.min(input.getIntOr("RangeTier", 0), ControllerUpgrades.MAX_RANGE_TIER));
+        owner = input.read("Owner", net.minecraft.core.UUIDUtil.CODEC).orElse(null);
     }
 
     @Nullable
@@ -324,18 +330,16 @@ public class StorageControllerBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putLongArray("Links", links.stream().mapToLong(BlockPos::asLong).toArray());
-        tag.putInt("RangeTier", rangeTier);
-        if (owner != null) {
-            tag.putUUID("Owner", owner);
-        }
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        output.store("Links", com.mojang.serialization.Codec.LONG_STREAM, links.stream().mapToLong(BlockPos::asLong));
+        output.putInt("RangeTier", rangeTier);
+        output.storeNullable("Owner", net.minecraft.core.UUIDUtil.CODEC, owner);
     }
 
     /** Upgrades travel with the controller item (links don't: a re-placed controller starts unlinked). */
     @Override
-    protected void applyImplicitComponents(DataComponentInput input) {
+    protected void applyImplicitComponents(DataComponentGetter input) {
         super.applyImplicitComponents(input);
         rangeTier = input.getOrDefault(ModRegistry.CONTROLLER_UPGRADES, ControllerUpgrades.DEFAULT).rangeTier();
     }
@@ -351,8 +355,8 @@ public class StorageControllerBlockEntity extends BlockEntity {
 
     @Override
     @SuppressWarnings("deprecation")
-    public void removeComponentsFromTag(CompoundTag tag) {
-        super.removeComponentsFromTag(tag);
-        tag.remove("RangeTier");
+    public void removeComponentsFromTag(ValueOutput output) {
+        super.removeComponentsFromTag(output);
+        output.discard("RangeTier");
     }
 }

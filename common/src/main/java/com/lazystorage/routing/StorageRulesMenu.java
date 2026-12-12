@@ -11,7 +11,7 @@ import com.lazystorage.storage.StorageConnectorBlockEntity;
 import com.lazystorage.storage.StorageControllerBlockEntity;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Inventory;
@@ -244,7 +244,7 @@ public class StorageRulesMenu extends AbstractContainerMenu {
         if (entry == null || entry.kind() != FilterEntry.Kind.CATEGORY) {
             return entry;
         }
-        ResourceLocation id = ResourceLocation.tryParse(entry.value());
+        Identifier id = Identifier.tryParse(entry.value());
         if (id != null && Categories.get(id) != null) {
             return entry;
         }
@@ -300,8 +300,8 @@ public class StorageRulesMenu extends AbstractContainerMenu {
         if (controller != null) {
             return !controller.isRemoved() && controller.isLinked(be.getBlockPos())
                     && Objects.equals(member.controllerPos(), controller.getBlockPos())
-                    && player.canInteractWithBlock(controller.getBlockPos(), 4.0);
+                    && player.isWithinBlockInteractionRange(controller.getBlockPos(), 4.0);
         }
-        return player.canInteractWithBlock(be.getBlockPos(), 4.0);
+        return player.isWithinBlockInteractionRange(be.getBlockPos(), 4.0);
     }
 }

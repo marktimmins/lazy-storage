@@ -9,7 +9,7 @@ import com.lazystorage.integration.BlockInfo;
 import com.lazystorage.storage.StorageConnectorBlockEntity;
 import com.lazystorage.storage.StorageControllerBlockEntity;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.IBlockComponentProvider;
 import snownee.jade.api.IServerDataProvider;
@@ -44,7 +44,7 @@ public class LazyJadePlugin implements IWailaPlugin {
     private enum Provider implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
         INSTANCE;
 
-        private static final ResourceLocation UID = LazyStorage.id("info");
+        private static final Identifier UID = LazyStorage.id("info");
 
         @Override
         public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
@@ -57,7 +57,7 @@ public class LazyJadePlugin implements IWailaPlugin {
         }
 
         @Override
-        public ResourceLocation getUid() {
+        public Identifier getUid() {
             return UID;
         }
     }

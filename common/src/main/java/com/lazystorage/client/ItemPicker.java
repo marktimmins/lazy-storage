@@ -1,9 +1,10 @@
 package com.lazystorage.client;
 
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -129,35 +130,31 @@ public final class ItemPicker {
     // ---- rendering --------------------------------------------------------------------------------------------
 
     /** A raised panel in the usual GUI grey with a dark outline, so it reads as a popup. */
-    public static void drawPanel(GuiGraphics graphics, int left, int top, int right, int bottom) {
+    public static void drawPanel(GuiGraphicsExtractor graphics, int left, int top, int right, int bottom) {
         graphics.fill(left - 1, top - 1, right + 1, bottom + 1, 0xFF000000);
         graphics.fill(left, top, right, bottom, 0xFFFFFFFF);
         graphics.fill(left + 1, top + 1, right, bottom, 0xFF555555);
         graphics.fill(left + 1, top + 1, right - 1, bottom - 1, PANEL_COLOR);
     }
 
-    /** Height popups are drawn at: above slot contents (z 100) and their stack counts (z 300). */
-    public static final int POPUP_Z = 400;
-
     /**
-     * Draws the popup above everything, with the hovered item's tooltip. At z 400 (tooltip height): slot contents are
-     * drawn at z 100 and their stack counts another 200 up, so anything at 300 or below loses to the counts.
+     * Draws the popup above everything, with the hovered item's tooltip. It starts a new GUI stratum, so it lands
+     * over the slots and their stack counts (since 1.21.6 the GUI has no z heights; later strata draw on top).
      */
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         if (!open) {
             return;
         }
-        graphics.flush(); // draw what's batched underneath first, so nothing from below lands on top of the panel
-        graphics.pose().pushPose();
-        graphics.pose().translate(0, 0, POPUP_Z);
+        graphics.nextStratum(); // over the slots and their counts
+        graphics.pose().pushMatrix();
         drawPanel(graphics, left, top, right, bottom);
         renderContents(graphics, mouseX, mouseY, partialTick);
-        graphics.pose().popPose();
+        graphics.pose().popMatrix();
     }
 
     /** The search box and grid only (for a screen that draws its own panel). */
-    public void renderContents(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        search.render(graphics, mouseX, mouseY, partialTick);
+    public void renderContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        search.extractRenderState(graphics, mouseX, mouseY, partialTick);
         int hovered = indexAt(mouseX, mouseY);
         // Every visible cell is drawn as a slot, filled or not, so the picker looks like an inventory.
         for (int cell = 0; cell < rows() * COLUMNS; cell++) {
@@ -168,23 +165,23 @@ public final class ItemPicker {
             if (index >= shown.size()) {
                 continue;
             }
-            graphics.renderItem(new ItemStack(shown.get(index)), x, y);
+            graphics.item(new ItemStack(shown.get(index)), x, y);
             if (index == hovered) {
                 graphics.fill(x, y, x + 16, y + 16, 0x80FFFFFF);
             }
         }
         if (shown.isEmpty()) {
-            graphics.drawString(font, Component.translatable("lazystorage.gui.rules.no_items"), gridLeft + 2, gridTop() + 5, 0xE0E0E0, true);
+            graphics.text(font, Component.translatable("lazystorage.gui.rules.no_items"), gridLeft + 2, gridTop() + 5, 0xFFE0E0E0, true);
         }
         if (hovered >= 0) {
             ItemStack stack = new ItemStack(shown.get(hovered));
-            graphics.renderComponentTooltip(font, List.of(stack.getHoverName(), pickHint.copy().withStyle(ChatFormatting.GRAY)),
+            graphics.setComponentTooltipForNextFrame(font, List.of(stack.getHoverName(), pickHint.copy().withStyle(ChatFormatting.GRAY)),
                     mouseX, mouseY);
         }
     }
 
     /** A vanilla-style slot: dark top-left edge, light bottom-right edge. (x, y) is the item position. */
-    private static void drawSlot(GuiGraphics graphics, int x, int y) {
+    private static void drawSlot(GuiGraphicsExtractor graphics, int x, int y) {
         graphics.fill(x - 1, y - 1, x + 17, y + 17, 0xFF373737);
         graphics.fill(x, y, x + 17, y + 17, 0xFFFFFFFF);
         graphics.fill(x, y, x + 16, y + 16, 0xFF8B8B8B);
@@ -201,7 +198,7 @@ public final class ItemPicker {
             if (button == 1) {
                 search.setValue("");
             }
-            search.mouseClicked(mouseX, mouseY, button);
+            search.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(mouseX, mouseY, new net.minecraft.client.input.MouseButtonInfo(button, 0)), false);
             search.setFocused(true);
             return true;
         }
@@ -221,7 +218,11 @@ public final class ItemPicker {
     }
 
     /** Typing goes to the search box, so e.g. "E" doesn't close the screen. Esc closes the popup. */
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+    public boolean keyPressed(KeyEvent event) {
+        int keyCode = event.key();
+        int scanCode = event.keycode();
+        int modifiers = event.modifiers();
+
         if (!open) {
             return false;
         }
@@ -230,7 +231,7 @@ public final class ItemPicker {
             return true;
         }
         if (search.isFocused()) {
-            search.keyPressed(keyCode, scanCode, modifiers);
+            search.keyPressed(event);
             return true;
         }
         return false;

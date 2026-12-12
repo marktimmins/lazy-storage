@@ -1,5 +1,8 @@
 package com.lazystorage.client;
 
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.KeyEvent;
 import com.lazystorage.network.RulesActionPayload;
 import com.lazystorage.network.RulesStatePayload;
 import com.lazystorage.platform.Services;
@@ -12,14 +15,14 @@ import com.lazystorage.routing.StorageRulesMenu;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
@@ -47,7 +50,7 @@ import java.util.List;
  */
 public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu> {
 
-    private static final ResourceLocation CHEST_BG = ResourceLocation.withDefaultNamespace("textures/gui/container/generic_54.png");
+    private static final Identifier CHEST_BG = Identifier.withDefaultNamespace("textures/gui/container/generic_54.png");
     private static final int PANEL_COLOR = 0xFFC6C6C6;
     private static final int GRID_LEFT = 8;
     /** Top of the filter grid in editor coordinates. */
@@ -242,7 +245,7 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
                     .build());
             rulesTab.active = false; // the open tab is shown pressed
         }
-        roleButton = addRenderableWidget(Button.builder(Component.empty(), b -> send(StorageRulesMenu.CYCLE_ROLE, hasShiftDown() ? -1 : 1, ""))
+        roleButton = addRenderableWidget(Button.builder(Component.empty(), b -> send(StorageRulesMenu.CYCLE_ROLE, minecraft.hasShiftDown() ? -1 : 1, ""))
                 .bounds(leftPos + 8, top + 31, 80, 14)
                 .build());
         modeButton = addRenderableWidget(Button.builder(Component.empty(), b -> send(StorageRulesMenu.TOGGLE_BLACKLIST, 0, ""))
@@ -368,19 +371,20 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
     // ---- rendering --------------------------------------------------------------------------------------------
 
     @Override
-    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractBackground(graphics, mouseX, mouseY, partialTick);
         // generic_54 pieces: the top edge, a plain strip tiled down the editor area, then the inventory part.
         int top = panelTop();
         int bottomStart = topPos + imageHeight - 96;
-        graphics.blit(CHEST_BG, leftPos, top, 0, 0, imageWidth, 4);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, CHEST_BG, leftPos, top, 0.0F, 0.0F, imageWidth, 4, 256, 256);
         for (int y = top + 4; y < bottomStart; y += 12) {
-            graphics.blit(CHEST_BG, leftPos, y, 0, 4, imageWidth, Math.min(12, bottomStart - y));
+            graphics.blit(RenderPipelines.GUI_TEXTURED, CHEST_BG, leftPos, y, 0.0F, 4.0F, imageWidth, Math.min(12, bottomStart - y), 256, 256);
         }
-        graphics.blit(CHEST_BG, leftPos, bottomStart, 0, 126, imageWidth, 96);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, CHEST_BG, leftPos, bottomStart, 0.0F, 126.0F, imageWidth, 96, 256, 256);
 
         if (itemsTab != null && rulesTab != null) {
-            graphics.renderItem(new ItemStack(ModRegistry.LAZY_CHEST), itemsTab.getX() + 2, itemsTab.getY() + 2);
-            graphics.renderItem(new ItemStack(Items.HOPPER), rulesTab.getX() + 2, rulesTab.getY() + 2);
+            graphics.item(new ItemStack(ModRegistry.LAZY_CHEST), itemsTab.getX() + 2, itemsTab.getY() + 2);
+            graphics.item(new ItemStack(Items.HOPPER), rulesTab.getX() + 2, rulesTab.getY() + 2);
         }
 
         if (filtersShown()) {
@@ -406,7 +410,7 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
                 isOverCheckbox(mouseX, mouseY, LOCK_Y, secondKey()), false);
     }
 
-    private void drawCheckbox(GuiGraphics graphics, int y, boolean checked, boolean hovered, boolean disabled) {
+    private void drawCheckbox(GuiGraphicsExtractor graphics, int y, boolean checked, boolean hovered, boolean disabled) {
         int x = leftPos + CHECKBOX_X;
         graphics.fill(x, y, x + 10, y + 10, hovered ? 0xFFFFFFFF : disabled ? 0xFF8B8B8B : 0xFF373737);
         graphics.fill(x + 1, y + 1, x + 9, y + 9, disabled ? 0xFFA8A8A8 : 0xFF8B8B8B);
@@ -415,7 +419,7 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
         }
     }
 
-    private void renderGrid(GuiGraphics graphics, int mouseX, int mouseY) {
+    private void renderGrid(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         List<FilterEntry> filters = rules().filters();
         int hovered = picker == Picker.NONE ? filterIndexAt(mouseX, mouseY) : -1;
         int first = gridScroll * GRID_COLUMNS;
@@ -426,12 +430,12 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
             FilterEntry entry = i < filters.size() ? filters.get(i) : null;
             drawSlot(graphics, x, y, entry == null ? 0xFF8B8B8B : kindColor(entry.kind()));
             if (entry != null) {
-                graphics.renderItem(iconFor(entry), x, y);
+                graphics.item(iconFor(entry), x, y);
             } else if (i == filters.size()) {
                 drawPlus(graphics, x + 5, y + 5, i == hovered); // where the next filter goes
             }
             if (i == hovered) {
-                renderSlotHighlight(graphics, x, y, 0);
+                SlotHighlight.front(graphics, x, y);
             }
         }
         if (maxGridScroll() > 0) {
@@ -451,7 +455,7 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
      * What the role does, in a recessed box where the filters would be for roles that don't use them. A Manual
      * storage has no priority or checkbox either, so its box starts higher up.
      */
-    private void drawRoleDescription(GuiGraphics graphics) {
+    private void drawRoleDescription(GuiGraphicsExtractor graphics) {
         int left = leftPos + GRID_LEFT - 1;
         int right = left + GRID_COLUMNS * 18;
         int top = panelTop() + (receivesItems() ? ADD_ROW_Y - 1 : MANUAL_AUTO_SORT_Y + 14);
@@ -465,26 +469,26 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
             if (y + font.lineHeight > bottom - 1) {
                 break;
             }
-            graphics.drawString(font, line, left + 4, y, 0x303030, false);
+            graphics.text(font, line, left + 4, y, 0xFF303030, false);
             y += font.lineHeight;
         }
     }
 
     /** A recessed box like a vanilla slot: dark top-left edge, white bottom-right edge. */
-    private static void drawInset(GuiGraphics graphics, int left, int top, int right, int bottom, int inside) {
+    private static void drawInset(GuiGraphicsExtractor graphics, int left, int top, int right, int bottom, int inside) {
         graphics.fill(left, top, right, bottom, 0xFF373737);
         graphics.fill(left + 1, top + 1, right, bottom, 0xFFFFFFFF);
         graphics.fill(left + 1, top + 1, right - 1, bottom - 1, inside);
     }
 
-    private void drawSlot(GuiGraphics graphics, int x, int y, int inside) {
+    private void drawSlot(GuiGraphicsExtractor graphics, int x, int y, int inside) {
         graphics.fill(x - 1, y - 1, x + 17, y + 17, 0xFF373737);
         graphics.fill(x, y, x + 17, y + 17, 0xFFFFFFFF);
         graphics.fill(x, y, x + 16, y + 16, inside);
     }
 
     /** A 6x6 "+" marking the next free filter slot. */
-    private static void drawPlus(GuiGraphics graphics, int x, int y, boolean hovered) {
+    private static void drawPlus(GuiGraphicsExtractor graphics, int x, int y, boolean hovered) {
         int color = hovered ? 0xFFFFFFFF : 0xFFB4B4B4;
         graphics.fill(x + 2, y, x + 4, y + 6, color);
         graphics.fill(x, y + 2, x + 6, y + 4, color);
@@ -523,39 +527,39 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
     }
 
     @Override
-    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         int top = -extra; // labels are drawn relative to topPos
-        graphics.drawString(font, font.substrByWidth(state().status(), 160).getString(), 8, top + 20,
-                state().status().getStyle().getColor() == null ? 0x404040 : state().status().getStyle().getColor().getValue(), false);
+        graphics.text(font, font.substrByWidth(state().status(), 160).getString(), 8, top + 20,
+                net.minecraft.util.ARGB.opaque(state().status().getStyle().getColor() == null ? 0x404040 : state().status().getStyle().getColor().getValue()), false);
         if (picker == Picker.NONE && smelterFeeds()) {
             // A Filtered smelter's stock limit (decision 88): "Keep in stock" ... - 128 +
-            graphics.drawString(font, Component.translatable("lazystorage.gui.rules.stock"), 8, top + 52, 0x404040, false);
+            graphics.text(font, Component.translatable("lazystorage.gui.rules.stock"), 8, top + 52, 0xFF404040, false);
             String limit = rules().stockLimit() > 0 ? Integer.toString(rules().stockLimit())
                     : Component.translatable("lazystorage.gui.rules.stock.none").getString();
-            graphics.drawString(font, limit, 139 - font.width(limit) / 2, top + 52, 0x404040, false);
+            graphics.text(font, limit, 139 - font.width(limit) / 2, top + 52, 0xFF404040, false);
         } else if (picker == Picker.NONE && receivesItems()) {
             // Read-only (decision 80): the Chest Manager's order sets it. Smelters aren't storages, so instead: what it does.
             Component line = Component.translatable(!state().smelter() ? "lazystorage.gui.rules.priority.managed"
                     : "lazystorage.gui.rules.smelter.no_input");
             // Clipped to the panel, whatever the language (playtest: it ran off the edge).
-            graphics.drawString(font, font.substrByWidth(line, PANEL_TEXT_WIDTH).getString(), 8, top + 52, 0x404040, false);
+            graphics.text(font, font.substrByWidth(line, PANEL_TEXT_WIDTH).getString(), 8, top + 52, 0xFF404040, false);
         }
         if (picker == Picker.NONE && !state().smelter()) { // smelters can't sort themselves
-            graphics.drawString(font, Component.translatable(AUTO_SORT_KEY), CHECKBOX_X + 14, top + autoSortY() + 1,
-                    state().sortable() ? 0x404040 : 0x8B8B8B, false);
+            graphics.text(font, Component.translatable(AUTO_SORT_KEY), CHECKBOX_X + 14, top + autoSortY() + 1,
+                    net.minecraft.util.ARGB.opaque(state().sortable() ? 0x404040 : 0x8B8B8B), false);
         } else if (picker == Picker.NONE && smelterFeeds()) {
-            graphics.drawString(font, Component.translatable(FULL_BATCHES_KEY), CHECKBOX_X + 14, top + autoSortY() + 1, 0x404040, false);
+            graphics.text(font, Component.translatable(FULL_BATCHES_KEY), CHECKBOX_X + 14, top + autoSortY() + 1, 0xFF404040, false);
         }
         if (receivesItems()) {
-            graphics.drawString(font, Component.translatable(firstKey()), CHECKBOX_X + 14, top + CHECKBOX_Y + 1, 0x404040, false);
-            graphics.drawString(font, Component.translatable(secondKey()), CHECKBOX_X + 14, top + LOCK_Y + 1, 0x404040, false);
+            graphics.text(font, Component.translatable(firstKey()), CHECKBOX_X + 14, top + CHECKBOX_Y + 1, 0xFF404040, false);
+            graphics.text(font, Component.translatable(secondKey()), CHECKBOX_X + 14, top + LOCK_Y + 1, 0xFF404040, false);
         }
-        graphics.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, 0x404040, false);
+        graphics.text(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, 0xFF404040, false);
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.render(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
         if (picker != Picker.NONE) {
             renderPicker(graphics, mouseX, mouseY, partialTick);
             return;
@@ -563,27 +567,26 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
         int index = filterIndexAt(mouseX, mouseY);
         if (index >= 0 && menu.getCarried().isEmpty()) {
             if (index < rules().filters().size()) {
-                graphics.renderComponentTooltip(font, entryTooltip(rules().filters().get(index)), mouseX, mouseY);
+                graphics.setComponentTooltipForNextFrame(font, entryTooltip(rules().filters().get(index)), mouseX, mouseY);
             } else {
-                graphics.renderComponentTooltip(font, List.of(
+                graphics.setComponentTooltipForNextFrame(font, List.of(
                         Component.translatable("lazystorage.gui.rules.empty_slot"),
                         Component.translatable("lazystorage.gui.rules.empty_slot.pick").withStyle(ChatFormatting.GRAY),
                         Component.translatable("lazystorage.gui.rules.empty_slot.carry").withStyle(ChatFormatting.GRAY)), mouseX, mouseY);
             }
         } else if (isOverCheckbox(mouseX, mouseY, CHECKBOX_Y, firstKey())) {
-            graphics.renderTooltip(font, font.split(Component.translatable(firstKey() + ".tooltip"), 200), mouseX, mouseY);
+            graphics.setTooltipForNextFrame(font, font.split(Component.translatable(firstKey() + ".tooltip"), 200), mouseX, mouseY);
         } else if (isOverCheckbox(mouseX, mouseY, LOCK_Y, secondKey())) {
-            graphics.renderTooltip(font, font.split(Component.translatable(secondKey() + ".tooltip"), 200), mouseX, mouseY);
+            graphics.setTooltipForNextFrame(font, font.split(Component.translatable(secondKey() + ".tooltip"), 200), mouseX, mouseY);
         } else if (smelterFeeds() && isOverCheckbox(mouseX, mouseY, autoSortY(), FULL_BATCHES_KEY)) {
-            graphics.renderTooltip(font, font.split(Component.translatable(FULL_BATCHES_KEY + ".tooltip"), 200), mouseX, mouseY);
+            graphics.setTooltipForNextFrame(font, font.split(Component.translatable(FULL_BATCHES_KEY + ".tooltip"), 200), mouseX, mouseY);
         } else if (picker == Picker.NONE && receivesItems() && isOverInfoLine(mouseX, mouseY)) {
-            graphics.renderTooltip(font, font.split(Component.translatable(smelterFeeds() ? "lazystorage.gui.rules.stock.tooltip"
+            graphics.setTooltipForNextFrame(font, font.split(Component.translatable(smelterFeeds() ? "lazystorage.gui.rules.stock.tooltip"
                     : state().smelter() ? "lazystorage.gui.rules.smelter.tooltip" : "lazystorage.gui.rules.priority.tooltip"), 200), mouseX, mouseY);
         } else if (!state().smelter() && isOverCheckbox(mouseX, mouseY, autoSortY(), AUTO_SORT_KEY)) {
             String key = AUTO_SORT_KEY + (state().sortable() ? ".tooltip" : ".unavailable");
-            graphics.renderTooltip(font, font.split(Component.translatable(key), 200), mouseX, mouseY);
+            graphics.setTooltipForNextFrame(font, font.split(Component.translatable(key), 200), mouseX, mouseY);
         } else {
-            renderTooltip(graphics, mouseX, mouseY);
         }
     }
 
@@ -645,10 +648,9 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
         return (pickerBottom() - pickerTopY() - 6) / PICKER_ROW;
     }
 
-    private void renderPicker(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        graphics.flush(); // batched text underneath would otherwise be drawn on top of the picker (see ItemPicker)
-        graphics.pose().pushPose();
-        graphics.pose().translate(0, 0, ItemPicker.POPUP_Z); // above the filter grid's items and any stack counts
+    private void renderPicker(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) { // batched text underneath would otherwise be drawn on top of the picker (see ItemPicker)
+        graphics.nextStratum(); // above the filter grid's items and any stack counts
+        graphics.pose().pushMatrix();
         int left = pickerLeft();
         int right = pickerRight();
         int top = pickerTopY();
@@ -665,18 +667,18 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
             // Long tag names are cut off in the list: show the hovered one in full (above the popup).
             Component full = hoveredOptionLabel(mouseX, mouseY);
             if (full != null) {
-                graphics.renderTooltip(font, font.split(full, 300), mouseX, mouseY);
+                graphics.setTooltipForNextFrame(font, font.split(full, 300), mouseX, mouseY);
             }
         }
-        graphics.pose().popPose();
+        graphics.pose().popMatrix();
     }
 
-    private void renderCategoryPicker(GuiGraphics graphics, int mouseX, int mouseY) {
+    private void renderCategoryPicker(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         int left = pickerLeft();
         int top = pickerTopY();
         List<Category.Info> categories = state().categories();
         if (categories.isEmpty()) {
-            graphics.drawString(font, Component.translatable("lazystorage.gui.rules.no_categories"), left + 4, top + 4, 0x404040, false);
+            graphics.text(font, Component.translatable("lazystorage.gui.rules.no_categories"), left + 4, top + 4, 0xFF404040, false);
         }
         int columnWidth = pickerRight() - left - 6;
         int hovered = categoryIndexAt(mouseX, mouseY);
@@ -692,7 +694,7 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
                 graphics.fill(x + 1, y + 1, x + columnWidth - 3, y + PICKER_ROW - 1, 0xFFA8B8D0);
             }
             String name = font.plainSubstrByWidth(categories.get(index).name().getString(), columnWidth - 6);
-            graphics.drawString(font, name, x + 2, y + 2, 0x202020, false);
+            graphics.text(font, name, x + 2, y + 2, 0xFF202020, false);
         }
     }
 
@@ -706,7 +708,7 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
     }
 
     /** Options popup: one row per option, the current one marked. */
-    private void renderOptionsPicker(GuiGraphics graphics, int mouseX, int mouseY) {
+    private void renderOptionsPicker(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         List<String> options = filterOptions(optionsFilter);
         if (options.isEmpty()) {
             return;
@@ -730,7 +732,7 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
             boolean current = option.equals(entry.filter());
             Component label = entryLabel(new FilterEntry(option, entry.icon(), entry.source()));
             String text = font.plainSubstrByWidth((current ? "> " : "") + label.getString(), width - 4);
-            graphics.drawString(font, text, left + 2, y + 2, current ? 0x1E6E1E : 0x202020, false);
+            graphics.text(font, text, left + 2, y + 2, net.minecraft.util.ARGB.opaque(current ? 0x1E6E1E : 0x202020), false);
         }
     }
 
@@ -782,7 +784,11 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
     // ---- input ------------------------------------------------------------------------------------------------
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        int button = event.button();
+
         if (picker != Picker.NONE) {
             if (isOverPicker(mouseX, mouseY)) {
                 clickPicker(mouseX, mouseY, button);
@@ -821,7 +827,7 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
             return true;
         }
         boolean wasNameFocused = nameBox.isFocused();
-        boolean handled = super.mouseClicked(mouseX, mouseY, button);
+        boolean handled = super.mouseClicked(event, doubleClick);
         if (wasNameFocused && !nameBox.isFocused()) {
             sendName();
         }
@@ -845,7 +851,7 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
             }
             return;
         }
-        itemPicker.mouseClicked(mouseX, mouseY, button, hasShiftDown());
+        itemPicker.mouseClicked(mouseX, mouseY, button, minecraft.hasShiftDown());
     }
 
     private void clickFilter(int index, int button) {
@@ -865,19 +871,27 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
     }
 
     @Override
-    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+    public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        int button = event.button();
+
         if (draggingScrollbar) {
             scrollGridToMouse(mouseY);
             return true;
         }
-        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+        return super.mouseDragged(event, dragX, dragY);
     }
 
     @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+    public boolean mouseReleased(MouseButtonEvent event) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        int button = event.button();
+
         ButtonFocus.release(this);
         draggingScrollbar = false;
-        return super.mouseReleased(mouseX, mouseY, button);
+        return super.mouseReleased(event);
     }
 
     @Override
@@ -904,28 +918,32 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
     }
 
     @Override
-    protected boolean hasClickedOutside(double mouseX, double mouseY, int guiLeft, int guiTop, int mouseButton) {
+    protected boolean hasClickedOutside(double mouseX, double mouseY, int guiLeft, int guiTop) {
         boolean outsidePanel = mouseX < guiLeft || mouseY < guiTop - extra
                 || mouseX >= guiLeft + imageWidth || mouseY >= guiTop + imageHeight;
         return outsidePanel && !isOverScrollbar(mouseX, mouseY);
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+    public boolean keyPressed(KeyEvent event) {
+        int keyCode = event.key();
+        int scanCode = event.keycode();
+        int modifiers = event.modifiers();
+
         boolean enter = keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER;
         if (keyCode == InputConstants.KEY_ESCAPE && picker != Picker.NONE) {
             openPicker(Picker.NONE);
             return true;
         }
         if (picker == Picker.ITEM && itemPicker.search().isFocused()) {
-            itemPicker.search().keyPressed(keyCode, scanCode, modifiers);
+            itemPicker.search().keyPressed(event);
             return true; // so typing "e" doesn't close the screen
         }
         if (addBox.isFocused() && keyCode != InputConstants.KEY_ESCAPE) {
             if (enter) {
                 submitAddBox();
             } else {
-                addBox.keyPressed(keyCode, scanCode, modifiers);
+                addBox.keyPressed(event);
             }
             return true;
         }
@@ -935,11 +953,11 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
                 nameBox.setFocused(false);
                 setFocused(null);
             } else {
-                nameBox.keyPressed(keyCode, scanCode, modifiers);
+                nameBox.keyPressed(event);
             }
             return true;
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(event);
     }
 
     /**

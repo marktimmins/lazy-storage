@@ -248,7 +248,6 @@
   "lazystorage.gui.crafting": "Crafting",
   "lazystorage.gui.crafting.clear": "Clear the grid: everything goes back into the network",
   "lazystorage.gui.crafting.missing": "Not in the network or your inventory",
-  "lazystorage.gui.crafting.unknown_recipe": "This recipe can't be filled automatically",
   "lazystorage.message.grid_full": "No room to clear the crafting grid",
   "lazystorage.gui.sort_all": "Sort All",
   "lazystorage.gui.sort_all.running": "Sorting %s%%",
@@ -301,6 +300,6 @@
   "lazystorage.config.unstackables_per_slot.tooltip": "How many identical undamaged tools, armour pieces and other unstackable items share one slot, before Stack Upgrades.",
   "lazystorage.config.sort_all_millis": "Sort All time per tick (ms)",
   "lazystorage.config.sort_all_millis.tooltip": "How long Sort All may work each tick. Lower is gentler on a busy server; higher sorts faster.",
-  "key.categories.lazystorage": "Lazy Storage",
+  "key.category.lazystorage.main": "Lazy Storage",
   "key.lazystorage.sort": "Sort Lazy Chest (middle-click if not bound)"
 }

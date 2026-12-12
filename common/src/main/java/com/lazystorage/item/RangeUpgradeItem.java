@@ -31,12 +31,12 @@ public class RangeUpgradeItem extends Item {
     public InteractionResult useOn(UseOnContext context) {
         Level level = context.getLevel();
         if (!(level.getBlockEntity(context.getClickedPos()) instanceof StorageControllerBlockEntity controller)) {
-            if (!level.isClientSide) {
+            if (!level.isClientSide()) {
                 message(context.getPlayer(), Component.translatable("lazystorage.message.range_upgrade_target"));
             }
-            return InteractionResult.sidedSuccess(level.isClientSide);
+            return InteractionResult.SUCCESS;
         }
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             Player player = context.getPlayer();
             if (controller.upgradeRange()) {
                 context.getItemInHand().consume(1, player);
@@ -46,21 +46,22 @@ public class RangeUpgradeItem extends Item {
                 message(player, Component.translatable("lazystorage.message.range_max", controller.rangeLabel()));
             }
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable("item.lazystorage.range_upgrade.tooltip",
+    public void appendHoverText(ItemStack stack, TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display,
+                                java.util.function.Consumer<Component> tooltip, TooltipFlag flag) {
+        tooltip.accept(Component.translatable("item.lazystorage.range_upgrade.tooltip",
                 ControllerUpgrades.rangeLabel(0), ControllerUpgrades.rangeLabel(1), ControllerUpgrades.rangeLabel(2),
                 ControllerUpgrades.rangeLabel(3))
                 .withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("item.lazystorage.range_upgrade.howto").withStyle(ChatFormatting.GRAY));
+        tooltip.accept(Component.translatable("item.lazystorage.range_upgrade.howto").withStyle(ChatFormatting.GRAY));
     }
 
     private static void message(Player player, Component text) {
         if (player != null) {
-            player.displayClientMessage(text, true);
+            player.sendOverlayMessage(text);
         }
     }
 }

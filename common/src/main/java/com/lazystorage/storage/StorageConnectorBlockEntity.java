@@ -1,5 +1,8 @@
 package com.lazystorage.storage;
 
+import net.minecraft.core.component.DataComponentGetter;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import com.lazystorage.LazyStorage;
 import com.lazystorage.block.StorageConnectorBlock;
 import com.lazystorage.chest.LazyChestBlockEntity;
@@ -233,33 +236,29 @@ public class StorageConnectorBlockEntity extends BlockEntity implements NetworkM
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        controllerPos = tag.contains("Controller", Tag.TAG_LONG) ? BlockPos.of(tag.getLong("Controller")) : null;
-        placerId = tag.hasUUID("Placer") ? tag.getUUID("Placer") : null;
-        rules = RulesNbt.load(tag, registries);
-        label = tag.contains("CustomName", Tag.TAG_STRING) ? Component.Serializer.fromJson(tag.getString("CustomName"), registries) : null;
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        controllerPos = input.getLong("Controller").map(BlockPos::of).orElse(null);
+        placerId = input.read("Placer", net.minecraft.core.UUIDUtil.CODEC).orElse(null);
+        rules = RulesNbt.load(input);
+        label = com.lazystorage.chest.SavedNames.read(input, "CustomName");
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
         if (controllerPos != null) {
-            tag.putLong("Controller", controllerPos.asLong());
+            output.putLong("Controller", controllerPos.asLong());
         }
-        if (placerId != null) {
-            tag.putUUID("Placer", placerId);
-        }
-        RulesNbt.save(tag, registries, rules);
-        if (label != null) {
-            tag.putString("CustomName", Component.Serializer.toJson(label, registries));
-        }
+        output.storeNullable("Placer", net.minecraft.core.UUIDUtil.CODEC, placerId);
+        RulesNbt.save(output, rules);
+        output.storeNullable("CustomName", net.minecraft.network.chat.ComponentSerialization.CODEC, label);
     }
 
     // Rules and label stay on the dropped item (see the loot table's copy_components).
 
     @Override
-    protected void applyImplicitComponents(DataComponentInput input) {
+    protected void applyImplicitComponents(DataComponentGetter input) {
         super.applyImplicitComponents(input);
         label = input.get(DataComponents.CUSTOM_NAME);
         rules = input.getOrDefault(ModRegistry.STORAGE_RULES, StorageRules.DEFAULT);
@@ -277,9 +276,9 @@ public class StorageConnectorBlockEntity extends BlockEntity implements NetworkM
 
     @Override
     @SuppressWarnings("deprecation")
-    public void removeComponentsFromTag(CompoundTag tag) {
-        super.removeComponentsFromTag(tag);
-        tag.remove("Rules");
-        tag.remove("CustomName");
+    public void removeComponentsFromTag(ValueOutput output) {
+        super.removeComponentsFromTag(output);
+        output.discard("Rules");
+        output.discard("CustomName");
     }
 }

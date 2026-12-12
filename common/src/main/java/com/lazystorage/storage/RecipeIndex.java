@@ -92,7 +92,7 @@ public final class RecipeIndex {
     private static <T extends AbstractCookingRecipe> ItemStack cook(RecipeManager recipes, RecipeType<T> type, ItemStack stack,
                                                                   MinecraftServer current) {
         return recipes.getRecipeFor(type, new SingleRecipeInput(stack), current.overworld())
-                .map(holder -> holder.value().getResultItem(current.registryAccess()).copy())
+                .map(holder -> holder.value().assemble(new SingleRecipeInput(stack)))
                 .orElse(ItemStack.EMPTY);
     }
 }

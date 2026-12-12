@@ -160,7 +160,7 @@ public final class SmelterTests {
         menu.toggleSmelter(pos);
         helper.assertValueEqual(connector.rules().role(), StorageRole.FILTERED, "back on, Filtered (it has filters)");
         menu.toggleSmelter(helper.absolutePos(CHEST));
-        helper.assertValueEqual(helper.<LazyChestBlockEntity>getBlockEntity(CHEST).rules().role(), StorageRole.GENERAL,
+        helper.assertValueEqual(TestBlocks.<LazyChestBlockEntity>be(helper, CHEST).rules().role(), StorageRole.GENERAL,
                 "the toggle does nothing to storages");
         helper.succeed();
     }
@@ -253,14 +253,14 @@ public final class SmelterTests {
         StorageConnectorBlockEntity connector = smelter(helper, controller, StorageRules.DEFAULT); // General: fuel + collect
 
         furnace.setItem(0, new ItemStack(Items.RAW_IRON, 8));
-        furnace.litTime = 1000;
+        furnace.litTimeRemaining = 1000;
         Smelters.serviceAll(controller);
         helper.assertTrue(furnace.getItem(1).isEmpty(), "still burning for a while: no spare piece");
 
-        furnace.litTime = Smelters.INTERVAL / 2;
-        furnace.cookingProgress = furnace.cookingTotalTime - 5;
+        furnace.litTimeRemaining = Smelters.INTERVAL / 2;
+        furnace.cookingTimer = furnace.cookingTotalTime - 5;
         furnace.setItem(0, new ItemStack(Items.RAW_IRON, 1));
-        furnace.cookingProgress = furnace.cookingTotalTime - 5;
+        furnace.cookingTimer = furnace.cookingTotalTime - 5;
         Smelters.serviceAll(controller);
         helper.assertTrue(furnace.getItem(1).isEmpty(), "the burn left finishes the last item: nothing left over");
 
@@ -270,7 +270,7 @@ public final class SmelterTests {
                 "about to run out with more to cook: one coal, just in time");
 
         furnace.setItem(1, ItemStack.EMPTY);
-        furnace.litTime = 0;
+        furnace.litTimeRemaining = 0;
         connector.setRules(connector.rules().withCollectOutput(false));
         furnace.setItem(2, new ItemStack(Items.IRON_INGOT, 64));
         Smelters.serviceAll(controller);
@@ -292,9 +292,9 @@ public final class SmelterTests {
         BlockPos secondFurnace = new BlockPos(2, 2, 1);
         BlockPos secondConnector = new BlockPos(1, 2, 1);
         helper.setBlock(secondFurnace, Blocks.FURNACE);
-        AbstractFurnaceBlockEntity second = helper.getBlockEntity(secondFurnace);
+        AbstractFurnaceBlockEntity second = TestBlocks.be(helper, secondFurnace);
         helper.setBlock(secondConnector, ModRegistry.STORAGE_CONNECTOR.defaultBlockState().setValue(StorageConnectorBlock.FACING, Direction.EAST));
-        StorageConnectorBlockEntity other = helper.getBlockEntity(secondConnector);
+        StorageConnectorBlockEntity other = TestBlocks.be(helper, secondConnector);
         other.setRules(rules);
         controller.link(other);
 
@@ -319,7 +319,7 @@ public final class SmelterTests {
         open.setItem(1, new ItemStack(Items.COAL, 4));
         BlockPos lockedPos = new BlockPos(0, 2, 0);
         helper.setBlock(lockedPos, ModRegistry.LAZY_CHEST);
-        LazyChestBlockEntity locked = helper.getBlockEntity(lockedPos);
+        LazyChestBlockEntity locked = TestBlocks.be(helper, lockedPos);
         locked.setRules(StorageRules.DEFAULT.withLocked(true));
         controller.link(locked);
         locked.setItem(0, new ItemStack(Items.RAW_IRON, 3));
@@ -359,24 +359,24 @@ public final class SmelterTests {
 
     private static StorageControllerBlockEntity controller(GameTestHelper helper) {
         helper.setBlock(CONTROLLER, ModRegistry.STORAGE_CONTROLLER);
-        return helper.getBlockEntity(CONTROLLER);
+        return TestBlocks.be(helper, CONTROLLER);
     }
 
     private static LazyChestBlockEntity chest(GameTestHelper helper, StorageControllerBlockEntity controller) {
         helper.setBlock(CHEST, ModRegistry.LAZY_CHEST);
-        LazyChestBlockEntity chest = helper.getBlockEntity(CHEST);
+        LazyChestBlockEntity chest = TestBlocks.be(helper, CHEST);
         controller.link(chest);
         return chest;
     }
 
     private static AbstractFurnaceBlockEntity furnace(GameTestHelper helper, Block block) {
         helper.setBlock(FURNACE, block);
-        return helper.getBlockEntity(FURNACE);
+        return TestBlocks.be(helper, FURNACE);
     }
 
     private static StorageConnectorBlockEntity smelter(GameTestHelper helper, StorageControllerBlockEntity controller, StorageRules rules) {
         helper.setBlock(CONNECTOR, ModRegistry.STORAGE_CONNECTOR.defaultBlockState().setValue(StorageConnectorBlock.FACING, Direction.EAST));
-        StorageConnectorBlockEntity connector = helper.getBlockEntity(CONNECTOR);
+        StorageConnectorBlockEntity connector = TestBlocks.be(helper, CONNECTOR);
         connector.setRules(rules);
         controller.link(connector);
         return connector;

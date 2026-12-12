@@ -19,10 +19,11 @@ public class LazyChestItem extends BlockItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        super.appendHoverText(stack, context, tooltip, flag);
+    public void appendHoverText(ItemStack stack, TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display,
+                                java.util.function.Consumer<Component> tooltip, TooltipFlag flag) {
+        super.appendHoverText(stack, context, display, tooltip, flag);
         ChestUpgrades upgrades = stack.getOrDefault(ModRegistry.CHEST_UPGRADES, ChestUpgrades.DEFAULT);
-        tooltip.add(Component.translatable("lazystorage.tooltip.slots", upgrades.visibleSlots(), ChestUpgrades.maxVisibleSlots())
+        tooltip.accept(Component.translatable("lazystorage.tooltip.slots", upgrades.visibleSlots(), ChestUpgrades.maxVisibleSlots())
                 .withStyle(ChatFormatting.GRAY));
     }
 }

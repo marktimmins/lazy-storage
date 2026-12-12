@@ -25,9 +25,6 @@
     "jei_mod_plugin": [
       "com.lazystorage.integration.jei.LazyJeiPlugin"
     ],
-    "emi": [
-      "com.lazystorage.integration.emi.LazyEmiPlugin"
-    ],
     "rei_client": [
       "com.lazystorage.integration.rei.LazyReiPlugin"
     ],
@@ -51,8 +48,8 @@
   },
   "depends": {
     "fabricloader": ">=${fabric_loader_version}",
-    "fabric-api": ">=0.109.0",
-    "minecraft": "${minecraft_version}",
+    "fabric-api": ">=0.169.0",
+    "minecraft": "~${minecraft_version}",
     "java": ">=${java_version}"
   },
   "accessWidener": "lazystorage.accesswidener"

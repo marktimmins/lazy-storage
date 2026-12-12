@@ -7,18 +7,11 @@
     "RNR"
   ],
   "key": {
-    "R": {
-      "item": "minecraft:redstone"
-    },
-    "N": {
-      "item": "minecraft:iron_nugget"
-    },
-    "C": {
-      "item": "minecraft:paper"
-    }
+    "R": "minecraft:redstone",
+    "N": "minecraft:iron_nugget",
+    "C": "minecraft:paper"
   },
   "result": {
-    "id": "lazystorage:chest_upgrade_kit",
-    "count": 1
+    "id": "lazystorage:chest_upgrade_kit"
   }
 }

@@ -2,7 +2,7 @@ package com.lazystorage.client;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 import java.util.Locale;
 
@@ -18,7 +18,7 @@ public final class StackCounts {
      * text stays sharp at every GUI scale. At GUI scale 1 there is nothing smaller that stays sharp, so long counts
      * are drawn at full size.
      */
-    public static void render(GuiGraphics graphics, Font font, String text, int x, int y) {
+    public static void render(GuiGraphicsExtractor graphics, Font font, String text, int x, int y) {
         int width = font.width(text);
         float scale = 1;
         if (width > 16) {
@@ -26,11 +26,11 @@ public final class StackCounts {
             int pixelsPerFontPixel = Math.max(1, (int) Math.floor(17.0 * guiScale / width));
             scale = Math.min(1, pixelsPerFontPixel / (float) guiScale);
         }
-        graphics.pose().pushPose();
-        graphics.pose().translate(x + 17, y + 17, 200); // above the item, like vanilla's counts
-        graphics.pose().scale(scale, scale, 1);
-        graphics.drawString(font, text, -width, -font.lineHeight + 1, 0xFFFFFF, true);
-        graphics.pose().popPose();
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(x + 17, y + 17); // above the item, like vanilla's counts
+        graphics.pose().scale(scale, scale);
+        graphics.text(font, text, -width, -font.lineHeight + 1, 0xFFFFFFFF, true);
+        graphics.pose().popMatrix();
     }
 
     /** Exact up to 9999 (drawn smaller by {@link #render}), then 12k, 123k, 1.2M ... short enough to fit on a slot. */

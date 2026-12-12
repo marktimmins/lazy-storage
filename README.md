@@ -11,16 +11,16 @@ everything in one place, and network-wide auto-sorting by filters, categories an
 
 ## Installing
 
-Minecraft 1.21.1 on **NeoForge** or **Fabric** (with Fabric API). Install the jar on the **server and every client**.
+Minecraft 26.3 on **NeoForge** or **Fabric** (with Fabric API). Install the jar on the **server and every client**.
 Server owners: see [Server Admins](docs/wiki/Server-Admins.md).
 
 ## Status
 
-**M9: Release 1.0** in progress: store pages, release workflow and docs. Milestones M0-M8 are done (see SPEC.md).
+**M9: Release 1.0** in progress: store pages, release workflow and docs. Milestones M0-M8 are done (see SPEC.md). **M10:** this branch is the 26.3 port (decision 92), waiting for a playtest.
 
 ## Layout
 
-Built on the [MultiLoader-Template](https://github.com/jaredlll08/MultiLoader-Template) (1.21.1 branch).
+Built on the [MultiLoader-Template](https://github.com/jaredlll08/MultiLoader-Template) (26.3 branch). The 1.21.1 version lives on its own branch.
 
 | Module | Contents |
 |---|---|
@@ -33,7 +33,7 @@ loaded with `ServiceLoader` (see `META-INF/services`). The package layout is des
 
 ## Building
 
-Requires JDK 21. Gradle is downloaded by the wrapper.
+Requires JDK 25. Gradle is downloaded by the wrapper.
 
 ```powershell
 ./gradlew build
@@ -52,7 +52,7 @@ Jars land in `fabric/build/libs` and `neoforge/build/libs`.
 
 A dev server needs you to accept the [Minecraft EULA](https://aka.ms/MinecraftEULA) first (`eula=true` in its
 `eula.txt`). Dev clients load one recipe viewer and one block-info overlay, picked by `dev_recipe_viewer` and
-`dev_info_overlay` in `gradle.properties` (or per run, e.g. `-Pdev_recipe_viewer=emi`).
+`dev_info_overlay` in `gradle.properties` (or per run, e.g. `-Pdev_recipe_viewer=rei`).
 
 ## Tests
 
@@ -83,7 +83,7 @@ Releases are automated, see [docs/publishing](docs/publishing/README.md).
 
 ## Target versions
 
-Minecraft 1.21.1 · NeoForge 21.1 · Fabric Loader 0.16 + Fabric API. Versions live in `gradle.properties`.
+Minecraft 26.3 · NeoForge 26.3 · Fabric Loader 0.20 + Fabric API. Versions live in `gradle.properties`.
 
 ## License
 

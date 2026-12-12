@@ -8,7 +8,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -128,7 +128,7 @@ public record FilterEntry(String filter, Optional<Item> icon, ItemStack source) 
             case MOD -> BuiltInRegistries.ITEM.getKey(stack.getItem()).getNamespace().equals(value());
             case TEXT -> matchesText(filter, BuiltInRegistries.ITEM.getKey(stack.getItem()));
             case CATEGORY -> {
-                ResourceLocation id = ResourceLocation.tryParse(value());
+                Identifier id = Identifier.tryParse(value());
                 Category category = id == null ? null : Categories.get(id);
                 yield category != null && category.matches(stack);
             }
@@ -145,7 +145,7 @@ public record FilterEntry(String filter, Optional<Item> icon, ItemStack source) 
      * A text pattern matches an item id when it matches the whole id ({@code create:*}) or just its path
      * ({@code *slab*}, {@code oak_*}). {@code *} stands for any characters; everything else is literal.
      */
-    static boolean matchesText(String pattern, ResourceLocation id) {
+    static boolean matchesText(String pattern, Identifier id) {
         if (PATTERNS.size() > MAX_CACHED_PATTERNS) {
             PATTERNS.clear(); // only real filters get compiled again; this bounds what a modified client can pile up
         }
@@ -164,7 +164,7 @@ public record FilterEntry(String filter, Optional<Item> icon, ItemStack source) 
 
     @Nullable
     public TagKey<Item> tagKey() {
-        ResourceLocation id = kind() == Kind.TAG ? ResourceLocation.tryParse(value()) : null;
+        Identifier id = kind() == Kind.TAG ? Identifier.tryParse(value()) : null;
         return id == null ? null : TagKey.create(Registries.ITEM, id);
     }
 
@@ -178,14 +178,14 @@ public record FilterEntry(String filter, Optional<Item> icon, ItemStack source) 
         }
         switch (kind()) {
             case ITEM -> {
-                ResourceLocation id = ResourceLocation.tryParse(filter);
-                Item item = id == null ? Items.AIR : BuiltInRegistries.ITEM.get(id);
+                Identifier id = Identifier.tryParse(filter);
+                Item item = id == null ? Items.AIR : BuiltInRegistries.ITEM.getValue(id);
                 return item == Items.AIR ? new ItemStack(Items.BARRIER) : new ItemStack(item);
             }
             case TAG -> {
                 TagKey<Item> tag = tagKey();
                 if (tag != null) {
-                    var members = BuiltInRegistries.ITEM.getTag(tag);
+                    var members = BuiltInRegistries.ITEM.get(tag);
                     if (members.isPresent() && members.get().size() > 0) {
                         return new ItemStack(members.get().get(0));
                     }
@@ -242,7 +242,8 @@ public record FilterEntry(String filter, Optional<Item> icon, ItemStack source) 
      * block and its item and sent to everyone viewing them, so a shulker box full of books mustn't ride along.
      */
     public static boolean fitsAsSource(ItemStack stack, HolderLookup.Provider registries) {
-        return stack.save(registries).sizeInBytes() <= MAX_SOURCE_BYTES;
+        return ItemStack.CODEC.encodeStart(registries.createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), stack)
+                .result().map(tag -> tag.sizeInBytes() <= MAX_SOURCE_BYTES).orElse(false);
     }
 
     /** Exactly this stack: same item and components. */
@@ -265,7 +266,7 @@ public record FilterEntry(String filter, Optional<Item> icon, ItemStack source) 
             return s.substring(1).matches("[a-z0-9_.-]+") ? new FilterEntry(s, Optional.empty()) : null;
         }
         if (prefix == '#' || prefix == '%') {
-            ResourceLocation id = ResourceLocation.tryParse(s.substring(1));
+            Identifier id = Identifier.tryParse(s.substring(1));
             return id == null ? null : new FilterEntry(prefix + id.toString(), Optional.empty());
         }
         if (s.indexOf('*') >= 0) {
@@ -273,11 +274,11 @@ public record FilterEntry(String filter, Optional<Item> icon, ItemStack source) 
             return s.matches("[a-z0-9_.:/*-]+") && !s.replace("*", "").isEmpty() && s.length() <= 64
                     ? new FilterEntry(s, Optional.empty()) : null;
         }
-        ResourceLocation id = ResourceLocation.tryParse(s);
+        Identifier id = Identifier.tryParse(s);
         if (id == null || !BuiltInRegistries.ITEM.containsKey(id)) {
             return null;
         }
-        return ofItem(BuiltInRegistries.ITEM.get(id));
+        return ofItem(BuiltInRegistries.ITEM.getValue(id));
     }
 
     /**
@@ -315,7 +316,7 @@ public record FilterEntry(String filter, Optional<Item> icon, ItemStack source) 
         if (exact) {
             options.add("=" + BuiltInRegistries.ITEM.getKey(item));
         }
-        stack.getTags().map(t -> "#" + t.location()).sorted().forEach(options::add);
+        stack.typeHolder().tags().map(t -> "#" + t.location()).sorted().forEach(options::add);
         options.add("@" + BuiltInRegistries.ITEM.getKey(item).getNamespace());
         Categories.all().stream()
                 .filter(c -> c.matches(stack))

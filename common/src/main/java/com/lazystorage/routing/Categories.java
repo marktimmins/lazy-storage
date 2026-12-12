@@ -9,7 +9,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
@@ -55,13 +55,13 @@ public final class Categories {
             Codec.STRING.listOf().optionalFieldOf("exclude", List.of()).forGetter(Definition::exclude)
     ).apply(i, Definition::new));
 
-    private static volatile Map<ResourceLocation, Category> categories = Map.of();
+    private static volatile Map<Identifier, Category> categories = Map.of();
 
     private Categories() {
     }
 
     @Nullable
-    public static Category get(ResourceLocation id) {
+    public static Category get(Identifier id) {
         return categories.get(id);
     }
 
@@ -78,14 +78,14 @@ public final class Categories {
     }
 
     /** Replaces the loaded categories. Used by the reload listener. */
-    public static void set(Map<ResourceLocation, Category> loaded) {
+    public static void set(Map<Identifier, Category> loaded) {
         categories = new LinkedHashMap<>(loaded);
     }
 
-    static Map<ResourceLocation, Category> parse(Map<ResourceLocation, JsonElement> files) {
-        Map<ResourceLocation, Category> loaded = new LinkedHashMap<>();
+    static Map<Identifier, Category> parse(Map<Identifier, JsonElement> files) {
+        Map<Identifier, Category> loaded = new LinkedHashMap<>();
         files.entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(file -> {
-            ResourceLocation id = file.getKey();
+            Identifier id = file.getKey();
             DEFINITION_CODEC.parse(JsonOps.INSTANCE, file.getValue())
                     .resultOrPartial(error -> LazyStorage.LOG.warn("Bad Lazy Storage category {}: {}", id, error))
                     .ifPresent(def -> {
@@ -96,14 +96,14 @@ public final class Categories {
                         List<String> excludedSpecial = new ArrayList<>();
                         readValues(id, def.exclude(), excluded, excludedSpecial);
                         Component name = def.name().orElse(Component.literal(id.getPath()));
-                        loaded.put(id, new Category(id, name, new ItemStack(def.icon()), List.copyOf(entries),
+                        loaded.put(id, new Category(id, name, def.icon(), List.copyOf(entries),
                                 List.copyOf(special), List.copyOf(excluded), List.copyOf(excludedSpecial)));
                     });
         });
         return loaded;
     }
 
-    private static void readValues(ResourceLocation id, List<String> values, List<FilterEntry> entries, List<String> special) {
+    private static void readValues(Identifier id, List<String> values, List<FilterEntry> entries, List<String> special) {
         for (String value : values) {
             if (Category.SPECIAL.contains(value)) {
                 special.add(value);
@@ -124,21 +124,21 @@ public final class Categories {
         if (value.startsWith("#")) {
             return FilterEntry.parse(value);
         }
-        ResourceLocation id = ResourceLocation.tryParse(value);
+        Identifier id = Identifier.tryParse(value);
         return id == null ? null : new FilterEntry(id.toString(), Optional.empty());
     }
 
     /** Loads the category files on every datapack (re)load. */
-    public static class Loader extends SimpleJsonResourceReloadListener {
+    public static class Loader extends SimpleJsonResourceReloadListener<JsonElement> {
 
-        public static final ResourceLocation ID = LazyStorage.id("categories");
+        public static final Identifier ID = LazyStorage.id("categories");
 
         public Loader() {
-            super(new Gson(), DIRECTORY);
+            super(net.minecraft.util.ExtraCodecs.JSON, net.minecraft.resources.FileToIdConverter.json(DIRECTORY));
         }
 
         @Override
-        protected void apply(Map<ResourceLocation, JsonElement> files, ResourceManager resourceManager, ProfilerFiller profiler) {
+        protected void apply(Map<Identifier, JsonElement> files, ResourceManager resourceManager, ProfilerFiller profiler) {
             set(parse(files));
             LazyStorage.LOG.info("Loaded {} Lazy Storage categories", categories.size());
         }

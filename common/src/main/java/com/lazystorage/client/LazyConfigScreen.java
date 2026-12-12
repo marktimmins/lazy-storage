@@ -4,7 +4,7 @@ import com.google.common.collect.ImmutableList;
 import com.lazystorage.config.ServerConfig;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.ContainerObjectSelectionList;
@@ -83,8 +83,8 @@ public class LazyConfigScreen extends Screen {
         list.add(new FieldEntry(Component.translatable("lazystorage.config.search_autofocus"),
                 Component.translatable("lazystorage.config.search_autofocus.tooltip"),
                 CycleButton.booleanBuilder(Component.translatable("lazystorage.config.search_autofocus.typing"),
-                                Component.translatable("lazystorage.config.search_autofocus.inventory_key"))
-                        .withInitialValue(ClientConfig.terminalSearchAutofocus())
+                                Component.translatable("lazystorage.config.search_autofocus.inventory_key"),
+                                ClientConfig.terminalSearchAutofocus())
                         .displayOnlyValue()
                         .create(0, 0, WIDGET_WIDTH, 20, Component.translatable("lazystorage.config.search_autofocus"),
                                 (button, value) -> ClientConfig.setTerminalSearchAutofocus(value))));
@@ -97,8 +97,8 @@ public class LazyConfigScreen extends Screen {
         list.add(new FieldEntry(Component.translatable("lazystorage.config.sections_collapsed"),
                 Component.translatable("lazystorage.config.sections_collapsed.tooltip"),
                 CycleButton.booleanBuilder(Component.translatable("lazystorage.config.sections_collapsed.collapsed"),
-                                Component.translatable("lazystorage.config.sections_collapsed.expanded"))
-                        .withInitialValue(ClientConfig.sectionsCollapsed())
+                                Component.translatable("lazystorage.config.sections_collapsed.expanded"),
+                                ClientConfig.sectionsCollapsed())
                         .displayOnlyValue()
                         .create(0, 0, WIDGET_WIDTH, 20, Component.translatable("lazystorage.config.sections_collapsed"),
                                 (button, value) -> ClientConfig.setSectionsCollapsed(value))));
@@ -172,10 +172,18 @@ public class LazyConfigScreen extends Screen {
     }
 
     private EditBox numberBox(String text) {
-        EditBox box = new EditBox(font, 0, 0, WIDGET_WIDTH - 2, 18, Component.empty());
+        EditBox box = new EditBox(font, 0, 0, WIDGET_WIDTH - 2, 18, Component.empty()) {
+            @Override
+            public void insertText(String input) {
+                String before = getValue();
+                super.insertText(input);
+                if (!getValue().matches("-?[0-9]*\\.?[0-9]*")) { // numbers only (EditBox lost its filter in 1.21.9)
+                    setValue(before);
+                }
+            }
+        };
         box.setMaxLength(9);
         box.setValue(text);
-        box.setFilter(s -> s.matches("-?[0-9]*\\.?[0-9]*"));
         box.setEditable(editable);
         return box;
     }
@@ -211,7 +219,7 @@ public class LazyConfigScreen extends Screen {
         if (editable) {
             ServerConfig.writeFile(draft);
         }
-        minecraft.setScreen(parent);
+        minecraft.gui.setScreen(parent);
     }
 
     // ---- list -----------------------------------------------------------------------------------------------------
@@ -232,7 +240,7 @@ public class LazyConfigScreen extends Screen {
         }
 
         @Override
-        protected int getScrollbarPosition() {
+        protected int scrollBarX() {
             return width / 2 + ROW_WIDTH / 2 + 6;
         }
     }
@@ -249,9 +257,12 @@ public class LazyConfigScreen extends Screen {
         }
 
         @Override
-        public void render(GuiGraphics graphics, int index, int top, int left, int width, int height, int mouseX, int mouseY,
-                           boolean hovering, float partialTick) {
-            graphics.drawCenteredString(font, text, left + width / 2, top + height - font.lineHeight - 3, 0xFFFFFF);
+        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovering, float partialTick) {
+            int top = getContentY();
+            int left = getContentX();
+            int width = getContentWidth();
+            int height = getContentHeight();
+            graphics.centeredText(font, text, left + width / 2, top + height - font.lineHeight - 3, 0xFFFFFFFF);
         }
 
         @Override
@@ -274,12 +285,15 @@ public class LazyConfigScreen extends Screen {
         }
 
         @Override
-        public void render(GuiGraphics graphics, int index, int top, int left, int width, int height, int mouseX, int mouseY,
-                           boolean hovering, float partialTick) {
+        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovering, float partialTick) {
+            int top = getContentY();
+            int left = getContentX();
+            int width = getContentWidth();
+            int height = getContentHeight();
             List<FormattedCharSequence> lines = font.split(text, width);
             int y = top + (height - lines.size() * font.lineHeight) / 2;
             for (FormattedCharSequence line : lines) {
-                graphics.drawString(font, line, left, y, 0xFFFFFF, false);
+                graphics.text(font, line, left, y, 0xFFFFFFFF, false);
                 y += font.lineHeight;
             }
         }
@@ -309,14 +323,17 @@ public class LazyConfigScreen extends Screen {
         }
 
         @Override
-        public void render(GuiGraphics graphics, int index, int top, int left, int width, int height, int mouseX, int mouseY,
-                           boolean hovering, float partialTick) {
+        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovering, float partialTick) {
+            int top = getContentY();
+            int left = getContentX();
+            int width = getContentWidth();
+            int height = getContentHeight();
             int widgetX = left + width - WIDGET_WIDTH;
             widget.setPosition(widgetX + (WIDGET_WIDTH - widget.getWidth()) / 2, top + (height - widget.getHeight()) / 2 - 1);
-            widget.render(graphics, mouseX, mouseY, partialTick);
+            widget.extractRenderState(graphics, mouseX, mouseY, partialTick);
             int color = editable || !(widget instanceof EditBox) ? 0xFFFFFF : 0xA0A0A0;
-            graphics.drawString(font, font.plainSubstrByWidth(label.getString(), widgetX - left - 6), left,
-                    top + (height - font.lineHeight) / 2, color);
+            graphics.text(font, font.plainSubstrByWidth(label.getString(), widgetX - left - 6), left,
+                    top + (height - font.lineHeight) / 2, net.minecraft.util.ARGB.opaque(color));
         }
 
         @Override

@@ -6,10 +6,10 @@ Everything a server owner or modpack maker should know before running Lazy Stora
 
 - Put the same Lazy Storage jar in the **server's** and **every player's** `mods` folder. A player without it can't
   join.
-- **NeoForge:** NeoForge 21.1.80 or newer for Minecraft 1.21.1.
-- **Fabric:** Fabric Loader 0.16.9 or newer and **Fabric API** 0.109.0 or newer, on the server and every client.
-- Java 21.
-- Optional, client-side only: JEI, EMI or REI (recipe transfer), Jade or WTHIT (block tooltips), and on Fabric Mod
+- **Minecraft 26.3:** NeoForge 26.3.0.119 or newer, or Fabric Loader 0.20.1 or newer with **Fabric API** 0.169.0 or newer. Java 25.
+- **Minecraft 1.21.1:** NeoForge 21.1.80 or newer, or Fabric Loader 0.16.9 or newer with **Fabric API** 0.109.0 or newer. Java 21.
+- On Fabric, Fabric API goes on the server and every client.
+- Optional, client-side only: JEI or REI (and EMI on 1.21.1) (recipe transfer), Jade or WTHIT (block tooltips), and on Fabric Mod
   Menu (opens the settings screen).
 
 ## Settings

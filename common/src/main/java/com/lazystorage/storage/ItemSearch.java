@@ -60,7 +60,7 @@ public final class ItemSearch {
         }
         if (word.startsWith("#")) {
             String tag = word.substring(1);
-            return stack.getTags().anyMatch(t -> t.location().toString().contains(tag));
+            return stack.typeHolder().tags().anyMatch(t -> t.location().toString().contains(tag));
         }
         if (word.startsWith("$")) {
             return tooltip.apply(stack).contains(word.substring(1));
@@ -77,7 +77,7 @@ public final class ItemSearch {
             for (var entry : EnchantmentHelper.getEnchantmentsForCrafting(stack).entrySet()) {
                 Holder<Enchantment> enchantment = entry.getKey();
                 names.append(enchantment.value().description().getString()).append('\n');
-                enchantment.unwrapKey().ifPresent(key -> names.append(key.location().getPath()).append('\n'));
+                enchantment.unwrapKey().ifPresent(key -> names.append(key.identifier().getPath()).append('\n'));
             }
             text = names.toString().toLowerCase(Locale.ROOT);
             if (ENCHANTMENTS.size() >= CACHE_LIMIT) {

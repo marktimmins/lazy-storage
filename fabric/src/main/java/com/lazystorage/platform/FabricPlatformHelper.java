@@ -11,10 +11,10 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
+import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
-import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerType;
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -49,17 +49,17 @@ public class FabricPlatformHelper implements IPlatformHelper {
 
     @Override
     public CreativeModeTab.Builder creativeTabBuilder() {
-        return FabricItemGroup.builder();
+        return FabricCreativeModeTab.builder();
     }
 
     @Override
     public <T extends AbstractContainerMenu> MenuType<T> createMenuType(MenuFactory<T> factory) {
-        return new ExtendedScreenHandlerType<>(factory::create, ByteBufCodecs.VAR_INT);
+        return new ExtendedMenuType<>(factory::create, ByteBufCodecs.VAR_INT);
     }
 
     @Override
     public void openMenu(ServerPlayer player, MenuProvider provider, int openData) {
-        player.openMenu(new ExtendedScreenHandlerFactory<Integer>() {
+        player.openMenu(new ExtendedMenuProvider<Integer>() {
             @Override
             public Integer getScreenOpeningData(ServerPlayer p) {
                 return openData;
@@ -100,8 +100,7 @@ public class FabricPlatformHelper implements IPlatformHelper {
     }
 
     @Override
-    @SuppressWarnings("DataFlowIssue") // a null data fixer type is standard for mods
     public <T extends BlockEntity> BlockEntityType<T> createBlockEntityType(BiFunction<BlockPos, BlockState, T> factory, Block... blocks) {
-        return BlockEntityType.Builder.<T>of(factory::apply, blocks).build(null);
+        return new BlockEntityType<>(factory::apply, java.util.Set.of(blocks));
     }
 }

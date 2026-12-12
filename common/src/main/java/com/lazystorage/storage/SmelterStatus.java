@@ -44,7 +44,7 @@ public record SmelterStatus(ItemStack input, ItemStack fuel, ItemStack output, i
         ItemStack output = furnace.getItem(2);
         boolean lit = furnace.getBlockState().hasProperty(AbstractFurnaceBlock.LIT) && furnace.getBlockState().getValue(AbstractFurnaceBlock.LIT);
         int progress = !input.isEmpty() && furnace.cookingTotalTime > 0
-                ? Math.min(100, furnace.cookingProgress * 100 / furnace.cookingTotalTime) : -1;
+                ? Math.min(100, furnace.cookingTimer * 100 / furnace.cookingTotalTime) : -1;
         int state;
         if (rules.role() == StorageRole.MANUAL) {
             state = STATE_OFF;

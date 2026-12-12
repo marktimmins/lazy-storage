@@ -58,7 +58,7 @@ public final class Smelters {
     /** Called every tick by the controller; works every {@link #INTERVAL} ticks. */
     public static void tick(StorageControllerBlockEntity controller) {
         Level level = controller.getLevel();
-        if (level == null || level.isClientSide || Math.floorMod(level.getGameTime() + controller.getBlockPos().hashCode(), INTERVAL) != 0) {
+        if (level == null || level.isClientSide() || Math.floorMod(level.getGameTime() + controller.getBlockPos().hashCode(), INTERVAL) != 0) {
             return;
         }
         serviceAll(controller);
@@ -121,7 +121,7 @@ public final class Smelters {
         if (rules.collectOutput()) {
             changed |= collect(controller, network, furnace, RESULT);
             ItemStack fuel = furnace.getItem(FUEL);
-            if (!fuel.isEmpty() && !AbstractFurnaceBlockEntity.isFuel(fuel)) {
+            if (!fuel.isEmpty() && !fuel.has(net.minecraft.core.component.DataComponents.COOKING_FUEL)) {
                 changed |= collect(controller, network, furnace, FUEL); // e.g. the bucket a lava bucket leaves
             }
         }
@@ -245,7 +245,7 @@ public final class Smelters {
     static int batchSize(Map<Item, Long> stock, AbstractFurnaceBlockEntity furnace, ItemStack prototype, boolean keepFuel) {
         ItemStack fuel = furnace.getItem(FUEL);
         int cooks = BATCH;
-        if (!fuel.isEmpty() && AbstractFurnaceBlockEntity.isFuel(fuel)) {
+        if (!fuel.isEmpty() && fuel.has(net.minecraft.core.component.DataComponents.COOKING_FUEL)) {
             cooks = cooksPerPiece(fuel.getItem());
         } else if (keepFuel) { // otherwise it won't be given any: assume coal
             for (Fuel candidate : FUELS) {
@@ -282,12 +282,12 @@ public final class Smelters {
         if (result.isEmpty() || !fits(furnace.getItem(RESULT), result)) {
             return false;
         }
-        int burnLeft = furnace.litTime;
+        int burnLeft = furnace.litTimeRemaining;
         if (burnLeft > INTERVAL) {
             return false; // checked again next service, still in time
         }
         int perItem = furnace.cookingTotalTime > 0 ? furnace.cookingTotalTime : 200;
-        long cookLeft = (long) input.getCount() * perItem - furnace.cookingProgress;
+        long cookLeft = (long) input.getCount() * perItem - furnace.cookingTimer;
         return cookLeft > burnLeft;
     }
 

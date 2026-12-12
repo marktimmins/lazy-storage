@@ -29,7 +29,7 @@ and every item in every chest is in one searchable grid.
 - Search by name, enchantment, `@mod`, `#tag` or tooltip text. Take a stack, half, or as many as fit; deposit your whole inventory, or only the
   items you already store.
 - **Craft straight from storage:** the terminal has a crafting grid that fills from the network, with the vanilla
-  recipe book and JEI, EMI or REI "+" buttons. It refills itself as you craft.
+  recipe book and JEI or REI "+" buttons (EMI too on 1.21.1). It refills itself as you craft.
 - **Views:** All Items, **By Category** (ores, wood, food, tools...), **By Chest**, the **Chest Manager**, which
   lists every chest so you can edit it, sort it remotely, or **locate** it (it glows through walls), and
   **Smelters**, showing what every network-run furnace is doing.
@@ -57,7 +57,7 @@ Give each storage a role and some filters, and items go where they belong:
 - **Smelters:** put a connector on a furnace, blast furnace or smoker and the network keeps it fed, fuelled and
   emptied: ores and raw food in, ingots and cooked food back to the right chests. Never logs into charcoal. A
   Smelters tab shows what every furnace is doing.
-- **JEI, EMI, REI** recipe transfer, **Jade** and **WTHIT** tooltips.
+- **JEI** and **REI** recipe transfer (and **EMI** on 1.21.1), **Jade** and **WTHIT** tooltips.
 - Modded items are sorted into categories through common tags, and categories are datapack files you can extend.
 
 ![A Storage Connector on a barrel](https://raw.githubusercontent.com/marktimmins/lazy-storage/main/docs/wiki/images/connector.png)
@@ -66,7 +66,7 @@ Give each storage a role and some filters, and items go where they belong:
 
 ## Details
 
-- Minecraft **1.21.1**, **NeoForge** and **Fabric** (needs Fabric API; Mod Menu optional for the settings screen).
+- Minecraft **26.3** and **1.21.1**, **NeoForge** and **Fabric** (needs Fabric API; Mod Menu optional for the settings screen).
 - Needed on **both the server and the client**.
 - Server owners can change the link range, chest size and stack multipliers in `config/lazystorage-server.json` or the
   settings screen. Changing them later never deletes items.

@@ -3,14 +3,12 @@ package com.lazystorage.block;
 import com.lazystorage.item.LinkingWandItem;
 import com.lazystorage.storage.NetworkLinking;
 import com.lazystorage.storage.StorageConnectorBlockEntity;
-import com.mojang.serialization.MapCodec;
 import com.lazystorage.routing.StorageRulesMenu;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -32,17 +30,12 @@ import org.jetbrains.annotations.Nullable;
  */
 public class StorageConnectorBlock extends DirectionalBlock implements EntityBlock {
 
-    public static final MapCodec<StorageConnectorBlock> CODEC = simpleCodec(StorageConnectorBlock::new);
 
     public StorageConnectorBlock(Properties properties) {
         super(properties);
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
     }
 
-    @Override
-    protected MapCodec<? extends DirectionalBlock> codec() {
-        return CODEC;
-    }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -68,20 +61,20 @@ public class StorageConnectorBlock extends DirectionalBlock implements EntityBlo
 
     /** The Linking Wand links/unlinks on a plain click; other items fall through to the status message. */
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
                                               InteractionHand hand, BlockHitResult hit) {
         return stack.getItem() instanceof LinkingWandItem
-                ? ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION
-                : ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+                ? InteractionResult.PASS
+                : InteractionResult.TRY_WITH_EMPTY_HAND;
     }
 
     /** Shows what the connector is attached to and whether it's linked. */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (!level.isClientSide && player instanceof ServerPlayer serverPlayer
+        if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer
                 && level.getBlockEntity(pos) instanceof StorageConnectorBlockEntity connector) {
             StorageRulesMenu.open(serverPlayer, connector, null, StorageRulesMenu.ORIGIN_NONE);
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 }

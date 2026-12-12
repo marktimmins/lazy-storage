@@ -196,7 +196,7 @@ connected to your storage:
 - **Fill a recipe from storage:** open the **recipe book** (the green book button under the grid; the book opens
   to the right of the grid) and click a recipe. The grid fills from the network first, then from your inventory. **Shift + click** fills as many crafts as
   possible (up to a stack of each ingredient). The book counts what's in your storage, so it shows everything you
-  can craft. With **JEI, EMI or REI** installed, their **+** button does the same.
+  can craft. With **JEI or REI** (or EMI on 1.21.1) installed, their **+** button does the same.
 - **Ingredients that can be several items** (any planks, any logs...) use whichever one you have the most of.
 - **Keeps refilling:** when a grid slot runs out after a craft, it's topped up with the same item from the network,
   so you can keep clicking the result.

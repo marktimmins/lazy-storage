@@ -14,7 +14,7 @@
     "has_the_recipe": {
       "trigger": "minecraft:recipe_unlocked",
       "conditions": {
-        "recipe": "lazystorage:range_upgrade"
+        "recipes": "lazystorage:range_upgrade"
       }
     }
   },

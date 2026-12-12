@@ -78,7 +78,7 @@ scrolls the chest there.
 | Input | Action |
 |---|---|
 | Recipe book button (under the grid) | Open the vanilla recipe book. Click a recipe to fill the grid from storage (Shift: as many as possible). |
-| JEI / EMI / REI **+** | Same as the recipe book (Shift: as many as possible) |
+| JEI / REI / EMI **+** | Same as the recipe book (Shift: as many as possible) |
 | Click the result | Craft once; the grid refills from storage |
 | Shift + click the result | Craft everything in the grid (results go to your inventory, then the network), then top the grid back up |
 | Shift + click a grid slot | Put it back into the network |

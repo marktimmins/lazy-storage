@@ -5,7 +5,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
@@ -20,7 +21,7 @@ import java.util.List;
  * @param excluded items and tags that never match, even when listed or computed
  * @param excludedSpecial computed values that never match, e.g. {@code $unstackable}
  */
-public record Category(ResourceLocation id, Component name, ItemStack icon, List<FilterEntry> entries, List<String> special,
+public record Category(Identifier id, Component name, Item iconItem, List<FilterEntry> entries, List<String> special,
                        List<FilterEntry> excluded, List<String> excludedSpecial) {
 
     /**
@@ -31,14 +32,22 @@ public record Category(ResourceLocation id, Component name, ItemStack icon, List
      */
     public static final List<String> SPECIAL = List.of("$smelting", "$blasting", "$smoking", "$cooks_into_food", "$fuel", "$unstackable");
 
-    public Category(ResourceLocation id, Component name, ItemStack icon, List<FilterEntry> entries) {
-        this(id, name, icon, entries, List.of(), List.of(), List.of());
+    public Category(Identifier id, Component name, Item iconItem, List<FilterEntry> entries) {
+        this(id, name, iconItem, entries, List.of(), List.of(), List.of());
+    }
+
+    /**
+     * The category's icon. Made on demand: item stacks can't be made while datapacks load (since 26.1 an item's
+     * components are bound only after the reload).
+     */
+    public ItemStack icon() {
+        return new ItemStack(iconItem);
     }
 
     /** What the client needs to show a category. The entries stay on the server. */
-    public record Info(ResourceLocation id, Component name, ItemStack icon) {
+    public record Info(Identifier id, Component name, ItemStack icon) {
         public static final StreamCodec<RegistryFriendlyByteBuf, Info> STREAM_CODEC = StreamCodec.composite(
-                ResourceLocation.STREAM_CODEC, Info::id,
+                Identifier.STREAM_CODEC, Info::id,
                 ComponentSerialization.STREAM_CODEC, Info::name,
                 ItemStack.STREAM_CODEC, Info::icon,
                 Info::new);
@@ -84,13 +93,13 @@ public record Category(ResourceLocation id, Component name, ItemStack icon, List
             case "$blasting" -> com.lazystorage.storage.RecipeIndex.canCook(RecipeType.BLASTING, stack);
             case "$smoking" -> com.lazystorage.storage.RecipeIndex.canCook(RecipeType.SMOKING, stack);
             case "$cooks_into_food" -> com.lazystorage.storage.RecipeIndex.cooksIntoFood(stack);
-            case "$fuel" -> AbstractFurnaceBlockEntity.isFuel(stack);
+            case "$fuel" -> stack.has(net.minecraft.core.component.DataComponents.COOKING_FUEL);
             case "$unstackable" -> stack.getMaxStackSize() == 1;
             default -> false;
         };
     }
 
     public Info info() {
-        return new Info(id, name, icon);
+        return new Info(id, name, icon());
     }
 }

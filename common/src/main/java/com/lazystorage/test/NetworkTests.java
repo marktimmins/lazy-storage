@@ -149,7 +149,7 @@ public final class NetworkTests {
         helper.assertValueEqual(upgrades.getCount(), 2, "fourth upgrade refused, not used up");
 
         helper.getLevel().destroyBlock(origin, true);
-        ItemStack drop = helper.getEntities(net.minecraft.world.entity.EntityType.ITEM, CONTROLLER, 2).stream()
+        ItemStack drop = helper.getEntities(net.minecraft.world.entity.EntityTypes.ITEM, CONTROLLER, 2).stream()
                 .map(net.minecraft.world.entity.item.ItemEntity::getItem)
                 .filter(s -> s.is(ModRegistry.STORAGE_CONTROLLER.asItem())).findFirst().orElse(ItemStack.EMPTY);
         helper.assertValueEqual(drop.getOrDefault(ModRegistry.CONTROLLER_UPGRADES, com.lazystorage.storage.ControllerUpgrades.DEFAULT)
@@ -240,7 +240,7 @@ public final class NetworkTests {
         StorageNetwork network = twoChestNetwork(helper);
         network.chests().get(0).setItem(0, new ItemStack(Items.OAK_LOG, 64));
         network.chests().get(1).setItem(0, new ItemStack(Items.OAK_LOG, 64));
-        StorageControllerBlockEntity controller = helper.getBlockEntity(CONTROLLER);
+        StorageControllerBlockEntity controller = TestBlocks.be(helper, CONTROLLER);
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
         ControllerMenu menu = new ControllerMenu(0, player.getInventory(), controller);
         ItemStack log = new ItemStack(Items.OAK_LOG);
@@ -266,8 +266,8 @@ public final class NetworkTests {
         helper.assertValueEqual(controller.network().count(log), 0L, "network emptied");
 
         // Deposit stores the main inventory but leaves the hotbar alone.
-        player.getInventory().items.set(0, new ItemStack(Items.TORCH, 16));   // hotbar
-        player.getInventory().items.set(20, new ItemStack(Items.STONE, 10));  // main inventory
+        player.getInventory().getNonEquipmentItems().set(0, new ItemStack(Items.TORCH, 16));   // hotbar
+        player.getInventory().getNonEquipmentItems().set(20, new ItemStack(Items.STONE, 10));  // main inventory
         menu.handleAction(ControllerMenu.DEPOSIT_INVENTORY, ItemStack.EMPTY);
         helper.assertValueEqual(player.getInventory().countItem(Items.TORCH), 16, "hotbar kept");
         helper.assertValueEqual(player.getInventory().countItem(Items.STONE), 0, "main inventory stored");
@@ -279,12 +279,12 @@ public final class NetworkTests {
     public static void depositOnlyStored(GameTestHelper helper) {
         StorageNetwork network = twoChestNetwork(helper);
         network.chests().get(0).setItem(0, new ItemStack(Items.COBBLESTONE, 10));
-        StorageControllerBlockEntity controller = helper.getBlockEntity(CONTROLLER);
+        StorageControllerBlockEntity controller = TestBlocks.be(helper, CONTROLLER);
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
         ControllerMenu menu = new ControllerMenu(0, player.getInventory(), controller);
-        player.getInventory().items.set(9, new ItemStack(Items.COBBLESTONE, 20));
-        player.getInventory().items.set(10, new ItemStack(Items.DIAMOND, 3));
-        player.getInventory().items.set(0, new ItemStack(Items.COBBLESTONE, 5)); // hotbar
+        player.getInventory().getNonEquipmentItems().set(9, new ItemStack(Items.COBBLESTONE, 20));
+        player.getInventory().getNonEquipmentItems().set(10, new ItemStack(Items.DIAMOND, 3));
+        player.getInventory().getNonEquipmentItems().set(0, new ItemStack(Items.COBBLESTONE, 5)); // hotbar
 
         menu.handleAction(ControllerMenu.DEPOSIT_STORED, ItemStack.EMPTY);
         helper.assertValueEqual(controller.network().count(new ItemStack(Items.COBBLESTONE)), 30L, "stored cobblestone deposited");
@@ -311,12 +311,12 @@ public final class NetworkTests {
 
     private static StorageControllerBlockEntity placeController(GameTestHelper helper, BlockPos pos) {
         helper.setBlock(pos, ModRegistry.STORAGE_CONTROLLER);
-        return helper.getBlockEntity(pos);
+        return TestBlocks.be(helper, pos);
     }
 
     private static LazyChestBlockEntity placeChest(GameTestHelper helper, BlockPos pos) {
         helper.setBlock(pos, ModRegistry.LAZY_CHEST);
-        return helper.getBlockEntity(pos);
+        return TestBlocks.be(helper, pos);
     }
 
     /** Places a chest and runs the placement hook, like a player placing it. */
@@ -350,7 +350,7 @@ public final class NetworkTests {
         LazyChestBlockEntity other = network.chests().get(1);
         chest.setItem(5, new ItemStack(Items.DIRT, 10));
         other.setItem(5, new ItemStack(Items.DIRT, 10));
-        StorageControllerBlockEntity controller = helper.getBlockEntity(CONTROLLER);
+        StorageControllerBlockEntity controller = TestBlocks.be(helper, CONTROLLER);
         net.minecraft.server.level.ServerPlayer player = helper.makeMockServerPlayerInLevel();
         ControllerMenu menu = new ControllerMenu(0, player.getInventory(), controller);
 
@@ -359,7 +359,7 @@ public final class NetworkTests {
         helper.assertValueEqual(chest.getItem(0).getCount(), 10, "contents stay in the chest");
         helper.assertTrue(other.getItem(5).is(Items.DIRT), "other chests untouched");
         helper.setBlock(new BlockPos(2, 2, 2), ModRegistry.LAZY_CHEST); // a chest that isn't in this network
-        LazyChestBlockEntity stranger = helper.getBlockEntity(new BlockPos(2, 2, 2));
+        LazyChestBlockEntity stranger = TestBlocks.be(helper, new BlockPos(2, 2, 2));
         stranger.setItem(5, new ItemStack(Items.DIRT, 10));
         menu.sortMember(player, stranger.getBlockPos());
         helper.assertTrue(stranger.getItem(5).is(Items.DIRT), "not a member: left unsorted");
@@ -375,7 +375,7 @@ public final class NetworkTests {
         network.chests().get(1).setItem(0, new ItemStack(Items.IRON_INGOT, 3));
         network.chests().get(1).setItem(1, new ItemStack(Items.BARRIER, 1));
         ControllerMenu menu = new ControllerMenu(0, helper.makeMockPlayer(GameType.SURVIVAL).getInventory(),
-                helper.<StorageControllerBlockEntity>getBlockEntity(CONTROLLER));
+                TestBlocks.<StorageControllerBlockEntity>be(helper, CONTROLLER));
         helper.assertTrue(menu.groups().isEmpty(), "nothing sent before a sectioned tab opens");
 
         menu.handleAction(ControllerMenu.SHOW_CATEGORIES, ItemStack.EMPTY);
@@ -396,14 +396,14 @@ public final class NetworkTests {
      */
     public static void terminalGroupsByChest(GameTestHelper helper) {
         StorageNetwork network = twoChestNetwork(helper);
-        LazyChestBlockEntity a = helper.getBlockEntity(CHEST_A);
-        LazyChestBlockEntity b = helper.getBlockEntity(CHEST_B);
+        LazyChestBlockEntity a = TestBlocks.be(helper, CHEST_A);
+        LazyChestBlockEntity b = TestBlocks.be(helper, CHEST_B);
         a.setItem(0, new ItemStack(Items.OAK_LOG, 10));
         a.rename(net.minecraft.network.chat.Component.literal("Logs"));
         b.setItem(0, new ItemStack(Items.OAK_LOG, 7));
         b.setRules(new StorageRules(StorageRole.MANUAL, false, List.of(), 0, false, false, false, false));
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
-        ControllerMenu menu = new ControllerMenu(0, player.getInventory(), helper.<StorageControllerBlockEntity>getBlockEntity(CONTROLLER));
+        ControllerMenu menu = new ControllerMenu(0, player.getInventory(), TestBlocks.<StorageControllerBlockEntity>be(helper, CONTROLLER));
         menu.handleAction(ControllerMenu.SHOW_CHESTS, ItemStack.EMPTY);
 
         List<NetworkGroup> groups = menu.groups();
@@ -457,11 +457,11 @@ public final class NetworkTests {
 
     /** Terminal search words (decision 91): names, enchantments (applied or stored), @mod, #tag and -exclusions. */
     public static void terminalSearchWords(GameTestHelper helper) {
-        var enchantments = helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
-        var mending = enchantments.getHolderOrThrow(net.minecraft.world.item.enchantment.Enchantments.MENDING);
+        var enchantments = helper.getLevel().registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
+        var mending = enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.MENDING);
         ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
         sword.enchant(mending, 1);
-        ItemStack book = net.minecraft.world.item.EnchantedBookItem.createForEnchantment(
+        ItemStack book = net.minecraft.world.item.enchantment.EnchantmentHelper.createBook(
                 new net.minecraft.world.item.enchantment.EnchantmentInstance(mending, 1));
         ItemStack plain = new ItemStack(Items.IRON_SWORD);
         com.lazystorage.storage.ItemSearch.clearCache();

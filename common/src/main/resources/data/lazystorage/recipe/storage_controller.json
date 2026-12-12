@@ -7,18 +7,11 @@
     "IRI"
   ],
   "key": {
-    "I": {
-      "item": "minecraft:iron_ingot"
-    },
-    "R": {
-      "item": "minecraft:redstone"
-    },
-    "C": {
-      "item": "lazystorage:lazy_chest"
-    }
+    "I": "minecraft:iron_ingot",
+    "R": "minecraft:redstone",
+    "C": "lazystorage:lazy_chest"
   },
   "result": {
-    "id": "lazystorage:storage_controller",
-    "count": 1
+    "id": "lazystorage:storage_controller"
   }
 }

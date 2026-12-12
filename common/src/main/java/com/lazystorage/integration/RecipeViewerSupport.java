@@ -1,45 +1,31 @@
 package com.lazystorage.integration;
 
+import com.lazystorage.network.PlaceRecipePayload;
+import com.lazystorage.platform.Services;
 import com.lazystorage.storage.ControllerMenu;
 import com.lazystorage.storage.NetworkEntry;
-import net.minecraft.client.Minecraft;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.CraftingRecipe;
-import net.minecraft.world.item.crafting.RecipeHolder;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Shared by the JEI, EMI and REI plugins (client only, no recipe-viewer imports). Their "+" buttons send vanilla's
- * place-recipe packet, which {@link ControllerMenu#handlePlacement} answers by filling the grid from the network.
+ * Shared by the JEI and REI plugins (client only, no recipe-viewer imports). Their "+" buttons send
+ * {@link PlaceRecipePayload}, which {@link ControllerMenu#handlePlacement} answers by filling the grid from the network.
  */
 public final class RecipeViewerSupport {
 
     private RecipeViewerSupport() {
     }
 
-    /** A real crafting recipe the server knows, or null (e.g. a viewer's made-up display recipe). */
-    @Nullable
-    @SuppressWarnings("unchecked")
-    public static RecipeHolder<CraftingRecipe> craftingRecipe(@Nullable ResourceLocation id) {
-        Minecraft minecraft = Minecraft.getInstance();
-        if (id == null || minecraft.level == null) {
-            return null;
-        }
-        RecipeHolder<?> holder = minecraft.level.getRecipeManager().byKey(id).orElse(null);
-        return holder != null && holder.value() instanceof CraftingRecipe ? (RecipeHolder<CraftingRecipe>) holder : null;
-    }
-
-    /** Asks the server to lay out {@code recipe}: one craft, or as many as possible with {@code max}. */
-    public static void place(ControllerMenu menu, RecipeHolder<CraftingRecipe> recipe, boolean max) {
-        Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.gameMode != null) {
-            minecraft.gameMode.handlePlaceRecipe(menu.containerId, recipe, max);
-        }
+    /**
+     * Asks the server to lay out the crafting recipe {@code id}: one craft, or as many as possible with {@code max}.
+     * The server checks the id (a viewer's made-up display recipe is ignored there).
+     */
+    public static void place(Identifier id, boolean max) {
+        Services.PLATFORM.sendToServer(new PlaceRecipePayload(id, max));
     }
 
     /** What the player can craft with: the network (as the client last saw it), the inventory and the grid. */
@@ -48,7 +34,7 @@ public final class RecipeViewerSupport {
         for (NetworkEntry entry : menu.clientContents()) {
             add(pool, entry.prototype(), entry.count());
         }
-        for (ItemStack stack : inventory.items) {
+        for (ItemStack stack : inventory.getNonEquipmentItems()) {
             add(pool, stack, stack.getCount());
         }
         for (int i = 0; i < menu.craftSlots().getContainerSize(); i++) {

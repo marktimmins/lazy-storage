@@ -7,18 +7,11 @@
     "RMR"
   ],
   "key": {
-    "R": {
-      "item": "minecraft:redstone"
-    },
-    "M": {
-      "item": "minecraft:diamond"
-    },
-    "C": {
-      "item": "lazystorage:gold_stack_upgrade"
-    }
+    "R": "minecraft:redstone",
+    "M": "minecraft:diamond",
+    "C": "lazystorage:gold_stack_upgrade"
   },
   "result": {
-    "id": "lazystorage:diamond_stack_upgrade",
-    "count": 1
+    "id": "lazystorage:diamond_stack_upgrade"
   }
 }
