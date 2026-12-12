@@ -173,6 +173,9 @@ In the two section views:
 | Search | Finds |
 |---|---|
 | `iron` | Items with "iron" in the name |
+| `mending` | Items enchanted with Mending, and Mending books (any word also matches enchantments) |
+| `$fire` | Items whose tooltip mentions "fire" anywhere (descriptions, lore, potion effects) |
+| `-stone` | Leave out items with "stone" in the name (also `-@mod`, `-#tag`, `-$text`) |
 | `@create` | Items whose mod id contains "create" (the id, e.g. `@ae2`, not the display name) |
 | `#ores` | Items with a tag containing "ores", e.g. `#c:ores` |
 | `iron @minecraft` | Several words: all must match |

@@ -454,4 +454,25 @@ public final class NetworkTests {
         wand.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND,
                 new BlockHitResult(Vec3.atCenterOf(abs), Direction.UP, abs, false)));
     }
+
+    /** Terminal search words (decision 91): names, enchantments (applied or stored), @mod, #tag and -exclusions. */
+    public static void terminalSearchWords(GameTestHelper helper) {
+        var enchantments = helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
+        var mending = enchantments.getHolderOrThrow(net.minecraft.world.item.enchantment.Enchantments.MENDING);
+        ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
+        sword.enchant(mending, 1);
+        ItemStack book = net.minecraft.world.item.EnchantedBookItem.createForEnchantment(
+                new net.minecraft.world.item.enchantment.EnchantmentInstance(mending, 1));
+        ItemStack plain = new ItemStack(Items.IRON_SWORD);
+        com.lazystorage.storage.ItemSearch.clearCache();
+        java.util.function.BiPredicate<ItemStack, String> search = (stack, query) -> com.lazystorage.storage.ItemSearch
+                .matchesAll(stack, com.lazystorage.storage.ItemSearch.terms(query), s -> "");
+        helper.assertTrue(search.test(sword, "mending") && search.test(book, "mending"), "mending finds the sword and the book");
+        helper.assertFalse(search.test(plain, "mending"), "a plain sword has no mending");
+        helper.assertTrue(search.test(plain, "sword @minecraft #swords"), "name, mod and tag together");
+        helper.assertFalse(search.test(sword, "sword -mending"), "-mending leaves enchanted ones out");
+        helper.assertTrue(search.test(plain, "sword -mending"), "and keeps the rest");
+        helper.assertFalse(search.test(plain, "-@minecraft"), "-@mod excludes a mod");
+        helper.succeed();
+    }
 }

@@ -79,7 +79,7 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
         return state().smelter() && rules().role() == StorageRole.FILTERED;
     }
 
-    /** The first storage checkbox, or "Keep fuel topped up" on a Smelter (decision 84). */
+    /** The first storage checkbox, or "Add fuel when needed" on a Smelter (decision 84). */
     private String firstKey() {
         return state().smelter() ? "lazystorage.gui.rules.keep_fuel" : ONLY_EXISTING_KEY;
     }

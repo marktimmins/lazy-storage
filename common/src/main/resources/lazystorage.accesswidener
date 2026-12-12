@@ -10,3 +10,4 @@ mutable field net/minecraft/world/inventory/Slot y I
 # Cooking progress for the terminal's Smelters tab (storage/SmelterStatus)
 accessible field net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity cookingProgress I
 accessible field net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity cookingTotalTime I
+accessible field net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity litTime I

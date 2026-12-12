@@ -63,7 +63,7 @@ scrolls the chest there.
 | Shift + drag over your inventory | Store each stack you pass over |
 | **Deposit** (arrow icon, by the "Inventory" label) | Store your inventory except the hotbar |
 | **Only stored** (funnel icon, right of Deposit) | Toggle: Deposit only stores item types the network already holds (green when on, remembered) |
-| Type (the search box is selected when the terminal opens) | Filter (`word`, `@mod`, `#tag`). Right-click the box to clear it. Esc closes. |
+| Type (the search box is selected when the terminal opens) | Filter (`word` for name or enchantment, `@mod`, `#tag`, `$tooltip`, `-word` to leave out). Right-click the box to clear it. Esc closes. |
 | ⌨ / E button (next to the search box) | Switch between **typing mode** (default: search selected on open, E types an "e") and **inventory-key mode** (E closes the terminal; click the search box to type) |
 | Name / Count / Mod button | Change the order shown |
 | Mouse wheel / drag scrollbar | Scroll |
@@ -101,7 +101,7 @@ scrolls the chest there.
 |---|---|
 | Role button | General (fuel and output only) → Filtered (takes items to cook) → Manual (off) |
 | **Keep in stock** - / + (Filtered) | Step the stock limit: Off, 16, 32, 64 ... 8192 |
-| Checkboxes | **Keep fuel topped up**, **Collect smelted items**, **Full batches only** (Filtered) |
+| Checkboxes | **Add fuel when needed**, **Collect smelted items**, **Full batches only** (Filtered) |
 
 ## Smelters (controller terminal tab)
 
