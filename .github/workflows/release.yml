@@ -1,9 +1,10 @@
 name: Release
 
-# Publishes every push that changes the mod, with the next patch version (decisions 89, 93). It runs on `main`
-# (the newest Minecraft) and on the older Minecraft branches (named after their version, e.g. `1.21.1`); this file is
-# the same on every branch and reads everything version-specific from gradle.properties.
-#   1. The Build workflow (build + GameTests on both loaders) must pass for the push.
+# Publishes every push that changes the mod, with the next patch version (decisions 89, 93). The Build workflow
+# calls this after the build and GameTests pass, for pushes to `main` (the newest Minecraft) and to the older
+# Minecraft branches (`release/<minecraft_version>`, e.g. `release/1.21.1`). It runs from the pushed branch's own copy, is the
+# same on every branch and reads everything version-specific from gradle.properties.
+#   1. The build and GameTests (both loaders) must pass for the push.
 #   2. gradle.properties `version` gives MAJOR.MINOR (its patch number is ignored) and `minecraft_version` the
 #      Minecraft version. The release is the next free patch for that Minecraft version: 1.1.0+26.3 if there's no
 #      v1.1.*+26.3 tag yet, otherwise one more than the highest (1.1.1+26.3...). Each Minecraft branch counts its own
@@ -21,32 +22,26 @@ name: Release
 #     is skipped, so this also works with only a GitHub Release.
 
 on:
-  workflow_run:
-    workflows: [Build]
-    types: [completed]
-    branches: [main, '[0-9]*']
+  workflow_call:  # from build.yml
   workflow_dispatch:
 
 permissions:
   contents: write
 
-concurrency:
-  group: release
-  cancel-in-progress: false
-
 jobs:
   release:
-    if: >-
-      vars.PUBLISH == 'true' && (github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    if: vars.PUBLISH == 'true'
     runs-on: ubuntu-latest
+    concurrency:
+      group: release
+      cancel-in-progress: false
     env:
       HAS_MODRINTH: ${{ secrets.MODRINTH_TOKEN != '' && vars.MODRINTH_ID != '' }}
       HAS_CURSEFORGE: ${{ secrets.CURSEFORGE_TOKEN != '' && vars.CURSEFORGE_ID != '' }}
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          ref: ${{ github.sha }}
           fetch-depth: 0
 
       - name: Work out the version
@@ -115,10 +110,10 @@ jobs:
         uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3  # v3.0.4, pinned: it gets write access
         with:
           tag_name: v${{ steps.version.outputs.full }}
-          target_commitish: ${{ github.event.workflow_run.head_sha || github.sha }}
+          target_commitish: ${{ github.sha }}
           name: Lazy Storage ${{ steps.version.outputs.version }} for Minecraft ${{ steps.version.outputs.mc }}
           body_path: release-notes.md
-          make_latest: ${{ (github.event.workflow_run.head_branch || github.ref_name) == 'main' }}
+          make_latest: ${{ github.ref_name == 'main' }}
           files: |
             fabric/build/libs/lazystorage-fabric-${{ steps.version.outputs.full }}.jar
             neoforge/build/libs/lazystorage-neoforge-${{ steps.version.outputs.full }}.jar
