@@ -270,6 +270,14 @@ public final class SmelterTests {
                 "about to run out with more to cook: one coal, just in time");
 
         furnace.setItem(1, ItemStack.EMPTY);
+        furnace.setItem(0, new ItemStack(Items.RAW_IRON, 1));
+        furnace.litTime = 10;
+        furnace.cookingProgress = furnace.cookingTotalTime - 10;
+        Smelters.serviceAll(controller);
+        helper.assertTrue(furnace.getItem(1).is(Items.COAL),
+                "10 ticks of burn cook only 9 more (it counts down first): 10 left to cook needs a piece");
+
+        furnace.setItem(1, ItemStack.EMPTY);
         furnace.litTime = 0;
         connector.setRules(connector.rules().withCollectOutput(false));
         furnace.setItem(2, new ItemStack(Items.IRON_INGOT, 64));

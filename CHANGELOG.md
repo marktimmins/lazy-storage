@@ -2,7 +2,7 @@
 
 Every push that changes the mod is released automatically with the next patch version (1.1.1, 1.1.2...), and its
 release notes list its commits. Versions end in their Minecraft version (1.1.0+26.3, 1.1.0+1.21.1): `main` is the
-newest Minecraft, older ones have their own branch, and the same number means the same features.
+newest Minecraft, older ones have their own branch, and the same MAJOR.MINOR means the same features.
 Bigger releases (a new MAJOR or MINOR, like 1.1.0) get a written section here, which becomes that version's notes on GitHub, Modrinth and CurseForge (see `.github/workflows/release.yml`).
 
 ## 1.1.0
