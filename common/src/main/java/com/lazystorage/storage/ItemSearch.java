@@ -23,11 +23,11 @@ import java.util.function.Function;
  * </ul>
  * No client code here, so GameTests can check it; the client passes the tooltip text in
  * ({@code client/TerminalSearch}). Enchantment text is cached per stack (identity), since the terminal re-filters on
- * every keystroke; {@link #clearCache} drops it when new contents arrive.
+ * every keystroke; {@link #clearCache} drops it when new contents arrive, so it never holds more than the stacks
+ * on show (no size cap: a cap smaller than a big By Chest view would clear it on every keystroke).
  */
 public final class ItemSearch {
 
-    private static final int CACHE_LIMIT = 8192;
     private static final Map<ItemStack, String> ENCHANTMENTS = new IdentityHashMap<>();
 
     private ItemSearch() {
@@ -43,6 +43,9 @@ public final class ItemSearch {
         for (String term : terms) {
             boolean negate = term.length() > 1 && term.startsWith("-");
             String word = negate ? term.substring(1) : term;
+            if (negate && word.length() == 1 && "@#$".indexOf(word.charAt(0)) >= 0) {
+                continue; // "-@" while typing "-@mod": no filter yet, rather than excluding everything
+            }
             if (matches(stack, word, tooltip) == negate) {
                 return false;
             }
@@ -80,9 +83,6 @@ public final class ItemSearch {
                 enchantment.unwrapKey().ifPresent(key -> names.append(key.location().getPath()).append('\n'));
             }
             text = names.toString().toLowerCase(Locale.ROOT);
-            if (ENCHANTMENTS.size() >= CACHE_LIMIT) {
-                ENCHANTMENTS.clear();
-            }
             ENCHANTMENTS.put(stack, text);
         }
         return text;

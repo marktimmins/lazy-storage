@@ -288,7 +288,8 @@ public final class Smelters {
         }
         int perItem = furnace.cookingTotalTime > 0 ? furnace.cookingTotalTime : 200;
         long cookLeft = (long) input.getCount() * perItem - furnace.cookingProgress;
-        return cookLeft > burnLeft;
+        // The furnace counts its burn down before it cooks, so a burn of N ticks only cooks N - 1 more.
+        return cookLeft >= burnLeft;
     }
 
     /** Whether {@code result} fits in the output slot on top of what's there. */

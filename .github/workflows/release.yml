@@ -33,7 +33,9 @@ jobs:
     if: vars.PUBLISH == 'true'
     runs-on: ubuntu-latest
     concurrency:
-      group: release
+      # One queue per branch: GitHub keeps only one waiting run per group, so a shared group could drop another
+      # branch's release. Tags are counted per Minecraft version, so branches can release side by side.
+      group: release-${{ github.ref_name }}
       cancel-in-progress: false
     env:
       HAS_MODRINTH: ${{ secrets.MODRINTH_TOKEN != '' && vars.MODRINTH_ID != '' }}
