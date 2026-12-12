@@ -58,7 +58,7 @@ public record FilterEntry(String filter, Optional<Item> icon, ItemStack source) 
     public static final Codec<FilterEntry> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.STRING.fieldOf("filter").forGetter(FilterEntry::filter),
             BuiltInRegistries.ITEM.byNameCodec().optionalFieldOf("icon").forGetter(FilterEntry::icon),
-            ItemStack.CODEC.optionalFieldOf("stack").forGetter(e -> e.source.isEmpty() ? Optional.empty() : Optional.of(e.source))
+            com.lazystorage.chest.OldSaves.LENIENT_STACK.optionalFieldOf("stack").forGetter(e -> e.source.isEmpty() ? Optional.empty() : Optional.of(e.source))
     ).apply(i, (filter, icon, stack) -> new FilterEntry(filter, icon, stack.orElse(ItemStack.EMPTY))));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, FilterEntry> STREAM_CODEC = StreamCodec.composite(

@@ -46,6 +46,7 @@ public final class NeoForgeGameTests {
             Map.entry("lazy_chest_tests/pearl_upgrades_add_slots", LazyChestTests::pearlUpgradesAddSlots),
             Map.entry("lazy_chest_tests/menu_rows_fit_chest", LazyChestTests::menuRowsFitChest),
             Map.entry("lazy_chest_tests/save_load_keeps_every_slot", LazyChestTests::saveLoadKeepsEverySlot),
+            Map.entry("lazy_chest_tests/old_world_chest_upgrades", LazyChestTests::oldWorldChestUpgrades),
             Map.entry("lazy_chest_tests/load_grows_to_fit_old_saves", LazyChestTests::loadGrowsToFitOldSaves),
             Map.entry("lazy_chest_tests/sort_compacts_and_orders", LazyChestTests::sortCompactsAndOrders),
             Map.entry("lazy_chest_tests/sort_reports_whether_anything_changed", LazyChestTests::sortReportsWhetherAnythingChanged),
