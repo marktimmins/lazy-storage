@@ -55,6 +55,8 @@ dependencies {
         runtimeOnly "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
     } else if (dev_recipe_viewer == 'rei') {
         runtimeOnly "me.shedaniel:RoughlyEnoughItems-neoforge:${rei_version}"
+        // REI's own Architectury (22.0.3) targets an early 26.3 NeoForge beta and crashes on this one
+        runtimeOnly "dev.architectury:architectury-neoforge:${architectury_version}"
     }
 
     // Block info overlays: compile against both, run the dev client with dev_info_overlay

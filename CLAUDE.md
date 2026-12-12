@@ -169,6 +169,11 @@ python scripts/gen_wiki_items.py         # regenerate the wiki's item pictures (
   entities save a `DataVersion`; read saved stacks through `chest/OldSaves` (raw tag → vanilla's `item_stack` fixer
   → codec), and use `OldSaves.LENIENT_STACK` for stacks inside our own components (SPEC decision 94). Test with a
   hand-built old-format tag (`LazyChestTests.oldWorldChestUpgrades`).
+- **Jade data providers can't draw** (since 1.21.6): a provider registered with `registerBlockDataProvider` that also
+  implements `IComponentProvider` crashes the game at startup. Keep the two halves separate, sharing one id
+  (`LazyJadePlugin`). GameTests never load overlays, so start a dev client after touching a plugin.
+- **`pack.mcmeta` declares a format range** (`min_format`/`max_format`, since 1.21.9). The mod's pack is assets and
+  data in one, so the range spans both: resource 97 to data 121 on 26.3.
 - **Item stacks can't be created while datapacks reload** ("Components not bound yet"). Keep the `Item` and build the
   stack on demand (see `routing/Category.icon()`).
 - **Fabric item tint sources** register through `ItemTintSources.ID_MAPPER` (access widener); NeoForge has
