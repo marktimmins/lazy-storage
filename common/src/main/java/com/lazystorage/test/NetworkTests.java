@@ -473,6 +473,8 @@ public final class NetworkTests {
         helper.assertFalse(search.test(sword, "sword -mending"), "-mending leaves enchanted ones out");
         helper.assertTrue(search.test(plain, "sword -mending"), "and keeps the rest");
         helper.assertFalse(search.test(plain, "-@minecraft"), "-@mod excludes a mod");
+        helper.assertTrue(search.test(plain, "-@") && search.test(plain, "-$") && search.test(plain, "-#"),
+                "a bare -@ / -$ / -# (still being typed) filters nothing");
         helper.succeed();
     }
 }

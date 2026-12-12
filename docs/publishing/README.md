@@ -18,7 +18,7 @@ Releases are automatic (SPEC decisions 89 and 93).
 
 **Branches and versions:** `main` is the newest Minecraft version (26.3). Each older Minecraft version has its own
 branch `release/<minecraft_version>` (`release/1.21.1`, matching its `gradle.properties`); other branches never
-release. Every version carries its Minecraft version after a `+`: **1.1.0+26.3** and **1.1.0+1.21.1** are the same mod version (same features) for two Minecraft versions. New work lands on `main`;
+release. Every version carries its Minecraft version after a `+`: **1.1.0+26.3** and **1.1.0+1.21.1** are the same mod version for two Minecraft versions: the same MAJOR.MINOR means the same features. New work lands on `main`;
 cherry-pick what an older branch should get. Each branch counts its own patch numbers.
 
 1. Push (or merge) to `main` or a Minecraft branch.

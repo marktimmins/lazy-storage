@@ -14,7 +14,6 @@ import java.util.Map;
 /** {@link ItemSearch} on the client: supplies tooltip text for {@code $} words, cached per stack like the rest. */
 final class TerminalSearch {
 
-    private static final int CACHE_LIMIT = 8192;
     private static final Map<ItemStack, String> TOOLTIPS = new IdentityHashMap<>();
 
     private TerminalSearch() {
@@ -45,9 +44,6 @@ final class TerminalSearch {
                 lines.append(line.getString()).append('\n');
             }
             text = lines.toString().toLowerCase(Locale.ROOT);
-            if (TOOLTIPS.size() >= CACHE_LIMIT) {
-                TOOLTIPS.clear();
-            }
             TOOLTIPS.put(stack, text);
         }
         return text;
