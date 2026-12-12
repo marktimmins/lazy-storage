@@ -36,7 +36,7 @@ cherry-pick what an older branch should get. Each branch counts its own patch nu
 get it) and add a `## 1.2.0` section to `CHANGELOG.md` with the highlights; the next release is 1.2.0+<mc>, then 1.2.1+<mc> and so on. Patch releases don't need a
 changelog section: their notes list the commits since the previous release.
 
-**Run by hand:** Actions → Release → Run workflow (pick the branch) releases the next patch version even if nothing changed. To redo a
+**Run by hand:** Actions → Release → Run workflow (pick the branch) releases the next patch version even if nothing changed. It only runs on `main` or a `release/` branch, and it **skips the build checks and GameTests**, so only use it on a commit whose Build passed. To redo a
 failed release, delete the GitHub Release and its tag (if created) first. If Modrinth or CurseForge already took that
 version, delete it there too. Versions are published on the "release" channel.
 
