@@ -17,12 +17,13 @@ How Lazy Storage gets from git to GitHub, Modrinth and CurseForge.
 Releases are automatic (SPEC decisions 89 and 93).
 
 **Branches and versions:** `main` is the newest Minecraft version (26.3). Each older Minecraft version has its own
-branch named after it (`1.21.1`). Every version carries its Minecraft version after a `+`: **1.1.0+26.3** and
-**1.1.0+1.21.1** are the same mod version (same features) for two Minecraft versions. New work lands on `main`;
+branch `release/<minecraft_version>` (`release/1.21.1`, matching its `gradle.properties`); other branches never
+release. Every version carries its Minecraft version after a `+`: **1.1.0+26.3** and **1.1.0+1.21.1** are the same mod version (same features) for two Minecraft versions. New work lands on `main`;
 cherry-pick what an older branch should get. Each branch counts its own patch numbers.
 
 1. Push (or merge) to `main` or a Minecraft branch.
-2. **Build** runs (both loaders, GameTests). If it passes and the push changed the mod (anything in `common/`,
+2. **Build** runs (both loaders, GameTests). If it passes, it calls **Release** (`release.yml`, from that branch's own
+   copy). If the push changed the mod (anything in `common/`,
    `fabric/`, `neoforge/` or the build files), **Release**:
    - picks the next version: MAJOR.MINOR from `version` in `gradle.properties`, and the next free patch number
      from that Minecraft version's tags (`v1.1.0+26.3`, then `v1.1.1+26.3`...);
