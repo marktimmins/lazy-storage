@@ -19,6 +19,7 @@ dependencies {
         localRuntime "mezz.jei:jei-${minecraft_version}-fabric:${jei_version}"
     } else if (dev_recipe_viewer == 'rei') {
         localRuntime "me.shedaniel:RoughlyEnoughItems-fabric:${rei_version}"
+        localRuntime "dev.architectury:architectury-fabric:${architectury_version}" // newer than REI's own, as on NeoForge
     }
 
     // Mod Menu: optional, opens the config screen. Also in dev clients, to try that screen.
