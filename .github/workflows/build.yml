@@ -12,10 +12,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - name: Java version from gradle.properties
+        id: java
+        run: echo "version=$(grep '^java_version=' gradle.properties | cut -d= -f2 | tr -d '\r ')" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: 25
+          java-version: ${{ steps.java.outputs.version }}
       - uses: gradle/actions/setup-gradle@v5  # v5: v6 needs accepting Gradle's Terms of Use for caching
       - run: chmod +x gradlew
       - run: ./gradlew build --console=plain
