@@ -48,11 +48,19 @@ jobs:
 
       - name: Work out the version
         id: version
+        env:
+          BRANCH: ${{ github.ref_name }}
+          EVENT: ${{ github.event_name }}
         run: |
           base=$(grep '^version=' gradle.properties | cut -d= -f2 | tr -d '\r ')
           line=$(echo "$base" | cut -d. -f1-2)
           mc=$(grep '^minecraft_version=' gradle.properties | cut -d= -f2 | tr -d '\r ')
           java=$(grep '^java_version=' gradle.properties | cut -d= -f2 | tr -d '\r ')
+          # Only main and release/<minecraft_version> release, manual runs included.
+          if [ "$BRANCH" != main ] && [ "$BRANCH" != "release/$mc" ]; then
+            echo "::error::Only main and release/$mc can release (this is $BRANCH)."
+            exit 1
+          fi
           re() { printf '%s' "$1" | sed 's/[.+]/\\&/g'; }
           last=$(git tag --list "v$line.*+$mc" --sort=-v:refname | grep -E "^v$(re "$line")\.[0-9]+\+$(re "$mc")$" | head -1 || true)
           if [ -z "$last" ]; then
@@ -64,10 +72,17 @@ jobs:
           full="$version+$mc"
           new=true
           # Skip pushes that change nothing that goes into the jars (a manual run always releases).
-          if [ -n "$last" ] && [ "${{ github.event_name }}" != "workflow_dispatch" ] \
+          if [ -n "$last" ] && [ "$EVENT" != "workflow_dispatch" ] \
               && git diff --quiet "$last" HEAD -- common fabric neoforge buildSrc build-logic build.gradle settings.gradle gradle.properties gradle; then
             new=false
             echo "Nothing in the mod changed since $last: no release."
+          fi
+          # A push whose build finished after a newer push's started leaves the release to the newer one, so an
+          # older commit is never released after (and as "Latest" over) a newer one.
+          tip=$(git ls-remote origin "refs/heads/$BRANCH" | cut -f1)
+          if [ "$EVENT" != "workflow_dispatch" ] && [ -n "$tip" ] && [ "$tip" != "$(git rev-parse HEAD)" ]; then
+            new=false
+            echo "$BRANCH has moved on to $tip: its own build releases it."
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "last=$last" >> "$GITHUB_OUTPUT"
@@ -116,6 +131,7 @@ jobs:
           name: Lazy Storage ${{ steps.version.outputs.version }} for Minecraft ${{ steps.version.outputs.mc }}
           body_path: release-notes.md
           make_latest: ${{ github.ref_name == 'main' }}
+          fail_on_unmatched_files: true
           files: |
             fabric/build/libs/lazystorage-fabric-${{ steps.version.outputs.full }}.jar
             neoforge/build/libs/lazystorage-neoforge-${{ steps.version.outputs.full }}.jar
