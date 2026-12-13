@@ -211,51 +211,16 @@ public class LazyChestScreen extends AbstractContainerScreen<LazyChestMenu> {
 
     // ---- front icon slot -----------------------------------------------------------------------------------
 
-    /** A small raised panel under the tabs holding the front icon slot, in vanilla's panel and slot colours. */
     private void drawIconPanel(GuiGraphics graphics) {
-        int x0 = leftPos + LazyChestMenu.ICON_X - 3;
-        int y0 = topPos + LazyChestMenu.ICON_Y - 3;
-        int x1 = x0 + 22;
-        int y1 = y0 + 22;
-        graphics.fill(x0, y0, x1, y1, 0xFF000000);
-        graphics.fill(x0 + 1, y0 + 1, x1 - 1, y1 - 1, 0xFF555555);
-        graphics.fill(x0 + 1, y0 + 1, x1 - 2, y1 - 2, 0xFFFFFFFF);
-        graphics.fill(x0 + 2, y0 + 2, x1 - 2, y1 - 2, PANEL_COLOR);
-        int sx = leftPos + LazyChestMenu.ICON_X - 1;
-        int sy = topPos + LazyChestMenu.ICON_Y - 1;
-        graphics.fill(sx, sy, sx + 18, sy + 18, 0xFFFFFFFF);
-        graphics.fill(sx, sy, sx + 17, sy + 17, 0xFF373737);
-        graphics.fill(sx + 1, sy + 1, sx + 17, sy + 17, 0xFF8B8B8B);
-        if (menu.frontIconMode() == FrontIcon.Mode.OFF) {
-            // A faint cross: the front shows nothing.
-            for (int k = 0; k < 8; k++) {
-                pixel(graphics, sx + 5 + k, sy + 5 + k, 0xFF6B6B6B);
-                pixel(graphics, sx + 12 - k, sy + 5 + k, 0xFF6B6B6B);
-            }
-        }
+        FrontIconPanel.draw(graphics, leftPos, topPos, menu.frontIconMode());
     }
 
     private List<Component> iconTooltip() {
-        List<Component> lines = new ArrayList<>();
-        lines.add(Component.translatable("lazystorage.gui.icon"));
-        FrontIcon.Mode mode = menu.frontIconMode();
-        ItemStack shown = menu.getSlot(menu.iconSlotIndex()).getItem();
-        lines.add(switch (mode) {
-            case AUTO -> Component.translatable("lazystorage.gui.icon.auto").withStyle(ChatFormatting.GRAY);
-            case PINNED -> Component.translatable("lazystorage.gui.icon.pinned", shown.getHoverName()).withStyle(ChatFormatting.GRAY);
-            case OFF -> Component.translatable("lazystorage.gui.icon.off").withStyle(ChatFormatting.GRAY);
-        });
-        lines.add(Component.translatable("lazystorage.gui.icon.hint.pin").withStyle(ChatFormatting.DARK_GRAY));
-        lines.add(Component.translatable("lazystorage.gui.icon.hint.choose").withStyle(ChatFormatting.DARK_GRAY));
-        lines.add(Component.translatable(mode == FrontIcon.Mode.AUTO ? "lazystorage.gui.icon.hint.off"
-                : "lazystorage.gui.icon.hint.auto").withStyle(ChatFormatting.DARK_GRAY));
-        return lines;
+        return FrontIconPanel.tooltip(menu.frontIconMode(), menu.getSlot(menu.iconSlotIndex()).getItem());
     }
 
     private boolean isOverIcon(double mouseX, double mouseY) {
-        int x = leftPos + LazyChestMenu.ICON_X - 1;
-        int y = topPos + LazyChestMenu.ICON_Y - 1;
-        return mouseX >= x && mouseX < x + 18 && mouseY >= y && mouseY < y + 18;
+        return FrontIconPanel.isOver(leftPos, topPos, mouseX, mouseY);
     }
 
     /** Areas outside the panel that recipe viewers should keep clear of: the tabs and the icon slot. */

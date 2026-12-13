@@ -61,6 +61,11 @@ public final class NeoForgeLazyChestTests {
     }
 
     @GameTest(template = LazyChestTests.EMPTY_TEMPLATE)
+    public static void frontIconFromRulesTab(GameTestHelper helper) {
+        LazyChestTests.frontIconFromRulesTab(helper);
+    }
+
+    @GameTest(template = LazyChestTests.EMPTY_TEMPLATE)
     public static void frontIconFromMenu(GameTestHelper helper) {
         LazyChestTests.frontIconFromMenu(helper);
     }

@@ -57,6 +57,11 @@ public class FabricLazyChestTests implements FabricGameTest {
     }
 
     @GameTest(template = TEMPLATE)
+    public void frontIconFromRulesTab(GameTestHelper helper) {
+        LazyChestTests.frontIconFromRulesTab(helper);
+    }
+
+    @GameTest(template = TEMPLATE)
     public void frontIconFromMenu(GameTestHelper helper) {
         LazyChestTests.frontIconFromMenu(helper);
     }
