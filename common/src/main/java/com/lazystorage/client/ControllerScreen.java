@@ -1084,15 +1084,16 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
     private void clickGrid(@Nullable NetworkEntry entry, int button, @Nullable BlockPos source) {
         ItemStack carried = menu.getCarried();
         ItemStack prototype = entry == null ? ItemStack.EMPTY : entry.prototype();
+        // Like a chest slot (decision 95): click picks up a stack, holding an item stores it.
         if (button == 0) {
             if (entry != null && hasShiftDown()) {
-                send(ControllerMenu.TAKE_STACK, prototype, source);
+                send(hasControlDown() ? ControllerMenu.TAKE_ALL : ControllerMenu.TAKE_STACK, prototype, source);
             } else if (entry != null && hasControlDown()) {
-                send(ControllerMenu.TAKE_ALL, prototype, source);
-            } else if (!carried.isEmpty() && (entry == null || !ItemStack.isSameItemSameComponents(carried, prototype))) {
+                send(ControllerMenu.TAKE_ONE, prototype, source);
+            } else if (!carried.isEmpty()) {
                 send(ControllerMenu.INSERT_CARRIED, ItemStack.EMPTY, source);
             } else if (entry != null) {
-                send(ControllerMenu.TAKE_ONE, prototype, source);
+                send(ControllerMenu.TAKE_TO_CURSOR, prototype, source);
             }
         } else if (button == 1) {
             if (!carried.isEmpty()) {

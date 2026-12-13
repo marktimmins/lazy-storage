@@ -144,19 +144,22 @@ The network has to handle:
 
 ### 4.2 Extract interactions (as requested)
 
+Chest-like since decision 95 (left-click used to take 1, Ctrl as many as fit).
+
 | Input | Action |
 |---|---|
-| Left-click | Take **1** item **onto the cursor**. Repeated clicks add 1 more each, up to a full stack on the cursor. |
-| Shift + left-click | Take **one full stack** (normally 64) **straight into the player's inventory** |
-| Ctrl + left-click | Take **as many as fit** in the player's inventory |
-| Right-click | Take **half a stack** onto the cursor (vanilla-like). **[OPEN]**, default on. |
+| Left-click | Take **one full stack** (normally 64) **onto the cursor**, like picking up a chest slot |
+| Right-click | Take **half a stack** onto the cursor (vanilla-like) |
+| Shift + left-click | Take **one full stack** **straight into the player's inventory** |
+| Ctrl + left-click | Take **1** item **into the player's inventory** |
+| Ctrl + Shift + left-click | Take **as many as fit** in the player's inventory |
 | Middle-click (creative) | Vanilla clone behaviour, left alone |
 
 All modifier keys can be rebound in the controls menu (Mac users don't have a convenient Ctrl).
 
 ### 4.3 Insert interactions
 
-- Click the grid while holding an item on the cursor → insert it into the network.
+- Click the grid while holding an item on the cursor → insert it into the network (left: all of it, right: one).
 - Shift-click an item in the player's inventory → insert it.
 - **"Deposit all"** button → insert the whole inventory except the hotbar (configurable). Optional "deposit only items already stored in the network" mode (decision 63).
 - Insertion uses the **routing rules** (section 5).
@@ -439,6 +442,8 @@ Decisions from the interview are recorded here.
 | 91 | Terminal search: enchantments, tooltips, exclusions | Playtest request ("search mending"). Plain words match the name **or an enchantment** (applied or stored on a book; its name in the game's language and its id, so `mending` works in any language). SPEC 4.1's planned `$text` (anywhere in the tooltip: descriptions, lore, effects) and `-word` (leave out; also `-@mod`, `-#tag`, `-$text`) are added too. Plain words don't search whole tooltips, which would make short words match far too much. Enchantment and tooltip text is cached per stack (`storage/ItemSearch`; tooltips on the client in `client/TerminalSearch`) and dropped when new contents arrive. Same rules in By Category / By Chest. |
 | 92 | Port to Minecraft 26.3 | Maintainer request. **Target:** 26.3 (NeoForge 26.3, Fabric Loader 0.20 + Fabric API, Java 25, the 26.3 MultiLoader-Template with `build-logic`). Minecraft is unobfuscated since 26.1, so there is no Parchment and no Fabric remapping (decision 67's jar check still runs but can no longer fail that way). **Branches:** the 1.21.1 code stays on its own branch; the port is a separate branch, merged into `main` (amended by decision 93: `main` is the newest Minecraft, 1.21.1 moves to `release/1.21.1`). **EMI dropped on 26.x:** it has no build after 1.21.1; JEI and REI stay. **Recipe filling (amends 45):** clients no longer know recipes (1.21.2+), so the terminal has its own recipe book (`client/TerminalRecipeBook`) and JEI / REI "+" send our `PlaceRecipePayload` (recipe id + max); the server looks the recipe up and runs the same `handlePlacement`. **Link and locate outlines:** drawn with vanilla gizmos (always on top) instead of our own render type. **NeoForge storage:** the Transfer API (`ResourceHandler<ItemResource>`), same rules as before (counted stacks never handed out whole). **GameTests:** data-driven test instances; `gen_test_holders.py` writes one `NeoForgeGameTests` registry list and Fabric `@GameTest` holders. **Categories:** a category's icon is made on demand, because item stacks can't be built while datapacks reload. Behaviour, saves and configs are otherwise unchanged. |
 | 93 | Versioning across Minecraft versions | Maintainer decision, amends 89 (the Fabric API / Iris pattern). **Branches:** `main` is the newest Minecraft version (26.3); each older one keeps its own branch `release/<minecraft version>` (`release/1.21.1`; one pattern for branch rulesets). New work lands on `main` and is cherry-picked to older branches as wanted. **Versions:** MAJOR.MINOR.PATCH plus the Minecraft version as build metadata, added by the build itself: `1.1.0+26.3`, `1.1.0+1.21.1`. The same MAJOR.MINOR means the same features on every branch; each branch counts its own patch numbers from its own tags (`v1.1.3+26.3`). Jars are `lazystorage-<loader>-<version>.jar`; store versions `<version>-<loader>`. Releasing is a job of the Build workflow (after the build and GameTests pass) for pushes to `main` and to `release/<minecraft_version>` (exactly, so a stray `release/` branch for another version never releases), so each branch releases from its own copy of the workflows (a `workflow_run` trigger would always use `main`'s). The workflow files are identical on every branch (they read the Minecraft and Java versions from `gradle.properties`), and only `main` releases become GitHub's "Latest". CHANGELOG sections are per MAJOR.MINOR (`## 1.1.0`), shared by all branches. The 26.3 port starts **1.1.0**. |
+| 94 | Upgrading 1.21.1 saves | 26.3 only (on `main`): 26.3 upgrades chests, labels, icons and filters saved by 1.21.1. Nothing to do on this branch. |
+| 95 | Terminal clicks work like a chest | Playtest request (26.3 port), amends 4.2. Left-click takes a full stack onto the cursor, right-click half, Shift a full stack into the inventory, **Ctrl one item into the inventory**, Ctrl + Shift as many as fit (kept so nothing is lost). Holding an item, left-click stores all of it (even over the same item; no more topping up the cursor one at a time) and right-click stores one. Same on 1.21.1 and 26.3 (decision 93). |
 
 ### 11.2 Still open (recommended defaults will be used unless changed)
 

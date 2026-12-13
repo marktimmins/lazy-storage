@@ -72,11 +72,11 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
     public static final int ACTIONS_PER_TICK = 8;
     public static final int HEAVY_COST = 4;
 
-    // Grid actions (SPEC.md 4.2 / 4.3)
-    public static final int TAKE_ONE = 0;            // left-click: 1 onto the cursor
+    // Grid actions (SPEC.md 4.2 / 4.3), chest-like since decision 95
+    public static final int TAKE_TO_CURSOR = 0;      // left-click, empty cursor: up to a full stack onto the cursor
     public static final int TAKE_HALF = 1;           // right-click, empty cursor: half a stack onto the cursor
     public static final int TAKE_STACK = 2;          // shift-click: one full stack into the inventory
-    public static final int TAKE_ALL = 3;            // ctrl-click: as many as fit into the inventory
+    public static final int TAKE_ALL = 3;            // ctrl + shift-click: as many as fit into the inventory
     public static final int INSERT_CARRIED = 4;      // left-click holding a different item / empty cell: store it all
     public static final int INSERT_ONE_CARRIED = 5;  // right-click holding an item: store one
     public static final int DEPOSIT_INVENTORY = 6;   // "Deposit" button: store the main inventory (not the hotbar)
@@ -88,6 +88,7 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
     public static final int SHOW_CHESTS = 12;        // By Chest tab opened: start sending its sections
     public static final int DEPOSIT_STORED = 13;     // "Deposit" with "Only stored" on: only item types already stored
     public static final int SHOW_SMELTERS = 14;      // Smelters tab opened: the member list, with furnace status (decision 86)
+    public static final int TAKE_ONE = 15;           // ctrl-click: one item into the inventory
 
     // Slot layout (same as vanilla's crafting table)
     public static final int RESULT_SLOT = 0;
@@ -454,7 +455,12 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
         }
         ItemStack carried = getCarried();
         switch (action) {
-            case TAKE_ONE -> takeToCursor(network, prototype, 1);
+            case TAKE_TO_CURSOR -> {
+                if (carried.isEmpty()) {
+                    takeToCursor(network, prototype, prototype.getMaxStackSize());
+                }
+            }
+            case TAKE_ONE -> takeToInventory(network, prototype, 1);
             case TAKE_HALF -> {
                 if (carried.isEmpty() && !prototype.isEmpty()) {
                     long available = Math.min(network.count(prototype), prototype.getMaxStackSize());

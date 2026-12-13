@@ -85,13 +85,16 @@ smaller digits so they fit. Bigger ones are shortened: 12k is about 12,000 and 3
 
 ### Taking items
 
+It works like clicking a chest slot:
+
 | Click on an item | Result |
 |---|---|
-| Left-click | 1 onto your cursor. Click again for more, up to a full stack. |
+| Left-click | A full stack onto your cursor |
 | Right-click | Half a stack onto your cursor |
 | Shift + left-click | One full stack straight into your inventory |
 | Shift + drag | One full stack of each item you pass over |
-| Ctrl + left-click | As many as fit into your inventory |
+| Ctrl + left-click | One item straight into your inventory |
+| Ctrl + Shift + left-click | As many as fit into your inventory |
 
 ### Storing items
 
