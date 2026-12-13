@@ -163,6 +163,10 @@ python scripts/gen_wiki_items.py         # regenerate the wiki's item pictures (
 - **A widget registered with `addWidget`/`addRenderableWidget` takes clicks whenever `visible` is true, drawn or not.**
   Popups (e.g. `ItemPicker`'s search box) must set `visible = false` while closed, or they silently swallow clicks on
   the slots underneath.
+- **Mouse buttons on 26.x are LEFT 1, MIDDLE 2, RIGHT 3** (1.21.1: 0/1/2). Always compare with
+  `InputConstants.MOUSE_BUTTON_*`, never numbers. Container clicks (`slotClicked`) still take vanilla's 0/1 buttons.
+- **An inactive widget shows a "not allowed" cursor on 26.x.** Tabs use `client/TabButton`, which skips it for the
+  open (inactive) tab. Draw tab icons after `super.extractRenderState`, or the buttons cover them.
 - **Popups drawn over slots start a new GUI stratum** (`graphics.nextStratum()`). The GUI has no z heights any more;
   later strata draw over earlier ones, slot counts included. See `ItemPicker.render`.
 - **Vanilla never data-fixes our block entities' contents** (only block entities and components it knows). Our block

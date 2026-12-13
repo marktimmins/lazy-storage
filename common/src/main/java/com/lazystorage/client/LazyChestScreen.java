@@ -89,15 +89,11 @@ public class LazyChestScreen extends AbstractContainerScreen<LazyChestMenu> {
     protected void init() {
         super.init();
         // Tabs on the left, like the controller terminal: this chest's items, and its rules.
-        itemsTab = addRenderableWidget(Button.builder(Component.empty(), b -> { })
-                .bounds(leftPos - 22, topPos + 4, 20, 20)
-                .tooltip(Tooltip.create(Component.translatable("lazystorage.gui.tab.items")))
-                .build());
+        itemsTab = addRenderableWidget(new TabButton(leftPos - 22, topPos + 4,
+                Component.translatable("lazystorage.gui.tab.items"), b -> { }));
         itemsTab.active = false; // the open tab is shown pressed
-        rulesTab = addRenderableWidget(Button.builder(Component.empty(), b -> sendButton(LazyChestMenu.BUTTON_OPEN_RULES))
-                .bounds(leftPos - 22, topPos + 26, 20, 20)
-                .tooltip(Tooltip.create(Component.translatable("lazystorage.gui.tab.rules")))
-                .build());
+        rulesTab = addRenderableWidget(new TabButton(leftPos - 22, topPos + 26,
+                Component.translatable("lazystorage.gui.tab.rules"), b -> sendButton(LazyChestMenu.BUTTON_OPEN_RULES)));
         // Above the panel, right-aligned like the terminal's (decision 64): the sort rule, then Sort.
         sortRuleButton = addRenderableWidget(Button.builder(menu.sortRule().label(),
                         b -> sendButton(LazyChestMenu.BUTTON_CYCLE_SORT_RULE))
@@ -371,7 +367,7 @@ public class LazyChestScreen extends AbstractContainerScreen<LazyChestMenu> {
             closePicker(); // a click elsewhere closes it, and does nothing else
             return true;
         }
-        if (button == 0 && isOverIcon(mouseX, mouseY) && menu.getCarried().isEmpty()) {
+        if (button == InputConstants.MOUSE_BUTTON_LEFT && isOverIcon(mouseX, mouseY) && menu.getCarried().isEmpty()) {
             iconPicker.open();
             setFocused(iconPicker.search());
             iconPicker.search().setFocused(true);
@@ -380,23 +376,23 @@ public class LazyChestScreen extends AbstractContainerScreen<LazyChestMenu> {
         if (renameBox != null && !renameBox.isMouseOver(mouseX, mouseY)) {
             finishRename(true); // clicking elsewhere saves, like most text fields
         }
-        if (button == 0 && renameBox == null && isOverTitle(mouseX, mouseY)) {
+        if (button == InputConstants.MOUSE_BUTTON_LEFT && renameBox == null && isOverTitle(mouseX, mouseY)) {
             startRename();
             return true;
         }
         // The sort key (middle-click by default, rebindable). In creative, middle-clicking an item still picks it.
         if (LazyKeys.sortMatchesMouse(event) && isOverGrid(mouseX, mouseY)
-                && !(button == 2 && minecraft.player.isCreative() && hoveredSlot != null && hoveredSlot.hasItem())) {
+                && !(button == InputConstants.MOUSE_BUTTON_MIDDLE && minecraft.player.isCreative() && hoveredSlot != null && hoveredSlot.hasItem())) {
             sendButton(LazyChestMenu.BUTTON_SORT);
             return true;
         }
-        if (button == 0 && isOverScrollbar(mouseX, mouseY)) {
+        if (button == InputConstants.MOUSE_BUTTON_LEFT && isOverScrollbar(mouseX, mouseY)) {
             draggingScrollbar = true;
             scrollToMouse(mouseY);
             return true;
         }
         shiftDragged.clear();
-        if (button == 0 && event.hasShiftDown() && hoveredSlot != null) {
+        if (button == InputConstants.MOUSE_BUTTON_LEFT && event.hasShiftDown() && hoveredSlot != null) {
             shiftDragged.add(hoveredSlot); // vanilla quick-moves this one; the drag handles the rest
         }
         return super.mouseClicked(event, doubleClick);
@@ -412,7 +408,7 @@ public class LazyChestScreen extends AbstractContainerScreen<LazyChestMenu> {
             scrollToMouse(mouseY);
             return true;
         }
-        if (!MOUSE_TWEAKS && button == 0 && event.hasShiftDown() && menu.getCarried().isEmpty()) {
+        if (!MOUSE_TWEAKS && button == InputConstants.MOUSE_BUTTON_LEFT && event.hasShiftDown() && menu.getCarried().isEmpty()) {
             Slot slot = hoveredSlot;
             if (slot != null && slot.hasItem() && shiftDragged.add(slot)) {
                 slotClicked(slot, slot.index, 0, ContainerInput.QUICK_MOVE);

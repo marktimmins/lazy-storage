@@ -52,11 +52,12 @@ scrolls the chest there.
 
 | Input | Action |
 |---|---|
-| Left-click an item | Take 1 onto the cursor (click again for more) |
+| Left-click an item | Take a full stack onto the cursor |
 | Right-click an item | Take half a stack onto the cursor |
 | Shift + left-click an item | Take a full stack into your inventory |
 | Shift + drag over items | Take a full stack of each item you pass over |
-| Ctrl + left-click an item | Take as many as fit into your inventory |
+| Ctrl + left-click an item | Take one into your inventory |
+| Ctrl + Shift + left-click an item | Take as many as fit into your inventory |
 | Left-click the grid holding an item | Store all of it |
 | Right-click the grid holding an item | Store one |
 | Shift + click in your inventory | Store that stack |

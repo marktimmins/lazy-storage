@@ -1,5 +1,6 @@
 package com.lazystorage.routing;
 
+import com.lazystorage.chest.OldSaves;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.HolderLookup;
@@ -57,9 +58,18 @@ public record FilterEntry(String filter, Optional<Item> icon, ItemStack source) 
 
     public static final Codec<FilterEntry> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.STRING.fieldOf("filter").forGetter(FilterEntry::filter),
-            BuiltInRegistries.ITEM.byNameCodec().optionalFieldOf("icon").forGetter(FilterEntry::icon),
-            com.lazystorage.chest.OldSaves.LENIENT_STACK.optionalFieldOf("stack").forGetter(e -> e.source.isEmpty() ? Optional.empty() : Optional.of(e.source))
-    ).apply(i, (filter, icon, stack) -> new FilterEntry(filter, icon, stack.orElse(ItemStack.EMPTY))));
+            OldSaves.ITEM_BY_NAME.lenientOptionalFieldOf("icon").forGetter(FilterEntry::icon),
+            OldSaves.LENIENT_STACK.optionalFieldOf("stack").forGetter(e -> e.source.isEmpty() ? Optional.empty() : Optional.of(e.source))
+    ).apply(i, (filter, icon, stack) -> new FilterEntry(upgradeFilter(filter), icon, stack.orElse(ItemStack.EMPTY))));
+
+    /** An item or exact filter naming an item renamed since it was saved gets the new name (decision 94). */
+    static String upgradeFilter(String filter) {
+        if (filter.startsWith("=")) {
+            return "=" + OldSaves.fixItemId(filter.substring(1));
+        }
+        boolean item = !filter.isEmpty() && "#@%".indexOf(filter.charAt(0)) < 0 && filter.indexOf('*') < 0;
+        return item ? OldSaves.fixItemId(filter) : filter;
+    }
 
     public static final StreamCodec<RegistryFriendlyByteBuf, FilterEntry> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.STRING_UTF8, FilterEntry::filter,

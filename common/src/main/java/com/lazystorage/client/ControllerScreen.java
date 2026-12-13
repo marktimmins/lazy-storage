@@ -290,10 +290,8 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
                 .build());
         tabButtons.clear();
         for (Tab t : Tab.values()) {
-            tabButtons.add(addRenderableWidget(Button.builder(Component.empty(), b -> setTab(t))
-                    .bounds(leftPos - 22, topPos + 4 + t.ordinal() * TAB_SPACING, 20, 20)
-                    .tooltip(Tooltip.create(Component.translatable("lazystorage.gui.tab." + t.key)))
-                    .build()));
+            tabButtons.add(addRenderableWidget(new TabButton(leftPos - 22, topPos + 4 + t.ordinal() * TAB_SPACING,
+                    Component.translatable("lazystorage.gui.tab." + t.key), b -> setTab(t))));
         }
         setTab(tab);
         // Above the terminal, right-aligned (decision 64): the view order, then Sort All.
@@ -1043,7 +1041,7 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
 
         shiftDraggedSlots.clear();
         shiftDraggedItems.clear();
-        if (button == 0 && event.hasShiftDown()) {
+        if (button == InputConstants.MOUSE_BUTTON_LEFT && event.hasShiftDown()) {
             // The click itself moves this one; a shift + drag from here moves the rest (see mouseDragged).
             NetworkEntry entry = managerOpen() ? null : entryAt(mouseX, mouseY);
             if (entry != null) {
@@ -1063,7 +1061,7 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
             searchBox.setFocused(false);
             if (managerOpen()) {
                 MemberInfo member = memberAt(mouseX, mouseY);
-                if (button == 0 && member != null && canDrag(member) && !isOverLocate(mouseX) && !isOverSort(member, mouseX)) {
+                if (button == InputConstants.MOUSE_BUTTON_LEFT && member != null && canDrag(member) && !isOverLocate(mouseX) && !isOverSort(member, mouseX)) {
                     pressedMember = member; // a click (edit) or the start of a drag: decided on release
                     pressedY = mouseY;
                     dragMouseY = mouseY;
@@ -1078,12 +1076,12 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
             }
             return true;
         }
-        if (button == 0 && isOverScrollbar(mouseX, mouseY)) {
+        if (button == InputConstants.MOUSE_BUTTON_LEFT && isOverScrollbar(mouseX, mouseY)) {
             draggingScrollbar = true;
             scrollToMouse(mouseY);
             return true;
         }
-        if (button == 1 && searchBox.isMouseOver(mouseX, mouseY)) {
+        if (button == InputConstants.MOUSE_BUTTON_RIGHT && searchBox.isMouseOver(mouseX, mouseY)) {
             searchBox.setValue(""); // right-click clears the search, like the creative inventory
             setFocused(searchBox);
             searchBox.setFocused(true);
@@ -1099,17 +1097,18 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
     private void clickGrid(@Nullable NetworkEntry entry, int button, @Nullable BlockPos source) {
         ItemStack carried = menu.getCarried();
         ItemStack prototype = entry == null ? ItemStack.EMPTY : entry.prototype();
-        if (button == 0) {
+        // Like a chest slot (decision 95): click picks up a stack, holding an item stores it.
+        if (button == InputConstants.MOUSE_BUTTON_LEFT) {
             if (entry != null && minecraft.hasShiftDown()) {
-                send(ControllerMenu.TAKE_STACK, prototype, source);
+                send(minecraft.hasControlDown() ? ControllerMenu.TAKE_ALL : ControllerMenu.TAKE_STACK, prototype, source);
             } else if (entry != null && minecraft.hasControlDown()) {
-                send(ControllerMenu.TAKE_ALL, prototype, source);
-            } else if (!carried.isEmpty() && (entry == null || !ItemStack.isSameItemSameComponents(carried, prototype))) {
+                send(ControllerMenu.TAKE_ONE, prototype, source);
+            } else if (!carried.isEmpty()) {
                 send(ControllerMenu.INSERT_CARRIED, ItemStack.EMPTY, source);
             } else if (entry != null) {
-                send(ControllerMenu.TAKE_ONE, prototype, source);
+                send(ControllerMenu.TAKE_TO_CURSOR, prototype, source);
             }
-        } else if (button == 1) {
+        } else if (button == InputConstants.MOUSE_BUTTON_RIGHT) {
             if (!carried.isEmpty()) {
                 send(ControllerMenu.INSERT_ONE_CARRIED, ItemStack.EMPTY, source);
             } else if (entry != null) {
@@ -1133,7 +1132,7 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
         if (row.header()) {
             if (!menu.getCarried().isEmpty() && source != null) {
                 clickGrid(null, button, source);
-            } else if (button == 0 && searchBox.getValue().trim().isEmpty()) {
+            } else if (button == InputConstants.MOUSE_BUTTON_LEFT && searchBox.getValue().trim().isEmpty()) {
                 if (minecraft.hasShiftDown()) {
                     setAllCollapsed(!isCollapsed(row.group())); // Shift: every section follows this one
                 } else {
@@ -1487,7 +1486,7 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
     }
 
     private void clickMember(@Nullable MemberInfo member, double mouseX, int button) {
-        if (member == null || button != 0 || minecraft == null || minecraft.player == null) {
+        if (member == null || button != InputConstants.MOUSE_BUTTON_LEFT || minecraft == null || minecraft.player == null) {
             return;
         }
         if (isOverLocate(mouseX)) {
@@ -1573,7 +1572,7 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
             scrollToMouse(mouseY);
             return true;
         }
-        if (button == 0 && event.hasShiftDown() && menu.getCarried().isEmpty() && shiftDrag(mouseX, mouseY)) {
+        if (button == InputConstants.MOUSE_BUTTON_LEFT && event.hasShiftDown() && menu.getCarried().isEmpty() && shiftDrag(mouseX, mouseY)) {
             return true;
         }
         return super.mouseDragged(event, dragX, dragY);
@@ -1620,7 +1619,7 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
         ButtonFocus.release(this);
         shiftDraggedSlots.clear();
         shiftDraggedItems.clear();
-        if (pressedMember != null && button == 0) {
+        if (pressedMember != null && button == InputConstants.MOUSE_BUTTON_LEFT) {
             MemberInfo member = pressedMember;
             boolean dragged = draggingMember;
             pressedMember = null;
