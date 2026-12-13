@@ -53,6 +53,7 @@ public final class NeoForgeGameTests {
             Map.entry("lazy_chest_tests/auto_sort_keeps_chest_sorted", LazyChestTests::autoSortKeepsChestSorted),
             Map.entry("lazy_chest_tests/rename_from_menu", LazyChestTests::renameFromMenu),
             Map.entry("lazy_chest_tests/front_icon_auto_picks_most_common", LazyChestTests::frontIconAutoPicksMostCommon),
+            Map.entry("lazy_chest_tests/front_icon_from_rules_tab", LazyChestTests::frontIconFromRulesTab),
             Map.entry("lazy_chest_tests/front_icon_from_menu", LazyChestTests::frontIconFromMenu),
             Map.entry("lazy_chest_tests/auto_name_from_filters", LazyChestTests::autoNameFromFilters),
             Map.entry("lazy_chest_tests/sneak_click_applies_items", LazyChestTests::sneakClickAppliesItems),

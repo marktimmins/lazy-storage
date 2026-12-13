@@ -61,6 +61,11 @@ public class FabricLazyChestTests {
     }
 
     @GameTest(structure = STRUCTURE, maxTicks = 100)
+    public void frontIconFromRulesTab(GameTestHelper helper) {
+        LazyChestTests.frontIconFromRulesTab(helper);
+    }
+
+    @GameTest(structure = STRUCTURE, maxTicks = 100)
     public void frontIconFromMenu(GameTestHelper helper) {
         LazyChestTests.frontIconFromMenu(helper);
     }

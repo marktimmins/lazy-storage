@@ -303,6 +303,30 @@ public final class LazyChestTests {
                 .thenSucceed();
     }
 
+    /** The rules tab shows the same front icon slot (decision 96); other ways into the editor don't change it. */
+    public static void frontIconFromRulesTab(GameTestHelper helper) {
+        LazyChestBlockEntity chest = placeChest(helper);
+        chest.setItem(0, new ItemStack(Items.DIRT, 10));
+        chest.refreshIcon();
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        var menu = new com.lazystorage.routing.StorageRulesMenu(0, player.getInventory(), chest, null,
+                com.lazystorage.routing.StorageRulesMenu.ORIGIN_CHEST);
+        menu.setCarried(new ItemStack(Items.DIAMOND, 3));
+        menu.handleAction(com.lazystorage.routing.StorageRulesMenu.ICON_CLICK, 0, "");
+        helper.assertTrue(chest.displayIcon().is(Items.DIAMOND), "left-click holding an item pins it");
+        helper.assertValueEqual(menu.getCarried().getCount(), 3, "nothing used up");
+        menu.handleAction(com.lazystorage.routing.StorageRulesMenu.ICON_CLICK, 1, "");
+        helper.assertValueEqual(chest.frontIcon().mode(), FrontIcon.Mode.AUTO, "right-click: back to auto");
+        menu.handleAction(com.lazystorage.routing.StorageRulesMenu.ICON_PICK, BuiltInRegistries.ITEM.getId(Items.EMERALD), "");
+        helper.assertTrue(chest.displayIcon().is(Items.EMERALD), "picker pins any item");
+
+        var fromManager = new com.lazystorage.routing.StorageRulesMenu(0, player.getInventory(), chest, null,
+                com.lazystorage.routing.StorageRulesMenu.ORIGIN_CONTROLLER);
+        fromManager.handleAction(com.lazystorage.routing.StorageRulesMenu.ICON_CLICK, 1, "");
+        helper.assertTrue(chest.displayIcon().is(Items.EMERALD), "no icon slot outside the chest's own tab");
+        helper.succeed();
+    }
+
     /**
      * The icon slot: clicking with an item pins it without using it up, the picker pins any item, right-click
      * toggles Auto. A pinned icon survives save/load and rides along on the chest item.

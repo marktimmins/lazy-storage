@@ -1,5 +1,6 @@
 package com.lazystorage.routing;
 
+import com.lazystorage.chest.FrontIconClicks;
 import com.lazystorage.chest.LazyChestBlockEntity;
 import com.lazystorage.chest.LazyChestMenu;
 import com.lazystorage.network.RulesStatePayload;
@@ -59,6 +60,8 @@ public class StorageRulesMenu extends AbstractContainerMenu {
     public static final int TOGGLE_KEEP_FUEL = 14;   // smelters only (decision 84)
     public static final int TOGGLE_COLLECT_OUTPUT = 15;
     public static final int TOGGLE_FULL_BATCHES = 16; // smelters only (decision 88)
+    public static final int ICON_CLICK = 18;          // chest tab only: index = 0 left / 1 right, with the cursor item
+    public static final int ICON_PICK = 19;           // chest tab only: index = item registry id from the picker
     public static final int STOCK_STEP = 17;          // smelters only: index = +1 / -1, one step of the stock limit
 
     public static final int MAX_NAME_LENGTH = 50;
@@ -94,7 +97,7 @@ public class StorageRulesMenu extends AbstractContainerMenu {
         this.origin = origin;
         this.player = inventory.player;
         this.clientState = new RulesStatePayload(containerId, Optional.empty(), Component.empty(), Component.empty(),
-                StorageRules.DEFAULT, false, false, List.of(), List.of());
+                StorageRules.DEFAULT, false, false, List.of(), List.of(), -1, ItemStack.EMPTY);
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
                 addSlot(new Slot(inventory, col + row * 9 + 9, 8 + col * 18, INVENTORY_TOP + row * 18));
@@ -137,7 +140,8 @@ public class StorageRulesMenu extends AbstractContainerMenu {
         if (member != null && player instanceof ServerPlayer serverPlayer) {
             RulesStatePayload state = new RulesStatePayload(containerId, Optional.ofNullable(member.label()),
                     member.displayLabel(), status(), member.rules(), member instanceof LazyChestBlockEntity, isSmelter(), Categories.infos(),
-                    options(member.rules()));
+                    options(member.rules()), iconChest() != null ? iconChest().frontIcon().mode().ordinal() : -1,
+                    iconChest() != null ? iconChest().displayIcon() : ItemStack.EMPTY);
             if (lastSent == null || !state.sameAs(lastSent)) {
                 lastSent = state;
                 Services.PLATFORM.sendToPlayer(serverPlayer, state);
@@ -158,6 +162,12 @@ public class StorageRulesMenu extends AbstractContainerMenu {
             budgetSpent = 0;
         }
         return budgetSpent++ < ACTIONS_PER_TICK;
+    }
+
+    /** The chest whose front icon slot this editor shows: only when opened as the Lazy Chest's tab (decision 96). */
+    @Nullable
+    private LazyChestBlockEntity iconChest() {
+        return origin == ORIGIN_CHEST && member instanceof LazyChestBlockEntity chest ? chest : null;
     }
 
     private boolean isSmelter() {
@@ -231,6 +241,10 @@ public class StorageRulesMenu extends AbstractContainerMenu {
             member.setLabel(name.isEmpty() ? null : Component.literal(name.substring(0, Math.min(name.length(), MAX_NAME_LENGTH))));
         } else if (action == BACK && player instanceof ServerPlayer serverPlayer) {
             goBack(serverPlayer);
+        } else if (action == ICON_CLICK && iconChest() != null) {
+            FrontIconClicks.click(iconChest(), index == 1, getCarried());
+        } else if (action == ICON_PICK && iconChest() != null) {
+            FrontIconClicks.pick(iconChest(), index);
         }
     }
 

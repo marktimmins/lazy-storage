@@ -193,9 +193,8 @@ public class LazyChestMenu extends AbstractContainerMenu {
     @Override
     public boolean clickMenuButton(Player player, int id) {
         if (id >= BUTTON_PICK_ICON_BASE) {
-            Item item = BuiltInRegistries.ITEM.byId(id - BUTTON_PICK_ICON_BASE);
-            if (chest != null && item != Items.AIR) {
-                setFrontIcon(FrontIcon.pin(new ItemStack(item)));
+            if (chest != null) {
+                FrontIconClicks.pick(chest, id - BUTTON_PICK_ICON_BASE);
             }
             return true;
         }
@@ -253,7 +252,7 @@ public class LazyChestMenu extends AbstractContainerMenu {
     public void clicked(int slotId, int button, ContainerInput clickType, Player player) {
         if (slotId == iconSlotIndex()) {
             if (chest != null && clickType == ContainerInput.PICKUP) {
-                clickIcon(button);
+                FrontIconClicks.click(chest, button == 1, getCarried());
             }
             return; // never takes or holds items
         }
@@ -280,28 +279,6 @@ public class LazyChestMenu extends AbstractContainerMenu {
             case PICKUP, THROW -> button == 0 || button == 1;
             default -> true;
         };
-    }
-
-    /**
-     * The front icon slot (decision 56): left-click with an item pins it (nothing is used up), right-click turns
-     * Auto off, or switches back to Auto from Off or a pinned item. Left-click empty-handed opens the item picker
-     * on the client, which pins with {@link #BUTTON_PICK_ICON_BASE}.
-     */
-    private void clickIcon(int button) {
-        ItemStack carried = getCarried();
-        if (button == 1) {
-            setFrontIcon(chest.frontIcon().mode() == FrontIcon.Mode.AUTO ? FrontIcon.OFF : FrontIcon.DEFAULT);
-        } else if (!carried.isEmpty()) {
-            setFrontIcon(FrontIcon.pin(carried));
-        }
-    }
-
-    private void setFrontIcon(FrontIcon icon) {
-        if (!icon.equals(chest.frontIcon())) {
-            chest.setFrontIcon(icon);
-            chest.playSound(icon.mode() == FrontIcon.Mode.PINNED ? SoundEvents.ITEM_FRAME_ADD_ITEM
-                    : SoundEvents.ITEM_FRAME_REMOVE_ITEM, 1.0f);
-        }
     }
 
     /**
