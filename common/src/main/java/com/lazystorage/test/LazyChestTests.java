@@ -181,6 +181,23 @@ public final class LazyChestTests {
         helper.assertValueEqual(reloaded.getCustomName().getString(), "[Ores]", "a [label] isn't read as JSON once saved");
         helper.assertValueEqual(reloaded.getItem(0).getHoverName().getString(), "Bob", "items keep their names");
         assertSlot(helper, reloaded, 1, Items.IRON_CHAIN, 5);
+
+        // Filters made in 1.21.1 name the item by its old id: they follow the rename (icon too).
+        var ops = helper.getLevel().registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
+        CompoundTag oldFilter = new CompoundTag();
+        oldFilter.putString("filter", "minecraft:chain");
+        oldFilter.putString("icon", "minecraft:chain");
+        var filter = com.lazystorage.routing.FilterEntry.CODEC.parse(ops, oldFilter).getOrThrow();
+        helper.assertValueEqual(filter.filter(), "minecraft:iron_chain", "item filter renamed");
+        helper.assertValueEqual(filter.icon().orElse(null), Items.IRON_CHAIN, "filter icon renamed");
+        helper.assertTrue(filter.matches(new ItemStack(Items.IRON_CHAIN)), "old chain filter takes iron chains");
+        oldFilter.putString("filter", "=minecraft:chain");
+        oldFilter.putString("icon", "lazystorage:no_such_item");
+        filter = com.lazystorage.routing.FilterEntry.CODEC.parse(ops, oldFilter).getOrThrow();
+        helper.assertValueEqual(filter.filter(), "=minecraft:iron_chain", "exact filter renamed");
+        helper.assertTrue(filter.icon().isEmpty(), "an unknown icon is dropped, not the whole filter");
+        oldFilter.putString("filter", "#c:chains");
+        helper.assertValueEqual(com.lazystorage.routing.FilterEntry.CODEC.parse(ops, oldFilter).getOrThrow().filter(), "#c:chains", "tags untouched");
         helper.succeed();
     }
 

@@ -245,12 +245,20 @@ public final class NetworkTests {
         ControllerMenu menu = new ControllerMenu(0, player.getInventory(), controller);
         ItemStack log = new ItemStack(Items.OAK_LOG);
 
-        menu.handleAction(ControllerMenu.TAKE_ONE, log);
-        menu.handleAction(ControllerMenu.TAKE_ONE, log);
-        helper.assertValueEqual(menu.getCarried().getCount(), 2, "left-click twice: 2 on the cursor");
-
+        menu.handleAction(ControllerMenu.TAKE_TO_CURSOR, log);
+        helper.assertValueEqual(menu.getCarried().getCount(), 64, "left-click: a full stack on the cursor");
+        menu.handleAction(ControllerMenu.TAKE_TO_CURSOR, log);
+        helper.assertValueEqual(menu.getCarried().getCount(), 64, "left-click holding: nothing more taken");
         menu.handleAction(ControllerMenu.INSERT_CARRIED, ItemStack.EMPTY);
         helper.assertTrue(menu.getCarried().isEmpty(), "cursor stored back");
+
+        menu.handleAction(ControllerMenu.TAKE_ONE, log);
+        helper.assertValueEqual(player.getInventory().countItem(Items.OAK_LOG), 1, "ctrl-click: one into the inventory");
+        helper.assertTrue(menu.getCarried().isEmpty(), "ctrl-click leaves the cursor empty");
+        menu.handleAction(ControllerMenu.TAKE_ONE, log);
+        helper.assertValueEqual(player.getInventory().countItem(Items.OAK_LOG), 2, "ctrl-click again: one more");
+        player.getInventory().clearContent();
+        controller.network().insert(new ItemStack(Items.OAK_LOG, 2));
 
         menu.handleAction(ControllerMenu.TAKE_HALF, log);
         helper.assertValueEqual(menu.getCarried().getCount(), 32, "right-click: half a stack");
@@ -262,7 +270,7 @@ public final class NetworkTests {
         helper.assertValueEqual(player.getInventory().countItem(Items.OAK_LOG), 64, "shift-click: one stack to inventory");
 
         menu.handleAction(ControllerMenu.TAKE_ALL, log);
-        helper.assertValueEqual(player.getInventory().countItem(Items.OAK_LOG), 128, "ctrl-click: everything that fits");
+        helper.assertValueEqual(player.getInventory().countItem(Items.OAK_LOG), 128, "ctrl + shift-click: everything that fits");
         helper.assertValueEqual(controller.network().count(log), 0L, "network emptied");
 
         // Deposit stores the main inventory but leaves the hotbar alone.

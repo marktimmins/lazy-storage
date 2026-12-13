@@ -13,6 +13,10 @@ Now for **Minecraft 26.3** too (NeoForge and Fabric, Java 25). 1.21.1 keeps gett
   of always keeping a spare in the fuel slot.
 - **Terminal search finds enchantments:** type `mending` to see everything with Mending, books included. `$text`
   searches the whole tooltip (descriptions, lore, effects), and `-word` leaves things out (also `-@mod`, `-#tag`).
+- **Terminal clicks work like a chest:** left-click picks up a full stack, right-click half, Shift a stack into your
+  inventory, Ctrl one item into your inventory, Ctrl + Shift as many as fit. Holding an item, left-click stores it all.
+- **Worlds from 1.21.1 upgrade cleanly on 26.3:** chest contents, labels, front icons and filters follow vanilla's
+  item changes (an old `chain` filter becomes `iron_chain`).
 - **On 26.3:** EMI isn't supported (it has no 26.3 build); JEI and REI are. The terminal has its own recipe book.
 - Version numbers now end in the Minecraft version: 1.1.0+26.3, 1.1.0+1.21.1.
 

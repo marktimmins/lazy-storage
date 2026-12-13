@@ -1,5 +1,7 @@
 package com.lazystorage.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -195,7 +197,7 @@ public final class ItemPicker {
             return false;
         }
         if (search.isMouseOver(mouseX, mouseY)) {
-            if (button == 1) {
+            if (button == InputConstants.MOUSE_BUTTON_RIGHT) {
                 search.setValue("");
             }
             search.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(mouseX, mouseY, new net.minecraft.client.input.MouseButtonInfo(button, 0)), false);

@@ -6,11 +6,15 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.Dynamic;
 import com.mojang.serialization.DynamicOps;
 import net.minecraft.SharedConstants;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.util.datafix.DataFixers;
 import net.minecraft.util.datafix.fixes.References;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -55,6 +59,16 @@ public final class OldSaves {
         }
     };
 
+    /**
+     * An item saved by id inside our own components (filter icons), upgraded like {@link #fixItemId} when the id is no
+     * longer known. Use with {@code lenientOptionalFieldOf}: an id that still isn't known fails, and is dropped.
+     */
+    public static final Codec<Item> ITEM_BY_NAME = Identifier.CODEC.comapFlatMap(
+            id -> BuiltInRegistries.ITEM.getOptional(Identifier.parse(fixItemId(id.toString())))
+                    .map(DataResult::success)
+                    .orElseGet(() -> DataResult.error(() -> "Unknown item: " + id)),
+            BuiltInRegistries.ITEM::getKey);
+
     private OldSaves() {
     }
 
@@ -83,5 +97,22 @@ public final class OldSaves {
             return tag;
         }
         return DataFixers.getDataFixer().update(References.ITEM_STACK, new Dynamic<>(NbtOps.INSTANCE, tag), from, to).getValue();
+    }
+
+    /**
+     * An item id saved in our own data (filters, icons): one the registry doesn't know is run through vanilla's
+     * item-rename fixes from 1.21.1 ({@code minecraft:chain} became {@code minecraft:iron_chain}). Ids that are known,
+     * or still unknown after fixing (a removed mod), come back unchanged.
+     */
+    public static String fixItemId(String id) {
+        Identifier parsed = Identifier.tryParse(id);
+        if (parsed == null || BuiltInRegistries.ITEM.containsKey(parsed)) {
+            return id;
+        }
+        Tag fixed = DataFixers.getDataFixer().update(References.ITEM_NAME,
+                new Dynamic<>(NbtOps.INSTANCE, (Tag) StringTag.valueOf(parsed.toString())), MC_1_21_1, current()).getValue();
+        String upgraded = fixed.asString().orElse(id);
+        Identifier result = Identifier.tryParse(upgraded);
+        return result != null && BuiltInRegistries.ITEM.containsKey(result) ? upgraded : id;
     }
 }

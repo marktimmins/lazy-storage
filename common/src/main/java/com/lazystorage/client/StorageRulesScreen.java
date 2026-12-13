@@ -232,17 +232,13 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
         itemsTab = null;
         rulesTab = null;
         if (menu.origin() == StorageRulesMenu.ORIGIN_CHEST) {
-            itemsTab = addRenderableWidget(Button.builder(Component.empty(), b -> {
+            itemsTab = addRenderableWidget(new TabButton(leftPos - 22, top + 4,
+                    Component.translatable("lazystorage.gui.tab.items"), b -> {
                         sendName();
                         send(StorageRulesMenu.BACK, 0, "");
-                    })
-                    .bounds(leftPos - 22, top + 4, 20, 20)
-                    .tooltip(Tooltip.create(Component.translatable("lazystorage.gui.tab.items")))
-                    .build());
-            rulesTab = addRenderableWidget(Button.builder(Component.empty(), b -> { })
-                    .bounds(leftPos - 22, top + 26, 20, 20)
-                    .tooltip(Tooltip.create(Component.translatable("lazystorage.gui.tab.rules")))
-                    .build());
+                    }));
+            rulesTab = addRenderableWidget(new TabButton(leftPos - 22, top + 26,
+                    Component.translatable("lazystorage.gui.tab.rules"), b -> { }));
             rulesTab.active = false; // the open tab is shown pressed
         }
         roleButton = addRenderableWidget(Button.builder(Component.empty(), b -> send(StorageRulesMenu.CYCLE_ROLE, minecraft.hasShiftDown() ? -1 : 1, ""))
@@ -381,11 +377,6 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
             graphics.blit(RenderPipelines.GUI_TEXTURED, CHEST_BG, leftPos, y, 0.0F, 4.0F, imageWidth, Math.min(12, bottomStart - y), 256, 256);
         }
         graphics.blit(RenderPipelines.GUI_TEXTURED, CHEST_BG, leftPos, bottomStart, 0.0F, 126.0F, imageWidth, 96, 256, 256);
-
-        if (itemsTab != null && rulesTab != null) {
-            graphics.item(new ItemStack(ModRegistry.LAZY_CHEST), itemsTab.getX() + 2, itemsTab.getY() + 2);
-            graphics.item(new ItemStack(Items.HOPPER), rulesTab.getX() + 2, rulesTab.getY() + 2);
-        }
 
         if (filtersShown()) {
             renderGrid(graphics, mouseX, mouseY);
@@ -560,6 +551,10 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        if (itemsTab != null && rulesTab != null) { // after the widgets, or the tab buttons cover their icons
+            graphics.item(new ItemStack(ModRegistry.LAZY_CHEST), itemsTab.getX() + 2, itemsTab.getY() + 2);
+            graphics.item(new ItemStack(Items.HOPPER), rulesTab.getX() + 2, rulesTab.getY() + 2);
+        }
         if (picker != Picker.NONE) {
             renderPicker(graphics, mouseX, mouseY, partialTick);
             return;
@@ -801,28 +796,28 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
             clickFilter(index, button);
             return true;
         }
-        if (button == 0 && isOverScrollbar(mouseX, mouseY)) {
+        if (button == InputConstants.MOUSE_BUTTON_LEFT && isOverScrollbar(mouseX, mouseY)) {
             draggingScrollbar = true;
             scrollGridToMouse(mouseY);
             return true;
         }
-        if (button == 0 && isOverCheckbox(mouseX, mouseY, CHECKBOX_Y, firstKey())) {
+        if (button == InputConstants.MOUSE_BUTTON_LEFT && isOverCheckbox(mouseX, mouseY, CHECKBOX_Y, firstKey())) {
             send(state().smelter() ? StorageRulesMenu.TOGGLE_KEEP_FUEL : StorageRulesMenu.TOGGLE_ONLY_EXISTING, 0, "");
             return true;
         }
-        if (button == 0 && isOverCheckbox(mouseX, mouseY, LOCK_Y, secondKey())) {
+        if (button == InputConstants.MOUSE_BUTTON_LEFT && isOverCheckbox(mouseX, mouseY, LOCK_Y, secondKey())) {
             send(state().smelter() ? StorageRulesMenu.TOGGLE_COLLECT_OUTPUT : StorageRulesMenu.TOGGLE_LOCKED, 0, "");
             return true;
         }
-        if (button == 0 && smelterFeeds() && isOverCheckbox(mouseX, mouseY, autoSortY(), FULL_BATCHES_KEY)) {
+        if (button == InputConstants.MOUSE_BUTTON_LEFT && smelterFeeds() && isOverCheckbox(mouseX, mouseY, autoSortY(), FULL_BATCHES_KEY)) {
             send(StorageRulesMenu.TOGGLE_FULL_BATCHES, 0, "");
             return true;
         }
-        if (button == 0 && state().sortable() && isOverCheckbox(mouseX, mouseY, autoSortY(), AUTO_SORT_KEY)) {
+        if (button == InputConstants.MOUSE_BUTTON_LEFT && state().sortable() && isOverCheckbox(mouseX, mouseY, autoSortY(), AUTO_SORT_KEY)) {
             send(StorageRulesMenu.TOGGLE_AUTO_SORT, 0, "");
             return true;
         }
-        if (button == 1 && addBox.visible && addBox.isMouseOver(mouseX, mouseY)) {
+        if (button == InputConstants.MOUSE_BUTTON_RIGHT && addBox.visible && addBox.isMouseOver(mouseX, mouseY)) {
             addBox.setValue("");
             return true;
         }
@@ -856,16 +851,16 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
 
     private void clickFilter(int index, int button) {
         boolean hasEntry = index < rules().filters().size();
-        if (!menu.getCarried().isEmpty() && button == 0) {
+        if (!menu.getCarried().isEmpty() && button == InputConstants.MOUSE_BUTTON_LEFT) {
             send(StorageRulesMenu.ADD_CARRIED, 0, "");
-        } else if (hasEntry && button == 0) {
+        } else if (hasEntry && button == InputConstants.MOUSE_BUTTON_LEFT) {
             if (filterOptions(index).size() > 1) {
                 optionsFilter = index;
                 openPicker(Picker.OPTIONS);
             }
-        } else if (hasEntry && button == 1) {
+        } else if (hasEntry && button == InputConstants.MOUSE_BUTTON_RIGHT) {
             send(StorageRulesMenu.REMOVE_ENTRY, index, "");
-        } else if (!hasEntry && button == 0) {
+        } else if (!hasEntry && button == InputConstants.MOUSE_BUTTON_LEFT) {
             openPicker(Picker.ITEM);
         }
     }
