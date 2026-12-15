@@ -15,7 +15,7 @@ Now for **Minecraft 26.3** too (NeoForge and Fabric, Java 25). 1.21.1 keeps gett
   searches the whole tooltip (descriptions, lore, effects), and `-word` leaves things out (also `-@mod`, `-#tag`).
 - **Terminal clicks work like a chest:** left-click picks up a full stack, right-click half, Shift a stack into your
   inventory, Ctrl one item into your inventory, Ctrl + Shift as many as fit. Holding an item, left-click stores it all.
-- **Front icon on the rules tab:** the chest's front icon slot stays under the tabs when you switch to its rules.
+- **Front icon on the rules tab:** the chest's front icon slot now sits on the right of the screen and stays there when you switch to its rules.
 - **Switching tabs keeps your cursor where it is:** a chest's items and rules tabs (and the terminal's rules editor)
   no longer snap the mouse to the middle of the screen.
 - **Worlds from 1.21.1 upgrade cleanly on 26.3:** chest contents, labels, front icons and filters follow vanilla's
