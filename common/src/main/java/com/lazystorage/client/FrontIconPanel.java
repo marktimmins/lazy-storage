@@ -59,7 +59,7 @@ final class FrontIconPanel {
         }
     }
 
-    /** The pocket's screen area, for recipe viewers to keep clear of. */
+    /** The slot's screen area, for recipe viewers to keep clear of. */
     static Rect2i area(int left, int top) {
         return new Rect2i(itemX(left) - 3, itemY(top) - 3, 22, 22);
     }
