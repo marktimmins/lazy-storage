@@ -66,7 +66,7 @@ chest screen is easier and free.
 | **Sort-rule button** (Name / Mod / Count / Type, above the top-right corner of the panel) | Chooses how this chest sorts. Each chest remembers its own rule. |
 | **Sort** (bars icon, next to the sort-rule button) | Sorts the chest. **Middle-click** over the chest slots does the same (or the key you bind to "Sort Lazy Chest"). |
 | **Scrollbar** | Appears when the chest has more than 6 rows. Use the mouse wheel or drag it. |
-| **Front icon slot** | The slot under the tabs on the left. Sets the item shown on the chest front; see [Front icon](#front-icon). |
+| **Front icon slot** | The slot on its own to the right of the panel, level with the tabs, on both the items and the rules tab. Sets the item shown on the chest front; see [Front icon](#front-icon). |
 
 The screen is only as tall as the chest needs. A 27-slot chest shows 3 rows, and the screen tops out at 6 rows,
 then scrolls. Every pearl adds a full row, so there are never part-filled rows.

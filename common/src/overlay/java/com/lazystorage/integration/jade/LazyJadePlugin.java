@@ -9,7 +9,7 @@ import com.lazystorage.integration.BlockInfo;
 import com.lazystorage.storage.StorageConnectorBlockEntity;
 import com.lazystorage.storage.StorageControllerBlockEntity;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.IBlockComponentProvider;
 import snownee.jade.api.IServerDataProvider;
@@ -29,22 +29,26 @@ public class LazyJadePlugin implements IWailaPlugin {
 
     @Override
     public void register(IWailaCommonRegistration registration) {
-        registration.registerBlockDataProvider(Provider.INSTANCE, LazyChestBlockEntity.class);
-        registration.registerBlockDataProvider(Provider.INSTANCE, StorageControllerBlockEntity.class);
-        registration.registerBlockDataProvider(Provider.INSTANCE, StorageConnectorBlockEntity.class);
+        registration.registerBlockDataProvider(ServerData.INSTANCE, LazyChestBlockEntity.class);
+        registration.registerBlockDataProvider(ServerData.INSTANCE, StorageControllerBlockEntity.class);
+        registration.registerBlockDataProvider(ServerData.INSTANCE, StorageConnectorBlockEntity.class);
     }
 
     @Override
     public void registerClient(IWailaClientRegistration registration) {
-        registration.registerBlockComponent(Provider.INSTANCE, LazyChestBlock.class);
-        registration.registerBlockComponent(Provider.INSTANCE, StorageControllerBlock.class);
-        registration.registerBlockComponent(Provider.INSTANCE, StorageConnectorBlock.class);
+        registration.registerBlockComponent(Tooltip.INSTANCE, LazyChestBlock.class);
+        registration.registerBlockComponent(Tooltip.INSTANCE, StorageControllerBlock.class);
+        registration.registerBlockComponent(Tooltip.INSTANCE, StorageConnectorBlock.class);
     }
 
-    private enum Provider implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
-        INSTANCE;
+    private static final Identifier UID = LazyStorage.id("info");
 
-        private static final ResourceLocation UID = LazyStorage.id("info");
+    /**
+     * Draws the lines on the client. Since Minecraft 1.21.6 Jade refuses a data provider that also draws (it crashes
+     * the game at startup), so the two halves are separate providers sharing one id, like Jade's own.
+     */
+    private enum Tooltip implements IBlockComponentProvider {
+        INSTANCE;
 
         @Override
         public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
@@ -52,12 +56,22 @@ public class LazyJadePlugin implements IWailaPlugin {
         }
 
         @Override
+        public Identifier getUid() {
+            return UID;
+        }
+    }
+
+    /** Collects the block's data on the server. */
+    private enum ServerData implements IServerDataProvider<BlockAccessor> {
+        INSTANCE;
+
+        @Override
         public void appendServerData(CompoundTag data, BlockAccessor accessor) {
             BlockInfo.write(accessor.getBlockEntity(), data);
         }
 
         @Override
-        public ResourceLocation getUid() {
+        public Identifier getUid() {
             return UID;
         }
     }

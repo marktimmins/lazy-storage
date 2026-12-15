@@ -14,7 +14,7 @@
     "has_the_recipe": {
       "trigger": "minecraft:recipe_unlocked",
       "conditions": {
-        "recipe": "lazystorage:iron_stack_upgrade"
+        "recipes": "lazystorage:iron_stack_upgrade"
       }
     }
   },

@@ -40,17 +40,18 @@ public class StackUpgradeItem extends Item {
      */
     @Override
     public InteractionResult useOn(UseOnContext context) {
-        if (!context.getLevel().isClientSide && context.getPlayer() != null) {
-            context.getPlayer().displayClientMessage(Component.translatable("lazystorage.message.stack_upgrade_target"), true);
+        if (!context.getLevel().isClientSide() && context.getPlayer() != null) {
+            context.getPlayer().sendOverlayMessage(Component.translatable("lazystorage.message.stack_upgrade_target"));
         }
-        return InteractionResult.sidedSuccess(context.getLevel().isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display,
+                                java.util.function.Consumer<Component> tooltip, TooltipFlag flag) {
         int m = multiplier();
-        tooltip.add(Component.translatable("item.lazystorage.stack_upgrade.tooltip", m, 64 * m,
+        tooltip.accept(Component.translatable("item.lazystorage.stack_upgrade.tooltip", m, 64 * m,
                 LazyChestBlockEntity.countedStack() * m).withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("item.lazystorage.stack_upgrade.howto").withStyle(ChatFormatting.GRAY));
+        tooltip.accept(Component.translatable("item.lazystorage.stack_upgrade.howto").withStyle(ChatFormatting.GRAY));
     }
 }

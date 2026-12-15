@@ -20,7 +20,7 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 
-@EventBusSubscriber(modid = LazyStorage.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+@EventBusSubscriber(modid = LazyStorage.MOD_ID, value = Dist.CLIENT)
 public final class LazyStorageNeoForgeClient {
 
     private LazyStorageNeoForgeClient() {
@@ -42,6 +42,7 @@ public final class LazyStorageNeoForgeClient {
 
     @SubscribeEvent
     static void onRegisterKeys(RegisterKeyMappingsEvent event) {
+        event.registerCategory(LazyKeys.CATEGORY);
         event.register(LazyKeys.SORT);
     }
 
@@ -51,12 +52,13 @@ public final class LazyStorageNeoForgeClient {
     }
 
     @SubscribeEvent
-    static void onBlockColors(RegisterColorHandlersEvent.Block event) {
-        event.register(LazyStorageClient.LAZY_CHEST_BLOCK_COLOR, ModRegistry.LAZY_CHEST);
+    static void onBlockTints(RegisterColorHandlersEvent.BlockTintSources event) {
+        event.register(LazyStorageClient.LAZY_CHEST_TINTS, ModRegistry.LAZY_CHEST);
     }
 
     @SubscribeEvent
-    static void onItemColors(RegisterColorHandlersEvent.Item event) {
-        event.register(LazyStorageClient.LAZY_CHEST_ITEM_COLOR, ModRegistry.LAZY_CHEST);
+    static void onItemTints(RegisterColorHandlersEvent.ItemTintSources event) {
+        event.register(LazyStorage.id("chest_color"), LazyStorageClient.ChestColorTint.MAP_CODEC);
+        event.register(LazyStorage.id("corner_tier"), LazyStorageClient.CornerTint.MAP_CODEC);
     }
 }

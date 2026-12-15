@@ -17,7 +17,7 @@ import com.lazystorage.storage.StorageNetwork;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -181,7 +181,7 @@ public final class RoutingTests {
 
     /** Category filters use the datapack categories (data/lazystorage/lazystorage/categories). */
     public static void categoryFiltersUseDatapacks(GameTestHelper helper) {
-        helper.assertTrue(Categories.get(ResourceLocation.fromNamespaceAndPath("lazystorage", "ores")) != null, "categories loaded");
+        helper.assertTrue(Categories.get(Identifier.fromNamespaceAndPath("lazystorage", "ores")) != null, "categories loaded");
         StorageControllerBlockEntity controller = controller(helper);
         LazyChestBlockEntity ores = chest(helper, controller, 0, filtered(FilterEntry.parse("%lazystorage:ores")));
         LazyChestBlockEntity general = chest(helper, controller, 1, StorageRules.DEFAULT);
@@ -198,10 +198,10 @@ public final class RoutingTests {
     public static void connectorRulesApplyToItsInventory(GameTestHelper helper) {
         StorageControllerBlockEntity controller = controller(helper);
         helper.setBlock(new BlockPos(0, 1, 2), Blocks.BARREL);
-        BarrelBlockEntity barrel = helper.getBlockEntity(new BlockPos(0, 1, 2));
+        BarrelBlockEntity barrel = TestBlocks.be(helper, new BlockPos(0, 1, 2));
         helper.setBlock(new BlockPos(1, 1, 2), ModRegistry.STORAGE_CONNECTOR.defaultBlockState()
                 .setValue(StorageConnectorBlock.FACING, Direction.WEST));
-        StorageConnectorBlockEntity connector = helper.getBlockEntity(new BlockPos(1, 1, 2));
+        StorageConnectorBlockEntity connector = TestBlocks.be(helper, new BlockPos(1, 1, 2));
         connector.setRules(filtered(item(Items.ARROW)));
         controller.link(connector);
         LazyChestBlockEntity general = chest(helper, controller, 0, StorageRules.DEFAULT);
@@ -226,14 +226,14 @@ public final class RoutingTests {
 
         BlockPos other = new BlockPos(2, 1, 2);
         helper.setBlock(other, ModRegistry.LAZY_CHEST);
-        LazyChestBlockEntity placed = helper.getBlockEntity(other);
+        LazyChestBlockEntity placed = TestBlocks.be(helper, other);
         placed.applyComponentsFromItemStack(item);
         helper.assertValueEqual(placed.rules(), rules.withPriority(0), "rules applied when placed");
 
         var tag = chest.saveWithoutMetadata(helper.getLevel().registryAccess());
         // A fresh block entity, so the check can't pass on rules it already had.
         LazyChestBlockEntity loaded = new LazyChestBlockEntity(chest.getBlockPos(), helper.getLevel().getBlockState(chest.getBlockPos()));
-        loaded.loadWithComponents(tag, helper.getLevel().registryAccess());
+        TestBlocks.load(helper, loaded, tag);
         helper.assertValueEqual(loaded.rules(), rules, "rules saved and loaded");
         helper.succeed();
     }
@@ -258,7 +258,7 @@ public final class RoutingTests {
     public static void functionalAndTransportCategories(GameTestHelper helper) {
         helper.assertTrue(categoryMatches("functional", Items.ANVIL), "anvil is functional");
         helper.assertTrue(categoryMatches("functional", Items.CHEST), "chest is functional");
-        helper.assertTrue(categoryMatches("functional", Items.RED_BED), "bed is functional");
+        helper.assertTrue(categoryMatches("functional", Items.BED.pick(net.minecraft.world.item.DyeColor.RED)), "bed is functional");
         helper.assertTrue(categoryMatches("functional", Items.BREWING_STAND), "job sites (c:villager_job_sites) are functional");
         helper.assertTrue(categoryMatches("transport", Items.OAK_BOAT), "boat is transport");
         helper.assertTrue(categoryMatches("transport", Items.CHEST_MINECART), "minecart is transport");
@@ -429,8 +429,8 @@ public final class RoutingTests {
         var tag = lucky.saveWithoutMetadata(helper.getLevel().registryAccess());
         BlockPos other = new BlockPos(2, 1, 2);
         helper.setBlock(other, ModRegistry.LAZY_CHEST);
-        LazyChestBlockEntity loaded = helper.getBlockEntity(other);
-        loaded.loadWithComponents(tag, helper.getLevel().registryAccess());
+        LazyChestBlockEntity loaded = TestBlocks.be(helper, other);
+        TestBlocks.load(helper, loaded, tag);
         helper.assertValueEqual(loaded.rules(), lucky.rules(), "exact filter saved and loaded");
         helper.assertTrue(loaded.rules().filters().get(0).matches(named), "still matches after loading");
 
@@ -464,7 +464,7 @@ public final class RoutingTests {
         menu.reorderMembers(List.of(a.getBlockPos(), c.getBlockPos()));
         helper.assertValueEqual(a.rules().priority(), 1, "mixed roles are ignored");
         helper.setBlock(new BlockPos(2, 2, 2), ModRegistry.LAZY_CHEST); // a real chest, but not in this network
-        LazyChestBlockEntity stranger = helper.getBlockEntity(new BlockPos(2, 2, 2));
+        LazyChestBlockEntity stranger = TestBlocks.be(helper, new BlockPos(2, 2, 2));
         stranger.setRules(filtered(item(Items.COAL)).withPriority(7));
         menu.reorderMembers(List.of(stranger.getBlockPos(), a.getBlockPos()));
         helper.assertValueEqual(a.rules().priority(), 1, "a list with an unlinked chest is ignored");
@@ -491,14 +491,14 @@ public final class RoutingTests {
 
     private static StorageControllerBlockEntity controller(GameTestHelper helper) {
         helper.setBlock(CONTROLLER, ModRegistry.STORAGE_CONTROLLER);
-        return helper.getBlockEntity(CONTROLLER);
+        return TestBlocks.be(helper, CONTROLLER);
     }
 
     /** A linked Lazy Chest at x = index on the back row. */
     private static LazyChestBlockEntity chest(GameTestHelper helper, StorageControllerBlockEntity controller, int index, StorageRules rules) {
         BlockPos pos = new BlockPos(index, 1, 0);
         helper.setBlock(pos, ModRegistry.LAZY_CHEST);
-        LazyChestBlockEntity chest = helper.getBlockEntity(pos);
+        LazyChestBlockEntity chest = TestBlocks.be(helper, pos);
         chest.setRules(rules);
         controller.link(chest);
         return chest;

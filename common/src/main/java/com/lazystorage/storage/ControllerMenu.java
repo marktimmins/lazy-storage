@@ -18,8 +18,8 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
 import net.minecraft.network.protocol.game.ClientboundPlaceGhostRecipePacket;
 import net.minecraft.world.Container;
-import net.minecraft.world.entity.player.StackedContents;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.entity.player.StackedItemContents;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.inventory.DataSlot;
@@ -58,7 +58,7 @@ import java.util.Optional;
  * slot 0, grid 1-9, then the inventory) so the vanilla recipe book and recipe viewers can fill it. It isn't
  * saved: closing the terminal puts its contents back into the network.
  */
-public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe> {
+public class ControllerMenu extends RecipeBookMenu {
 
     public static final int GRID_COLUMNS = 9;
     /** Rows the menu lays its inventory slots out for; the screen shows more when the window is tall (decision 81). */
@@ -72,11 +72,11 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
     public static final int ACTIONS_PER_TICK = 8;
     public static final int HEAVY_COST = 4;
 
-    // Grid actions (SPEC.md 4.2 / 4.3)
-    public static final int TAKE_ONE = 0;            // left-click: 1 onto the cursor
+    // Grid actions (SPEC.md 4.2 / 4.3), chest-like since decision 95
+    public static final int TAKE_TO_CURSOR = 0;      // left-click, empty cursor: up to a full stack onto the cursor
     public static final int TAKE_HALF = 1;           // right-click, empty cursor: half a stack onto the cursor
     public static final int TAKE_STACK = 2;          // shift-click: one full stack into the inventory
-    public static final int TAKE_ALL = 3;            // ctrl-click: as many as fit into the inventory
+    public static final int TAKE_ALL = 3;            // ctrl + shift-click: as many as fit into the inventory
     public static final int INSERT_CARRIED = 4;      // left-click holding a different item / empty cell: store it all
     public static final int INSERT_ONE_CARRIED = 5;  // right-click holding an item: store one
     public static final int DEPOSIT_INVENTORY = 6;   // "Deposit" button: store the main inventory (not the hotbar)
@@ -88,6 +88,7 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
     public static final int SHOW_CHESTS = 12;        // By Chest tab opened: start sending its sections
     public static final int DEPOSIT_STORED = 13;     // "Deposit" with "Only stored" on: only item types already stored
     public static final int SHOW_SMELTERS = 14;      // Smelters tab opened: the member list, with furnace status (decision 86)
+    public static final int TAKE_ONE = 15;           // ctrl-click: one item into the inventory
 
     // Slot layout (same as vanilla's crafting table)
     public static final int RESULT_SLOT = 0;
@@ -407,8 +408,8 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
         if (controller.getLevel().getBlockEntity(pos) instanceof com.lazystorage.chest.LazyChestBlockEntity chest
                 && controller.getBlockPos().equals(chest.controllerPos())) {
             boolean changed = chest.sortByPlayer();
-            player.displayClientMessage(net.minecraft.network.chat.Component.translatable(changed
-                    ? "lazystorage.message.sorted_chest" : "lazystorage.message.already_sorted", chest.displayLabel()), true);
+            player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable(changed
+                    ? "lazystorage.message.sorted_chest" : "lazystorage.message.already_sorted", chest.displayLabel()));
         }
     }
 
@@ -454,7 +455,12 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
         }
         ItemStack carried = getCarried();
         switch (action) {
-            case TAKE_ONE -> takeToCursor(network, prototype, 1);
+            case TAKE_TO_CURSOR -> {
+                if (carried.isEmpty()) {
+                    takeToCursor(network, prototype, prototype.getMaxStackSize());
+                }
+            }
+            case TAKE_ONE -> takeToInventory(network, prototype, 1);
             case TAKE_HALF -> {
                 if (carried.isEmpty() && !prototype.isEmpty()) {
                     long available = Math.min(network.count(prototype), prototype.getMaxStackSize());
@@ -505,12 +511,12 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
             }
             case CLEAR_GRID -> {
                 if (!TerminalCrafting.returnGrid(craftSlots, network, player.getInventory())) {
-                    player.displayClientMessage(Component.translatable("lazystorage.message.grid_full").withStyle(ChatFormatting.RED), true);
+                    player.sendOverlayMessage(Component.translatable("lazystorage.message.grid_full").withStyle(ChatFormatting.RED));
                 }
             }
             case SORT_ALL -> {
                 if (player instanceof ServerPlayer serverPlayer && !controller.startSortAll(serverPlayer)) {
-                    player.displayClientMessage(Component.translatable("lazystorage.message.sort_all.running"), true);
+                    player.sendOverlayMessage(Component.translatable("lazystorage.message.sort_all.running"));
                 }
                 return;
             }
@@ -572,7 +578,7 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
             rest = storage.insert(rest);
         }
         if (!rest.isEmpty()) {
-            player.drop(rest, false);
+            player.drop(rest, false, net.minecraft.util.Prediction.SERVER_ONLY);
         }
     }
 
@@ -580,7 +586,7 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
     private static int roomFor(Inventory inventory, ItemStack prototype) {
         int room = 0;
         for (int i = 0; i < PLAYER_INVENTORY_SLOTS; i++) {
-            ItemStack stack = inventory.items.get(i);
+            ItemStack stack = inventory.getNonEquipmentItems().get(i);
             if (stack.isEmpty()) {
                 room += prototype.getMaxStackSize();
             } else if (ItemStack.isSameItemSameComponents(stack, prototype)) {
@@ -598,23 +604,23 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
         Inventory inventory = player.getInventory();
         boolean full = false;
         for (int i = 9; i < PLAYER_INVENTORY_SLOTS; i++) {
-            ItemStack stack = inventory.items.get(i);
+            ItemStack stack = inventory.getNonEquipmentItems().get(i);
             if (!stack.isEmpty() && (!onlyStored || network.count(stack) > 0)) {
                 ItemStack remainder = network.insert(stack.copy());
-                inventory.items.set(i, remainder);
+                inventory.getNonEquipmentItems().set(i, remainder);
                 full |= !remainder.isEmpty();
             }
         }
         if (full) {
-            player.displayClientMessage(Component.translatable("lazystorage.message.deposit_full").withStyle(ChatFormatting.RED), true);
+            player.sendOverlayMessage(Component.translatable("lazystorage.message.deposit_full").withStyle(ChatFormatting.RED));
         }
     }
 
     /** "No room for Cobblestone" on the action bar when an insert left something behind (SPEC.md 5.2 step 4). */
     private void warnIfFull(ItemStack remainder) {
         if (!remainder.isEmpty()) {
-            player.displayClientMessage(Component.translatable("lazystorage.message.no_room", remainder.getHoverName())
-                    .withStyle(ChatFormatting.RED), true);
+            player.sendOverlayMessage(Component.translatable("lazystorage.message.no_room", remainder.getHoverName())
+                    .withStyle(ChatFormatting.RED));
         }
     }
 
@@ -640,8 +646,8 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
         CraftingInput input = craftSlots.asCraftInput();
         ItemStack result = ItemStack.EMPTY;
         Optional<RecipeHolder<CraftingRecipe>> recipe = level.getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, level, hint);
-        if (recipe.isPresent() && (!(player instanceof ServerPlayer serverPlayer) || resultSlots.setRecipeUsed(level, serverPlayer, recipe.get()))) {
-            ItemStack assembled = recipe.get().value().assemble(input, level.registryAccess());
+        if (recipe.isPresent() && (!(player instanceof ServerPlayer serverPlayer) || resultSlots.setRecipeUsed(serverPlayer, recipe.get()))) {
+            ItemStack assembled = recipe.get().value().assemble(input);
             if (assembled.isItemEnabled(level.enabledFeatures())) {
                 result = assembled;
             }
@@ -654,19 +660,20 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
     }
 
     /**
-     * Recipe book click (and JEI/EMI/REI "+", which send the same packet): fill the grid from the network and the
+     * Recipe book click (and JEI/REI "+", which send the same packet): fill the grid from the network and the
      * inventory. Shows the recipe as a ghost when nothing can be placed, like vanilla.
      */
     @Override
-    public void handlePlacement(boolean placeAll, RecipeHolder<?> recipe, ServerPlayer player) {
+    public RecipeBookMenu.PostPlaceAction handlePlacement(boolean placeAll, boolean allowDroppingItemsToClear,
+                                                          RecipeHolder<?> recipe, net.minecraft.server.level.ServerLevel level,
+                                                          Inventory inventory) {
         if (!(recipe.value() instanceof CraftingRecipe)) {
-            return;
+            return RecipeBookMenu.PostPlaceAction.NOTHING;
         }
         @SuppressWarnings("unchecked")
         RecipeHolder<CraftingRecipe> crafting = (RecipeHolder<CraftingRecipe>) recipe;
-        if (!fillRecipe(crafting, placeAll)) {
-            player.connection.send(new ClientboundPlaceGhostRecipePacket(containerId, recipe));
-        }
+        return fillRecipe(crafting, placeAll) ? RecipeBookMenu.PostPlaceAction.NOTHING
+                : RecipeBookMenu.PostPlaceAction.PLACE_GHOST_RECIPE;
     }
 
     /** Fills the grid with {@code recipe} (see {@link TerminalCrafting#fill}). Returns false if nothing was placed. */
@@ -688,7 +695,7 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
 
     /** The recipe book counts what the network holds as well as the inventory and the grid. */
     @Override
-    public void fillCraftSlotsStackedContents(StackedContents contents) {
+    public void fillCraftSlotsStackedContents(StackedItemContents contents) {
         craftSlots.fillStackedContents(contents);
         List<NetworkEntry> network = controller != null ? controller.network().contents() : clientContents;
         for (NetworkEntry entry : network) {
@@ -701,44 +708,8 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
     }
 
     @Override
-    public void clearCraftingContent() {
-        craftSlots.clearContent();
-        resultSlots.clearContent();
-    }
-
-    @Override
-    public boolean recipeMatches(RecipeHolder<CraftingRecipe> recipe) {
-        return recipe.value().matches(craftSlots.asCraftInput(), player.level());
-    }
-
-    @Override
-    public int getResultSlotIndex() {
-        return RESULT_SLOT;
-    }
-
-    @Override
-    public int getGridWidth() {
-        return craftSlots.getWidth();
-    }
-
-    @Override
-    public int getGridHeight() {
-        return craftSlots.getHeight();
-    }
-
-    @Override
-    public int getSize() {
-        return CRAFT_SLOT_END;
-    }
-
-    @Override
     public RecipeBookType getRecipeBookType() {
         return RecipeBookType.CRAFTING;
-    }
-
-    @Override
-    public boolean shouldMoveToInventory(int slotIndex) {
-        return slotIndex != RESULT_SLOT;
     }
 
     /**
@@ -819,7 +790,7 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
     private ItemStack quickCraft(Player player, Slot slot) {
         ItemStack stack = slot.getItem();
         ItemStack copy = stack.copy();
-        access.execute((level, pos) -> stack.getItem().onCraftedBy(stack, level, player));
+        access.execute((level, pos) -> stack.getItem().onCraftedBy(stack, player));
         moveItemStackTo(stack, INV_SLOT_START, INV_SLOT_END, true);
         if (!stack.isEmpty() && controller != null) {
             stack.setCount(controller.network().insert(stack.copy()).getCount());
@@ -836,7 +807,7 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
         }
         slot.onTake(player, stack);
         if (!stack.isEmpty()) {
-            player.drop(stack, false);
+            player.drop(stack, false, net.minecraft.util.Prediction.SERVER_ONLY);
         }
         return copy;
     }
@@ -846,8 +817,8 @@ public class ControllerMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe
      * network to what it held before, so the next shift-click makes another batch.
      */
     @Override
-    public void clicked(int slotId, int button, ClickType clickType, Player player) {
-        if (slotId != RESULT_SLOT || clickType != ClickType.QUICK_MOVE || controller == null) {
+    public void clicked(int slotId, int button, ContainerInput clickType, Player player) {
+        if (slotId != RESULT_SLOT || clickType != ContainerInput.QUICK_MOVE || controller == null) {
             super.clicked(slotId, button, clickType, player);
             return;
         }

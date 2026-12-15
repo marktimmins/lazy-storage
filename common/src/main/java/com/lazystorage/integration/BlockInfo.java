@@ -57,25 +57,25 @@ public final class BlockInfo {
         if (!data.contains(KEY)) {
             return lines;
         }
-        CompoundTag tag = data.getCompound(KEY);
+        CompoundTag tag = data.getCompoundOrEmpty(KEY);
         if (tag.contains("Slots")) {
-            lines.add(Component.translatable("lazystorage.info.slots", tag.getInt("Used"), tag.getInt("Slots")));
-            if (tag.getInt("Multiplier") > 1) {
-                lines.add(Component.translatable("lazystorage.info.stack", tag.getInt("Multiplier")));
+            lines.add(Component.translatable("lazystorage.info.slots", tag.getIntOr("Used", 0), tag.getIntOr("Slots", 0)));
+            if (tag.getIntOr("Multiplier", 0) > 1) {
+                lines.add(Component.translatable("lazystorage.info.stack", tag.getIntOr("Multiplier", 0)));
             }
         }
         if (tag.contains("Links")) {
-            lines.add(Component.translatable("lazystorage.info.links", tag.getInt("Links")));
-            int range = tag.getInt("Range");
+            lines.add(Component.translatable("lazystorage.info.links", tag.getIntOr("Links", 0)));
+            int range = tag.getIntOr("Range", 0);
             lines.add(Component.translatable("lazystorage.info.range", range == Integer.MAX_VALUE
                     ? Component.translatable("lazystorage.range.unlimited") : Component.translatable("lazystorage.range.blocks", range)));
         }
         if (tag.contains("Role")) {
             StorageRole[] roles = StorageRole.values();
-            StorageRole role = roles[Math.clamp(tag.getInt("Role"), 0, roles.length - 1)];
-            lines.add(RulesSummary.of(role, tag.getBoolean("Blacklist"), tag.getInt("Filters"),
-                    tag.getBoolean("Locked")));
-            lines.add(tag.getBoolean("Linked")
+            StorageRole role = roles[Math.clamp(tag.getIntOr("Role", 0), 0, roles.length - 1)];
+            lines.add(RulesSummary.of(role, tag.getBooleanOr("Blacklist", false), tag.getIntOr("Filters", 0),
+                    tag.getBooleanOr("Locked", false)));
+            lines.add(tag.getBooleanOr("Linked", false)
                     ? Component.translatable("lazystorage.info.linked").withStyle(ChatFormatting.GRAY)
                     : Component.translatable("lazystorage.info.not_linked").withStyle(ChatFormatting.GOLD));
         }

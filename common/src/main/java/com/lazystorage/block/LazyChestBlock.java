@@ -7,7 +7,6 @@ import com.lazystorage.chest.LazyChestBlockEntity;
 import com.lazystorage.chest.LazyChestMenu;
 import com.lazystorage.item.LinkingWandItem;
 import com.lazystorage.platform.Services;
-import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -15,7 +14,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.SimpleMenuProvider;
 import com.lazystorage.storage.NetworkLinking;
 import net.minecraft.world.entity.LivingEntity;
@@ -44,7 +42,6 @@ import org.jetbrains.annotations.Nullable;
  */
 public class LazyChestBlock extends HorizontalDirectionalBlock implements EntityBlock {
 
-    public static final MapCodec<LazyChestBlock> CODEC = simpleCodec(LazyChestBlock::new);
     public static final EnumProperty<ChestColor> COLOR = EnumProperty.create("color", ChestColor.class);
     /** The stack upgrade tier (0 = none ... 4 = netherite), mirrored from the block entity so the corners can be tinted. */
     public static final IntegerProperty TIER = IntegerProperty.create("tier", 0, com.lazystorage.config.ServerConfig.STACK_TIERS - 1);
@@ -54,10 +51,6 @@ public class LazyChestBlock extends HorizontalDirectionalBlock implements Entity
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(COLOR, ChestColor.NONE).setValue(TIER, 0));
     }
 
-    @Override
-    protected MapCodec<? extends HorizontalDirectionalBlock> codec() {
-        return CODEC;
-    }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -97,14 +90,14 @@ public class LazyChestBlock extends HorizontalDirectionalBlock implements Entity
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (!level.isClientSide && player instanceof ServerPlayer serverPlayer
+        if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer
                 && level.getBlockEntity(pos) instanceof LazyChestBlockEntity chest) {
             chest.syncTierState(); // chests upgraded before the corners were tinted
             Services.PLATFORM.openMenu(serverPlayer,
                     new SimpleMenuProvider((id, inventory, p) -> new LazyChestMenu(id, inventory, chest), chest.getDisplayName()),
                     LazyChestMenu.viewRowsFor(chest));
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     /**
@@ -113,23 +106,23 @@ public class LazyChestBlock extends HorizontalDirectionalBlock implements Entity
      * click too, since it's a tool that is never used up.
      */
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
                                               InteractionHand hand, BlockHitResult hit) {
         return stack.getItem() instanceof LinkingWandItem
-                ? ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION
-                : ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+                ? InteractionResult.PASS
+                : InteractionResult.TRY_WITH_EMPTY_HAND;
     }
 
     // ---- breaking & redstone ----------------------------------------------------------------------------------
 
-    /** Contents spill (SPEC.md 3.3); upgrades, colour and label stay on the dropped item via the loot table. */
+    /**
+     * Contents spill in {@link LazyChestBlockEntity#preRemoveSideEffects} (SPEC.md 3.3); upgrades, colour and label
+     * stay on the dropped item via the loot table. Here: tell comparators.
+     */
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-        if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof LazyChestBlockEntity chest) {
-            chest.spillContents(); // counted stacks drop as single items
-            level.updateNeighbourForOutputSignal(pos, state.getBlock());
-        }
-        super.onRemove(state, level, pos, newState, movedByPiston);
+    protected void affectNeighborsAfterRemoval(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos,
+                                               boolean movedByPiston) {
+        net.minecraft.world.Containers.updateNeighboursAfterDestroy(state, level, pos);
     }
 
     @Override
@@ -138,7 +131,7 @@ public class LazyChestBlock extends HorizontalDirectionalBlock implements Entity
     }
 
     @Override
-    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction direction) {
         return AbstractContainerMenu.getRedstoneSignalFromBlockEntity(level.getBlockEntity(pos));
     }
 }

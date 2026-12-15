@@ -19,9 +19,10 @@ public class StorageControllerItem extends BlockItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        super.appendHoverText(stack, context, tooltip, flag);
+    public void appendHoverText(ItemStack stack, TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display,
+                                java.util.function.Consumer<Component> tooltip, TooltipFlag flag) {
+        super.appendHoverText(stack, context, display, tooltip, flag);
         int tier = stack.getOrDefault(ModRegistry.CONTROLLER_UPGRADES, ControllerUpgrades.DEFAULT).rangeTier();
-        tooltip.add(Component.translatable("lazystorage.tooltip.range", ControllerUpgrades.rangeLabel(tier)).withStyle(ChatFormatting.GRAY));
+        tooltip.accept(Component.translatable("lazystorage.tooltip.range", ControllerUpgrades.rangeLabel(tier)).withStyle(ChatFormatting.GRAY));
     }
 }

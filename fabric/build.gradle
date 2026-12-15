@@ -1,44 +1,41 @@
 plugins {
     id 'multiloader-loader'
-    id 'fabric-loom'
+    id 'net.fabricmc.fabric-loom'
 }
 dependencies {
     // Optional mods' annotations (common/src/stubs): compile only, never packaged
-    compileOnly files(project(':common').layout.buildDirectory.dir('stubClasses')).builtBy(':common:compileStubs')
+    compileOnly files("${rootDir}/common/build/stubClasses").builtBy(':common:compileStubs')
     minecraft "com.mojang:minecraft:${minecraft_version}"
-    mappings loom.layered {
-        officialMojangMappings()
-        parchment("org.parchmentmc.data:parchment-${parchment_minecraft}:${parchment_version}@zip")
-    }
-    modImplementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
-    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_version}"
+    implementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${fabric_version}"
 
-    // Recipe viewers: compile against all three, run the dev client with dev_recipe_viewer
-    modCompileOnly "mezz.jei:jei-${minecraft_version}-fabric-api:${jei_version}"
-    modCompileOnly "dev.emi:emi-fabric:${emi_version}:api"
-    modCompileOnly "me.shedaniel:RoughlyEnoughItems-api-fabric:${rei_version}"
+    // Recipe viewers: compile against both, run the dev client with dev_recipe_viewer
+    compileOnly "mezz.jei:jei-${minecraft_version}-fabric-api:${jei_version}"
+    compileOnly "me.shedaniel:RoughlyEnoughItems-api-fabric:${rei_version}"
+    // REI's API publishes these as runtime-only, but its plugin interfaces use them
+    compileOnly "dev.architectury:architectury-fabric:${architectury_version}"
+    compileOnly "me.shedaniel.cloth:basic-math:${basic_math_version}"
     if (dev_recipe_viewer == 'jei') {
-        modLocalRuntime "mezz.jei:jei-${minecraft_version}-fabric:${jei_version}"
-    } else if (dev_recipe_viewer == 'emi') {
-        modLocalRuntime "dev.emi:emi-fabric:${emi_version}"
+        localRuntime "mezz.jei:jei-${minecraft_version}-fabric:${jei_version}"
     } else if (dev_recipe_viewer == 'rei') {
-        modLocalRuntime "me.shedaniel:RoughlyEnoughItems-fabric:${rei_version}"
+        localRuntime "me.shedaniel:RoughlyEnoughItems-fabric:${rei_version}"
+        localRuntime "dev.architectury:architectury-fabric:${architectury_version}" // newer than REI's own, as on NeoForge
     }
 
     // Mod Menu: optional, opens the config screen. Also in dev clients, to try that screen.
-    modCompileOnly "com.terraformersmc:modmenu:${modmenu_version}"
-    modLocalRuntime "com.terraformersmc:modmenu:${modmenu_version}"
+    compileOnly "com.terraformersmc:modmenu:${modmenu_version}"
+    localRuntime "com.terraformersmc:modmenu:${modmenu_version}"
 
     // Block info overlays: compile against both, run the dev client with dev_info_overlay
-    modCompileOnly "maven.modrinth:jade:${jade_version}+fabric"
-    modCompileOnly "maven.modrinth:wthit:fabric-${wthit_version}"
+    compileOnly "maven.modrinth:jade:${jade_version}+fabric"
+    compileOnly "maven.modrinth:wthit:fabric-${wthit_version}"
     // Not on GameTest runs: the overlays talk to joining players, which the tests' mock players can't take.
     def overlay = gradle.startParameter.taskNames.any { it.toLowerCase().contains('gametest') } ? 'none' : dev_info_overlay
     if (overlay == 'jade') {
-        modLocalRuntime "maven.modrinth:jade:${jade_version}+fabric"
+        localRuntime "maven.modrinth:jade:${jade_version}+fabric"
     } else if (overlay == 'wthit') {
-        modLocalRuntime "maven.modrinth:wthit:fabric-${wthit_version}"
-        modLocalRuntime "maven.modrinth:badpackets:fabric-${badpackets_version}"
+        localRuntime "maven.modrinth:wthit:fabric-${wthit_version}"
+        localRuntime "maven.modrinth:badpackets:fabric-${badpackets_version}"
     }
 }
 
@@ -52,9 +49,6 @@ loom {
     def aw = project(':common').file("src/main/resources/${mod_id}.accesswidener")
     if (aw.exists()) {
         accessWidenerPath.set(aw)
-    }
-    mixin {
-        defaultRefmapName.set("${mod_id}.refmap.json")
     }
     runs {
         client {
@@ -77,6 +71,25 @@ loom {
             vmArg('-Dfabric-api.gametest')
             vmArg("-Dfabric-api.gametest.report-file=${project.layout.buildDirectory.file('gametest/junit.xml').get().asFile}")
             runDir('build/gametest')
+        }
+    }
+}
+
+// Implement mcgradleconventions loader attribute
+def loaderAttribute = Attribute.of('io.github.mcgradleconventions.loader', String)
+['apiElements', 'runtimeElements', 'sourcesElements', 'javadocElements', 'includeInternal', 'modCompileClasspath'].each { variant ->
+    configurations.named(variant) {
+        attributes {
+            attribute(loaderAttribute, 'fabric')
+        }
+    }
+}
+sourceSets.configureEach {
+    [it.compileClasspathConfigurationName, it.runtimeClasspathConfigurationName].each { variant->
+        configurations.named(variant) {
+            attributes {
+                attribute(loaderAttribute, 'fabric')
+            }
         }
     }
 }

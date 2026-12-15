@@ -26,7 +26,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -110,7 +110,7 @@ public final class LazyChestTests {
         CompoundTag saved = chest.saveWithoutMetadata(helper.getLevel().registryAccess());
 
         LazyChestBlockEntity copy = new LazyChestBlockEntity(chest.getBlockPos(), chest.getBlockState());
-        copy.loadWithComponents(saved, helper.getLevel().registryAccess());
+        TestBlocks.load(helper, copy, saved);
         helper.assertValueEqual(copy.getContainerSize(), chest.getContainerSize(), "capacity restored");
         assertSlot(helper, copy, 0, Items.APPLE, 1);
         assertSlot(helper, copy, 200, Items.GOLD_INGOT, 7);
@@ -121,6 +121,86 @@ public final class LazyChestTests {
         helper.succeed();
     }
 
+    /**
+     * A chest saved by Minecraft 1.21.1 (no DataVersion, decision 94) loads with its stacks upgraded: the old
+     * enchantment and JSON name formats, a renamed item (chain), the label and a pinned front icon. Saved again, a
+     * label that looks like JSON ({@code [Ores]}) stays as it is.
+     */
+    public static void oldWorldChestUpgrades(GameTestHelper helper) {
+        LazyChestBlockEntity chest = placeChest(helper);
+        CompoundTag saved = chest.saveWithoutMetadata(helper.getLevel().registryAccess());
+        saved.remove(com.lazystorage.chest.OldSaves.VERSION_TAG);
+
+        CompoundTag sword = new CompoundTag();
+        sword.putInt("Slot", 0);
+        sword.putString("id", "minecraft:diamond_sword");
+        sword.putInt("count", 1);
+        CompoundTag levels = new CompoundTag();
+        levels.putInt("minecraft:mending", 1);
+        CompoundTag enchantments = new CompoundTag();
+        enchantments.put("levels", levels);
+        enchantments.putBoolean("show_in_tooltip", true);
+        CompoundTag components = new CompoundTag();
+        components.put("minecraft:enchantments", enchantments);
+        components.putString("minecraft:custom_name", "{\"text\":\"Bob\"}");
+        sword.put("components", components);
+        CompoundTag chain = new CompoundTag();
+        chain.putInt("Slot", 1);
+        chain.putString("id", "minecraft:chain");
+        chain.putInt("count", 5);
+        ListTag items = new ListTag();
+        items.add(sword);
+        items.add(chain);
+        saved.put("Items", items);
+        saved.putString("CustomName", "{\"text\":\"[Ores]\"}");
+        CompoundTag icon = (CompoundTag) FrontIcon.CODEC.encodeStart(
+                helper.getLevel().registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE),
+                FrontIcon.of(FrontIcon.Mode.PINNED, new ItemStack(Items.STONE))).getOrThrow();
+        CompoundTag oldIcon = new CompoundTag();
+        oldIcon.putString("id", "minecraft:chain");
+        oldIcon.putInt("count", 1);
+        icon.put("item", oldIcon);
+        saved.put("FrontIcon", icon);
+
+        LazyChestBlockEntity copy = new LazyChestBlockEntity(chest.getBlockPos(), chest.getBlockState());
+        TestBlocks.load(helper, copy, saved);
+        ItemStack loadedSword = copy.getItem(0);
+        var mending = helper.getLevel().registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
+                .getOrThrow(net.minecraft.world.item.enchantment.Enchantments.MENDING);
+        helper.assertTrue(loadedSword.is(Items.DIAMOND_SWORD), "the sword survived");
+        helper.assertValueEqual(net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(mending, loadedSword), 1,
+                "with its Mending");
+        helper.assertValueEqual(loadedSword.getHoverName().getString(), "Bob", "and its name");
+        assertSlot(helper, copy, 1, Items.IRON_CHAIN, 5);
+        helper.assertValueEqual(copy.getCustomName().getString(), "[Ores]", "the label");
+        helper.assertTrue(copy.frontIcon().pinned().is(Items.IRON_CHAIN), "the pinned icon, renamed too");
+
+        CompoundTag again = copy.saveWithoutMetadata(helper.getLevel().registryAccess());
+        LazyChestBlockEntity reloaded = new LazyChestBlockEntity(chest.getBlockPos(), chest.getBlockState());
+        TestBlocks.load(helper, reloaded, again);
+        helper.assertValueEqual(reloaded.getCustomName().getString(), "[Ores]", "a [label] isn't read as JSON once saved");
+        helper.assertValueEqual(reloaded.getItem(0).getHoverName().getString(), "Bob", "items keep their names");
+        assertSlot(helper, reloaded, 1, Items.IRON_CHAIN, 5);
+
+        // Filters made in 1.21.1 name the item by its old id: they follow the rename (icon too).
+        var ops = helper.getLevel().registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
+        CompoundTag oldFilter = new CompoundTag();
+        oldFilter.putString("filter", "minecraft:chain");
+        oldFilter.putString("icon", "minecraft:chain");
+        var filter = com.lazystorage.routing.FilterEntry.CODEC.parse(ops, oldFilter).getOrThrow();
+        helper.assertValueEqual(filter.filter(), "minecraft:iron_chain", "item filter renamed");
+        helper.assertValueEqual(filter.icon().orElse(null), Items.IRON_CHAIN, "filter icon renamed");
+        helper.assertTrue(filter.matches(new ItemStack(Items.IRON_CHAIN)), "old chain filter takes iron chains");
+        oldFilter.putString("filter", "=minecraft:chain");
+        oldFilter.putString("icon", "lazystorage:no_such_item");
+        filter = com.lazystorage.routing.FilterEntry.CODEC.parse(ops, oldFilter).getOrThrow();
+        helper.assertValueEqual(filter.filter(), "=minecraft:iron_chain", "exact filter renamed");
+        helper.assertTrue(filter.icon().isEmpty(), "an unknown icon is dropped, not the whole filter");
+        oldFilter.putString("filter", "#c:chains");
+        helper.assertValueEqual(com.lazystorage.routing.FilterEntry.CODEC.parse(ops, oldFilter).getOrThrow().filter(), "#c:chains", "tags untouched");
+        helper.succeed();
+    }
+
     /** A save with items beyond the current capacity (e.g. the per-pearl size changed) grows to fit, never deletes. */
     public static void loadGrowsToFitOldSaves(GameTestHelper helper) {
         LazyChestBlockEntity chest = placeChest(helper);
@@ -128,12 +208,12 @@ public final class LazyChestTests {
         // Old-format save: 2 pearls (were 10 slots each) with an item in slot 46, stored as vanilla's byte slot.
         saved.putInt("Pearls", 2);
         ListTag items = new ListTag();
-        CompoundTag entry = new CompoundTag();
+        CompoundTag entry = TestBlocks.itemTag(helper, new ItemStack(Items.DIAMOND, 9));
         entry.putByte("Slot", (byte) 46);
-        items.add(new ItemStack(Items.DIAMOND, 9).save(helper.getLevel().registryAccess(), entry));
+        items.add(entry);
         saved.put("Items", items);
 
-        chest.loadWithComponents(saved, helper.getLevel().registryAccess());
+        TestBlocks.load(helper, chest, saved);
         helper.assertTrue(chest.getContainerSize() > 46, "grew to fit slot 46");
         assertSlot(helper, chest, 46, Items.DIAMOND, 9);
         helper.succeed();
@@ -223,6 +303,30 @@ public final class LazyChestTests {
                 .thenSucceed();
     }
 
+    /** The rules tab shows the same front icon slot (decision 96); other ways into the editor don't change it. */
+    public static void frontIconFromRulesTab(GameTestHelper helper) {
+        LazyChestBlockEntity chest = placeChest(helper);
+        chest.setItem(0, new ItemStack(Items.DIRT, 10));
+        chest.refreshIcon();
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        var menu = new com.lazystorage.routing.StorageRulesMenu(0, player.getInventory(), chest, null,
+                com.lazystorage.routing.StorageRulesMenu.ORIGIN_CHEST);
+        menu.setCarried(new ItemStack(Items.DIAMOND, 3));
+        menu.handleAction(com.lazystorage.routing.StorageRulesMenu.ICON_CLICK, 0, "");
+        helper.assertTrue(chest.displayIcon().is(Items.DIAMOND), "left-click holding an item pins it");
+        helper.assertValueEqual(menu.getCarried().getCount(), 3, "nothing used up");
+        menu.handleAction(com.lazystorage.routing.StorageRulesMenu.ICON_CLICK, 1, "");
+        helper.assertValueEqual(chest.frontIcon().mode(), FrontIcon.Mode.AUTO, "right-click: back to auto");
+        menu.handleAction(com.lazystorage.routing.StorageRulesMenu.ICON_PICK, BuiltInRegistries.ITEM.getId(Items.EMERALD), "");
+        helper.assertTrue(chest.displayIcon().is(Items.EMERALD), "picker pins any item");
+
+        var fromManager = new com.lazystorage.routing.StorageRulesMenu(0, player.getInventory(), chest, null,
+                com.lazystorage.routing.StorageRulesMenu.ORIGIN_CONTROLLER);
+        fromManager.handleAction(com.lazystorage.routing.StorageRulesMenu.ICON_CLICK, 1, "");
+        helper.assertTrue(chest.displayIcon().is(Items.EMERALD), "no icon slot outside the chest's own tab");
+        helper.succeed();
+    }
+
     /**
      * The icon slot: clicking with an item pins it without using it up, the picker pins any item, right-click
      * toggles Auto. A pinned icon survives save/load and rides along on the chest item.
@@ -237,29 +341,29 @@ public final class LazyChestTests {
         helper.assertTrue(menu.getSlot(icon).getItem().is(Items.DIRT), "slot shows the auto icon");
 
         menu.setCarried(new ItemStack(Items.DIAMOND, 3));
-        menu.clicked(icon, 0, ClickType.PICKUP, player);
+        menu.clicked(icon, 0, ContainerInput.PICKUP, player);
         helper.assertValueEqual(chest.frontIcon().mode(), FrontIcon.Mode.PINNED, "pinned");
         helper.assertTrue(chest.displayIcon().is(Items.DIAMOND), "shows the pinned item");
         helper.assertValueEqual(menu.getCarried().getCount(), 3, "nothing used up");
-        menu.clicked(icon, 0, ClickType.QUICK_MOVE, player);
+        menu.clicked(icon, 0, ContainerInput.QUICK_MOVE, player);
         helper.assertValueEqual(chest.countItem(Items.DIAMOND), 0, "shift-click never stores the icon");
 
         CompoundTag saved = chest.saveWithoutMetadata(helper.getLevel().registryAccess());
         LazyChestBlockEntity copy = new LazyChestBlockEntity(chest.getBlockPos(), chest.getBlockState());
-        copy.loadWithComponents(saved, helper.getLevel().registryAccess());
+        TestBlocks.load(helper, copy, saved);
         helper.assertValueEqual(copy.frontIcon(), chest.frontIcon(), "pinned icon saved");
         helper.assertTrue(copy.displayIcon().is(Items.DIAMOND), "shown icon restored on load");
 
-        menu.clicked(icon, 1, ClickType.PICKUP, player);
+        menu.clicked(icon, 1, ContainerInput.PICKUP, player);
         helper.assertValueEqual(chest.frontIcon().mode(), FrontIcon.Mode.AUTO, "right-click on a pinned icon: auto");
         helper.assertTrue(chest.displayIcon().is(Items.DIRT), "auto icon back");
-        menu.clicked(icon, 1, ClickType.PICKUP, player);
+        menu.clicked(icon, 1, ContainerInput.PICKUP, player);
         helper.assertValueEqual(chest.frontIcon().mode(), FrontIcon.Mode.OFF, "right-click on auto: off");
         helper.assertTrue(chest.displayIcon().isEmpty(), "off shows nothing");
         menu.setCarried(ItemStack.EMPTY);
-        menu.clicked(icon, 0, ClickType.PICKUP, player);
+        menu.clicked(icon, 0, ContainerInput.PICKUP, player);
         helper.assertValueEqual(chest.frontIcon().mode(), FrontIcon.Mode.OFF, "empty-handed click only opens the picker (client)");
-        menu.clicked(icon, 1, ClickType.PICKUP, player);
+        menu.clicked(icon, 1, ContainerInput.PICKUP, player);
         helper.assertValueEqual(chest.frontIcon().mode(), FrontIcon.Mode.AUTO, "right-click on off: auto");
 
         menu.clickMenuButton(player, LazyChestMenu.BUTTON_PICK_ICON_BASE + BuiltInRegistries.ITEM.getId(Items.EMERALD));
@@ -267,7 +371,7 @@ public final class LazyChestTests {
         chest.clearContent();
         BlockPos abs = helper.absolutePos(CHEST);
         helper.getLevel().destroyBlock(abs, true);
-        ItemStack drop = helper.getEntities(EntityType.ITEM, CHEST, 2).stream().map(ItemEntity::getItem)
+        ItemStack drop = helper.getEntities(net.minecraft.world.entity.EntityTypes.ITEM, CHEST, 2).stream().map(ItemEntity::getItem)
                 .filter(s -> s.is(ModRegistry.LAZY_CHEST.asItem())).findFirst().orElse(ItemStack.EMPTY);
         helper.assertValueEqual(drop.get(ModRegistry.FRONT_ICON), FrontIcon.pin(new ItemStack(Items.EMERALD)), "icon kept on the item");
         helper.succeed();
@@ -328,7 +432,7 @@ public final class LazyChestTests {
         helper.assertValueEqual(chest.getContainerSize(), 36, "sneak-click applies a pearl");
         helper.assertValueEqual(pearls.getCount(), 1, "one pearl used");
 
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.LIME_DYE));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DYE.pick(net.minecraft.world.item.DyeColor.LIME)));
         LazyChestInteractions.onUseBlock(player, helper.getLevel(), InteractionHand.MAIN_HAND, hit);
         helper.assertValueEqual(stateAt(helper, CHEST).getValue(LazyChestBlock.COLOR), ChestColor.LIME, "dyed");
 
@@ -338,7 +442,7 @@ public final class LazyChestTests {
         helper.assertValueEqual(stateAt(helper, CHEST).getValue(LazyChestBlock.COLOR), ChestColor.NONE, "sponge clears colour");
         helper.assertFalse(sponge.isEmpty(), "sponge not used up");
 
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.LIME_DYE));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DYE.pick(net.minecraft.world.item.DyeColor.LIME)));
         LazyChestInteractions.onUseBlock(player, helper.getLevel(), InteractionHand.MAIN_HAND, hit);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WET_SPONGE));
         LazyChestInteractions.onUseBlock(player, helper.getLevel(), InteractionHand.MAIN_HAND, hit);
@@ -361,7 +465,7 @@ public final class LazyChestTests {
         LazyChestBlockEntity chest = placeChest(helper);
         BlockPos hopperPos = CHEST.above();
         helper.setBlock(hopperPos, Blocks.HOPPER.defaultBlockState().setValue(HopperBlock.FACING, Direction.DOWN));
-        HopperBlockEntity hopper = helper.getBlockEntity(hopperPos);
+        HopperBlockEntity hopper = TestBlocks.be(helper, hopperPos);
         hopper.setItem(0, new ItemStack(Items.IRON_INGOT, 3));
         helper.succeedWhen(() -> helper.assertValueEqual(chest.countItem(Items.IRON_INGOT), 3, "iron moved by hopper"));
     }
@@ -378,7 +482,7 @@ public final class LazyChestTests {
 
         helper.getLevel().destroyBlock(abs, true);
 
-        List<ItemEntity> drops = helper.getEntities(EntityType.ITEM, CHEST, 2);
+        List<ItemEntity> drops = helper.getEntities(net.minecraft.world.entity.EntityTypes.ITEM, CHEST, 2);
         ItemStack chestDrop = drops.stream().map(ItemEntity::getItem).filter(s -> s.is(ModRegistry.LAZY_CHEST.asItem()))
                 .findFirst().orElse(ItemStack.EMPTY);
         helper.assertFalse(chestDrop.isEmpty(), "chest item dropped");
@@ -413,12 +517,12 @@ public final class LazyChestTests {
         helper.assertBlockPresent(ModRegistry.LAZY_CHEST, left);
         helper.assertBlockPresent(ModRegistry.LAZY_CHEST, right);
         helper.assertValueEqual(stateAt(helper, left).getValue(LazyChestBlock.FACING), Direction.NORTH, "facing kept");
-        LazyChestBlockEntity lazyLeft = helper.getBlockEntity(left);
-        LazyChestBlockEntity lazyRight = helper.getBlockEntity(right);
+        LazyChestBlockEntity lazyLeft = TestBlocks.be(helper, left);
+        LazyChestBlockEntity lazyRight = TestBlocks.be(helper, right);
         helper.assertValueEqual(lazyLeft.getContainerSize(), 27, "left is a plain single chest");
         helper.assertValueEqual(lazyLeft.countItem(Items.OAK_LOG), 27, "left half contents");
         helper.assertValueEqual(lazyRight.countItem(Items.BIRCH_LOG), 27, "right half contents");
-        helper.assertTrue(helper.getEntities(EntityType.ITEM).isEmpty(), "nothing dropped");
+        helper.assertTrue(helper.getEntities(net.minecraft.world.entity.EntityTypes.ITEM).isEmpty(), "nothing dropped");
         helper.assertTrue(kits.isEmpty(), "two kits consumed");
         helper.succeed();
     }
@@ -427,15 +531,15 @@ public final class LazyChestTests {
 
     private static LazyChestBlockEntity placeChest(GameTestHelper helper) {
         helper.setBlock(CHEST, ModRegistry.LAZY_CHEST);
-        return helper.getBlockEntity(CHEST);
+        return TestBlocks.be(helper, CHEST);
     }
 
     /** Facing north, a LEFT half connects clockwise (east) and a RIGHT half counter-clockwise (west). */
     private static void placeVanillaDoubleChest(GameTestHelper helper, BlockPos left, BlockPos right) {
         helper.setBlock(left, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.NORTH).setValue(ChestBlock.TYPE, ChestType.LEFT));
         helper.setBlock(right, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.NORTH).setValue(ChestBlock.TYPE, ChestType.RIGHT));
-        ChestBlockEntity leftChest = helper.getBlockEntity(left);
-        ChestBlockEntity rightChest = helper.getBlockEntity(right);
+        ChestBlockEntity leftChest = TestBlocks.be(helper, left);
+        ChestBlockEntity rightChest = TestBlocks.be(helper, right);
         for (int i = 0; i < 27; i++) {
             leftChest.setItem(i, new ItemStack(Items.OAK_LOG, 1));
             rightChest.setItem(i, new ItemStack(Items.BIRCH_LOG, 1));

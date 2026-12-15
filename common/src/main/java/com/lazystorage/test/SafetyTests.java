@@ -27,7 +27,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemContainerContents;
@@ -63,14 +63,14 @@ public final class SafetyTests {
         LazyChestMenu menu = new LazyChestMenu(0, player.getInventory(), chest);
 
         for (int button : new int[]{41, 99, 36, 39, -1}) {
-            menu.clicked(0, button, ClickType.SWAP, player);
+            menu.clicked(0, button, ContainerInput.SWAP, player);
         }
-        menu.clicked(0, 5, ClickType.PICKUP, player);
+        menu.clicked(0, 5, ContainerInput.PICKUP, player);
         helper.assertValueEqual(chest.countItem(Items.DIAMOND), 20, "nothing left the chest");
         helper.assertTrue(player.getItemBySlot(EquipmentSlot.HEAD).isEmpty(), "no stack put into an armour slot");
         helper.assertTrue(menu.getCarried().isEmpty(), "nothing picked up by an unknown button");
 
-        menu.clicked(0, 3, ClickType.SWAP, player); // a real hotbar slot still works
+        menu.clicked(0, 3, ContainerInput.SWAP, player); // a real hotbar slot still works
         helper.assertValueEqual(player.getInventory().getItem(3).getCount(), 20, "valid swap");
         helper.succeed();
     }
@@ -284,7 +284,7 @@ public final class SafetyTests {
 
         BlockState state = helper.getLevel().getBlockState(chest.getBlockPos());
         LazyChestBlockEntity fresh = new LazyChestBlockEntity(chest.getBlockPos(), state);
-        fresh.loadWithComponents(tag, helper.getLevel().registryAccess());
+        TestBlocks.load(helper, fresh, tag);
         helper.assertValueEqual(fresh.visibleSlots(), 36, "pearl");
         helper.assertValueEqual(fresh.multiplier(), chest.multiplier(), "stack tier");
         helper.assertValueEqual(fresh.sortRule(), com.lazystorage.chest.SortRule.COUNT, "sort rule");
@@ -305,11 +305,11 @@ public final class SafetyTests {
         LazyChestBlockEntity chest = placeChest(helper, CHEST);
         chest.setItem(0, new ItemStack(Items.DIRT, 5));
         CompoundTag tag = chest.saveWithoutMetadata(helper.getLevel().registryAccess());
-        CompoundTag far = (CompoundTag) new ItemStack(Items.DIAMOND, 10).save(helper.getLevel().registryAccess());
+        CompoundTag far = TestBlocks.itemTag(helper, new ItemStack(Items.DIAMOND, 10));
         far.putInt("Slot", 5_000_000); // further than any chest can ever reach
-        tag.getList("Items", net.minecraft.nbt.Tag.TAG_COMPOUND).add(far);
+        tag.getListOrEmpty("Items").add(far);
 
-        chest.loadWithComponents(tag, helper.getLevel().registryAccess());
+        TestBlocks.load(helper, chest, tag);
         helper.assertValueEqual(chest.countItem(Items.DIRT), 5, "items that fit stay");
         int waiting = chest.pendingSpill().stream().filter(st -> st.is(Items.DIAMOND)).mapToInt(ItemStack::getCount).sum();
         helper.assertValueEqual(waiting, 10, "the rest wait to be dropped");
@@ -338,7 +338,7 @@ public final class SafetyTests {
 
         StorageControllerBlockEntity fresh = new StorageControllerBlockEntity(controller.getBlockPos(),
                 helper.getLevel().getBlockState(controller.getBlockPos()));
-        fresh.loadWithComponents(tag, helper.getLevel().registryAccess());
+        TestBlocks.load(helper, fresh, tag);
         helper.assertValueEqual(fresh.linkedPositions(), controller.linkedPositions(), "links in order");
         helper.assertValueEqual(fresh.rangeTier(), 1, "range tier");
         helper.assertValueEqual(fresh.owner(), owner, "owner");
@@ -397,9 +397,9 @@ public final class SafetyTests {
      */
     public static void priorityStaysWithTheNetwork(GameTestHelper helper) {
         helper.setBlock(CONTROLLER, ModRegistry.STORAGE_CONTROLLER);
-        StorageControllerBlockEntity first = helper.getBlockEntity(CONTROLLER);
+        StorageControllerBlockEntity first = TestBlocks.be(helper, CONTROLLER);
         helper.setBlock(OTHER, ModRegistry.STORAGE_CONTROLLER);
-        StorageControllerBlockEntity second = helper.getBlockEntity(OTHER);
+        StorageControllerBlockEntity second = TestBlocks.be(helper, OTHER);
         LazyChestBlockEntity plain = placeChest(helper, CHEST);
         LazyChestBlockEntity filtered = placeChest(helper, new BlockPos(2, 1, 0));
         filtered.setRules(StorageRules.DEFAULT.withFilterAdded(FilterEntry.ofItem(Items.DIAMOND)));
@@ -439,11 +439,11 @@ public final class SafetyTests {
 
     private static StorageControllerBlockEntity placeController(GameTestHelper helper) {
         helper.setBlock(CONTROLLER, ModRegistry.STORAGE_CONTROLLER);
-        return helper.getBlockEntity(CONTROLLER);
+        return TestBlocks.be(helper, CONTROLLER);
     }
 
     private static LazyChestBlockEntity placeChest(GameTestHelper helper, BlockPos pos) {
         helper.setBlock(pos, ModRegistry.LAZY_CHEST);
-        return helper.getBlockEntity(pos);
+        return TestBlocks.be(helper, pos);
     }
 }

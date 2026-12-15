@@ -64,7 +64,7 @@ public final class ConnectorTests {
         barrel.setItem(0, new ItemStack(Items.FLINT, 1));
         controller.link(placeConnector(helper, CONNECTOR, Direction.EAST));   // linked first
         helper.setBlock(new BlockPos(0, 1, 0), ModRegistry.LAZY_CHEST);
-        LazyChestBlockEntity chest = helper.getBlockEntity(new BlockPos(0, 1, 0));
+        LazyChestBlockEntity chest = TestBlocks.be(helper, new BlockPos(0, 1, 0));
         controller.link(chest);
 
         StorageNetwork network = controller.network();
@@ -101,7 +101,7 @@ public final class ConnectorTests {
         BlockState chest = Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.SOUTH);
         helper.setBlock(right, chest.setValue(ChestBlock.TYPE, ChestType.RIGHT));
         helper.setBlock(left, chest.setValue(ChestBlock.TYPE, ChestType.LEFT));
-        ChestBlockEntity half = helper.getBlockEntity(right);
+        ChestBlockEntity half = TestBlocks.be(helper, right);
         half.setItem(0, new ItemStack(Items.DIAMOND, 64));
         controller.link(placeConnector(helper, right.south(), Direction.NORTH));
         controller.link(placeConnector(helper, left.south(), Direction.NORTH));
@@ -116,7 +116,7 @@ public final class ConnectorTests {
     public static void connectorAutoLinksAndReadsLazyChests(GameTestHelper helper) {
         StorageControllerBlockEntity controller = placeController(helper);
         helper.setBlock(BARREL, ModRegistry.LAZY_CHEST);
-        LazyChestBlockEntity chest = helper.getBlockEntity(BARREL);
+        LazyChestBlockEntity chest = TestBlocks.be(helper, BARREL);
         chest.setItem(3, new ItemStack(Items.BONE, 7));
 
         StorageConnectorBlockEntity connector = placeConnector(helper, CONNECTOR, Direction.EAST);
@@ -134,17 +134,17 @@ public final class ConnectorTests {
 
     private static StorageControllerBlockEntity placeController(GameTestHelper helper) {
         helper.setBlock(CONTROLLER, ModRegistry.STORAGE_CONTROLLER);
-        return helper.getBlockEntity(CONTROLLER);
+        return TestBlocks.be(helper, CONTROLLER);
     }
 
     private static BarrelBlockEntity placeBarrel(GameTestHelper helper, BlockPos pos) {
         helper.setBlock(pos, Blocks.BARREL);
-        return helper.getBlockEntity(pos);
+        return TestBlocks.be(helper, pos);
     }
 
     private static StorageConnectorBlockEntity placeConnector(GameTestHelper helper, BlockPos pos, Direction facing) {
         helper.setBlock(pos, ModRegistry.STORAGE_CONNECTOR.defaultBlockState().setValue(StorageConnectorBlock.FACING, facing));
-        return helper.getBlockEntity(pos);
+        return TestBlocks.be(helper, pos);
     }
 
     private static long total(List<NetworkEntry> contents, net.minecraft.world.item.Item item) {

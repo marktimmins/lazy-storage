@@ -13,7 +13,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -97,8 +97,8 @@ public final class StackUpgradeTests {
         CompoundTag tag = chest.saveWithoutMetadata(helper.getLevel().registryAccess());
 
         helper.setBlock(CHEST.east(), ModRegistry.LAZY_CHEST);
-        LazyChestBlockEntity copy = helper.getBlockEntity(CHEST.east());
-        copy.loadWithComponents(tag, helper.getLevel().registryAccess());
+        LazyChestBlockEntity copy = TestBlocks.be(helper, CHEST.east());
+        TestBlocks.load(helper, copy, tag);
         helper.assertValueEqual(copy.multiplier(), 2, "tier kept");
         helper.assertValueEqual(copy.getItem(0).getCount(), 16, "16 chestplates kept");
         helper.assertValueEqual(copy.getItem(3).getCount(), 64, "logs kept");
@@ -112,7 +112,7 @@ public final class StackUpgradeTests {
         chest.setItem(0, new ItemStack(Items.SHIELD, 16));
         helper.getLevel().destroyBlock(helper.absolutePos(CHEST), true);
 
-        List<ItemEntity> drops = helper.getEntities(EntityType.ITEM, CHEST, 2);
+        List<ItemEntity> drops = helper.getEntities(net.minecraft.world.entity.EntityTypes.ITEM, CHEST, 2);
         List<ItemStack> shields = drops.stream().map(ItemEntity::getItem).filter(s -> s.is(Items.SHIELD)).toList();
         helper.assertValueEqual(shields.size(), 16, "16 separate shields");
         helper.assertTrue(shields.stream().allMatch(s -> s.getCount() == 1), "each a normal stack of 1");
@@ -131,15 +131,15 @@ public final class StackUpgradeTests {
         LazyChestMenu menu = new LazyChestMenu(0, player.getInventory(), chest);
 
         helper.assertValueEqual(menu.getSlot(0).getItem().getCount(), 200, "view slot shows the total");
-        menu.clicked(0, 0, ClickType.PICKUP, player);
+        menu.clicked(0, 0, ContainerInput.PICKUP, player);
         helper.assertValueEqual(menu.getCarried().getCount(), 64, "left-click: one stack");
-        menu.clicked(0, 1, ClickType.PICKUP, player);
+        menu.clicked(0, 1, ContainerInput.PICKUP, player);
         helper.assertValueEqual(chest.groupDisplay(0).getCount(), 137, "right-click holding: store one");
-        menu.clicked(0, 0, ClickType.PICKUP, player);
+        menu.clicked(0, 0, ContainerInput.PICKUP, player);
         helper.assertTrue(menu.getCarried().isEmpty(), "left-click holding: store all");
         helper.assertValueEqual(chest.groupDisplay(0).getCount(), 200, "back to 200");
 
-        menu.clicked(0, 0, ClickType.QUICK_MOVE, player);
+        menu.clicked(0, 0, ContainerInput.QUICK_MOVE, player);
         helper.assertValueEqual(player.getInventory().countItem(Items.COBBLESTONE), 200, "shift-click: all into the inventory");
         helper.assertTrue(chest.groupDisplay(0).isEmpty(), "slot emptied");
 
@@ -163,7 +163,7 @@ public final class StackUpgradeTests {
     /** The network sees and takes counted stacks one at a time. */
     public static void networkTakesCountedOneByOne(GameTestHelper helper) {
         helper.setBlock(new BlockPos(0, 1, 0), ModRegistry.STORAGE_CONTROLLER);
-        StorageControllerBlockEntity controller = helper.getBlockEntity(new BlockPos(0, 1, 0));
+        StorageControllerBlockEntity controller = TestBlocks.be(helper, new BlockPos(0, 1, 0));
         LazyChestBlockEntity chest = placeChest(helper);
         controller.link(chest);
         chest.setItem(0, new ItemStack(Items.TRIDENT, 16));
@@ -182,7 +182,7 @@ public final class StackUpgradeTests {
         helper.assertValueEqual(helper.getBlockState(CHEST).getValue(com.lazystorage.block.LazyChestBlock.TIER), 0, "no upgrade");
         chest.applyStackTier(3);
         helper.assertValueEqual(helper.getBlockState(CHEST).getValue(com.lazystorage.block.LazyChestBlock.TIER), 3, "diamond");
-        helper.assertTrue(helper.getBlockEntity(CHEST) == chest, "same block entity, contents kept");
+        helper.assertTrue(TestBlocks.be(helper, CHEST) == chest, "same block entity, contents kept");
         helper.succeed();
     }
 
@@ -205,9 +205,9 @@ public final class StackUpgradeTests {
         smaller.unstackablesPerSlot = 8;
         smaller.rowsPerPearl = 1;
         helper.setBlock(CHEST.east(), ModRegistry.LAZY_CHEST);
-        LazyChestBlockEntity copy = helper.getBlockEntity(CHEST.east());
+        LazyChestBlockEntity copy = TestBlocks.be(helper, CHEST.east());
         ServerConfig.runWith(smaller, () -> {
-            copy.loadWithComponents(tag, helper.getLevel().registryAccess());
+            TestBlocks.load(helper, copy, tag);
             helper.assertValueEqual(copy.multiplier(), 1, "new multiplier");
             helper.assertValueEqual(count(copy, Items.DIAMOND), 128, "diamonds kept");
             helper.assertValueEqual(count(copy, Items.DIRT), 10, "dirt kept");
@@ -222,7 +222,7 @@ public final class StackUpgradeTests {
 
             // Saved again, it now records the new layout and loads unchanged.
             CompoundTag again = copy.saveWithoutMetadata(helper.getLevel().registryAccess());
-            copy.loadWithComponents(again, helper.getLevel().registryAccess());
+            TestBlocks.load(helper, copy, again);
             helper.assertValueEqual(count(copy, Items.IRON_SWORD), 32, "stable after a second load");
         });
 
@@ -231,7 +231,7 @@ public final class StackUpgradeTests {
         tiny.maxPearls = 0;
         tiny.stackMultipliers[0] = 1;
         helper.setBlock(CHEST.north(), ModRegistry.LAZY_CHEST);
-        LazyChestBlockEntity full = helper.getBlockEntity(CHEST.north());
+        LazyChestBlockEntity full = TestBlocks.be(helper, CHEST.north());
         full.applyStackTier(1);
         for (int group = 0; group < full.visibleSlots(); group++) {
             full.insertIntoGroup(group, new ItemStack(Items.COBBLESTONE, 128));
@@ -239,8 +239,8 @@ public final class StackUpgradeTests {
         CompoundTag fullTag = full.saveWithoutMetadata(helper.getLevel().registryAccess());
         ServerConfig.runWith(tiny, () -> {
             helper.setBlock(CHEST.west(), ModRegistry.LAZY_CHEST);
-            LazyChestBlockEntity grown = helper.getBlockEntity(CHEST.west());
-            grown.loadWithComponents(fullTag, helper.getLevel().registryAccess());
+            LazyChestBlockEntity grown = TestBlocks.be(helper, CHEST.west());
+            TestBlocks.load(helper, grown, fullTag);
             helper.assertValueEqual(count(grown, Items.COBBLESTONE), 27 * 128, "nothing lost");
             helper.assertValueEqual(grown.visibleSlots(), 54, "grown by 3 pearls to fit");
             helper.assertFalse(grown.canAddPearl(), "but no more can be added by hand");
@@ -256,7 +256,7 @@ public final class StackUpgradeTests {
         values.stackMultipliers[3] = 32;
         ServerConfig.runWith(values, () -> {
             helper.setBlock(new BlockPos(0, 1, 0), ModRegistry.STORAGE_CONTROLLER);
-            StorageControllerBlockEntity controller = helper.getBlockEntity(new BlockPos(0, 1, 0));
+            StorageControllerBlockEntity controller = TestBlocks.be(helper, new BlockPos(0, 1, 0));
             BlockPos origin = controller.getBlockPos();
             helper.assertTrue(controller.inRange(origin.offset(10, 0, 0)), "at the configured range");
             helper.assertFalse(controller.inRange(origin.offset(11, 0, 0)), "past it");
@@ -290,6 +290,6 @@ public final class StackUpgradeTests {
 
     private static LazyChestBlockEntity placeChest(GameTestHelper helper) {
         helper.setBlock(CHEST, ModRegistry.LAZY_CHEST);
-        return helper.getBlockEntity(CHEST);
+        return TestBlocks.be(helper, CHEST);
     }
 }

@@ -15,7 +15,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -55,19 +54,19 @@ public class LinkingWandItem extends Item {
         BlockEntity target = level.getBlockEntity(pos);
 
         if (target instanceof StorageControllerBlockEntity controller) {
-            if (!level.isClientSide) {
+            if (!level.isClientSide()) {
                 wand.set(ModRegistry.LINKED_CONTROLLER, GlobalPos.of(level.dimension(), pos.immutable()));
                 message(player, Component.translatable("lazystorage.wand.selected", controller.network().storages().size(), controller.rangeLabel()));
                 level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0f, 1.2f);
             }
-            return InteractionResult.sidedSuccess(level.isClientSide);
+            return InteractionResult.SUCCESS;
         }
 
         if (target instanceof NetworkMember member) {
-            if (!level.isClientSide) {
+            if (!level.isClientSide()) {
                 linkOrUnlink(level, pos, player, wand, member, player != null && player.isSecondaryUseActive());
             }
-            return InteractionResult.sidedSuccess(level.isClientSide);
+            return InteractionResult.SUCCESS;
         }
         return InteractionResult.PASS;
     }
@@ -121,8 +120,9 @@ public class LinkingWandItem extends Item {
      * {@link #HIGHLIGHT_INTERVAL} ticks so the client can outline them.
      */
     @Override
-    public void inventoryTick(ItemStack wand, Level level, Entity entity, int slot, boolean selected) {
-        if (level.isClientSide || !(entity instanceof ServerPlayer player) || level.getGameTime() % HIGHLIGHT_INTERVAL != 0
+    public void inventoryTick(ItemStack wand, net.minecraft.server.level.ServerLevel level, Entity entity,
+                              net.minecraft.world.entity.@org.jspecify.annotations.Nullable EquipmentSlot slot) {
+        if (!(entity instanceof ServerPlayer player) || level.getGameTime() % HIGHLIGHT_INTERVAL != 0
                 || (player.getMainHandItem() != wand && player.getOffhandItem() != wand)) {
             return;
         }
@@ -136,16 +136,16 @@ public class LinkingWandItem extends Item {
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack wand = player.getItemInHand(hand);
         if (player.isShiftKeyDown() && wand.has(ModRegistry.LINKED_CONTROLLER)) {
-            if (!level.isClientSide) {
+            if (!level.isClientSide()) {
                 wand.remove(ModRegistry.LINKED_CONTROLLER);
                 message(player, Component.translatable("lazystorage.wand.cleared"));
             }
-            return InteractionResultHolder.sidedSuccess(wand, level.isClientSide);
+            return InteractionResult.SUCCESS;
         }
-        return InteractionResultHolder.pass(wand);
+        return InteractionResult.PASS;
     }
 
     @Override
@@ -154,20 +154,21 @@ public class LinkingWandItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display,
+                                java.util.function.Consumer<Component> tooltip, TooltipFlag flag) {
         GlobalPos selected = stack.get(ModRegistry.LINKED_CONTROLLER);
         if (selected == null) {
-            tooltip.add(Component.translatable("lazystorage.wand.tooltip.unset").withStyle(ChatFormatting.GRAY));
+            tooltip.accept(Component.translatable("lazystorage.wand.tooltip.unset").withStyle(ChatFormatting.GRAY));
         } else {
             BlockPos p = selected.pos();
-            tooltip.add(Component.translatable("lazystorage.wand.tooltip.set", p.getX(), p.getY(), p.getZ()).withStyle(ChatFormatting.AQUA));
-            tooltip.add(Component.translatable("lazystorage.wand.tooltip.howto").withStyle(ChatFormatting.GRAY));
+            tooltip.accept(Component.translatable("lazystorage.wand.tooltip.set", p.getX(), p.getY(), p.getZ()).withStyle(ChatFormatting.AQUA));
+            tooltip.accept(Component.translatable("lazystorage.wand.tooltip.howto").withStyle(ChatFormatting.GRAY));
         }
     }
 
     private static void message(Player player, Component text) {
         if (player != null) {
-            player.displayClientMessage(text, true);
+            player.sendOverlayMessage(text);
         }
     }
 }

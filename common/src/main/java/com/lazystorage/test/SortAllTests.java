@@ -153,10 +153,10 @@ public final class SortAllTests {
     public static void sortAllIncludesConnectors(GameTestHelper helper) {
         StorageControllerBlockEntity controller = controller(helper);
         helper.setBlock(new BlockPos(0, 1, 2), Blocks.BARREL);
-        BarrelBlockEntity barrel = helper.getBlockEntity(new BlockPos(0, 1, 2));
+        BarrelBlockEntity barrel = TestBlocks.be(helper, new BlockPos(0, 1, 2));
         helper.setBlock(new BlockPos(1, 1, 2), ModRegistry.STORAGE_CONNECTOR.defaultBlockState()
                 .setValue(StorageConnectorBlock.FACING, Direction.WEST));
-        StorageConnectorBlockEntity connector = helper.getBlockEntity(new BlockPos(1, 1, 2));
+        StorageConnectorBlockEntity connector = TestBlocks.be(helper, new BlockPos(1, 1, 2));
         connector.setRules(filtered(Items.ARROW));
         controller.link(connector);
         LazyChestBlockEntity general = chest(helper, controller, 0, StorageRules.DEFAULT);
@@ -229,7 +229,7 @@ public final class SortAllTests {
                         continue;
                     }
                     helper.setBlock(pos, ModRegistry.LAZY_CHEST);
-                    LazyChestBlockEntity chest = helper.getBlockEntity(pos);
+                    LazyChestBlockEntity chest = TestBlocks.be(helper, pos);
                     while (chest.addPearl()) {
                         // grow to the configured maximum
                     }
@@ -290,14 +290,14 @@ public final class SortAllTests {
 
     private static StorageControllerBlockEntity controller(GameTestHelper helper) {
         helper.setBlock(CONTROLLER, ModRegistry.STORAGE_CONTROLLER);
-        return helper.getBlockEntity(CONTROLLER);
+        return TestBlocks.be(helper, CONTROLLER);
     }
 
     /** A linked Lazy Chest at x = index on the back row. */
     private static LazyChestBlockEntity chest(GameTestHelper helper, StorageControllerBlockEntity controller, int index, StorageRules rules) {
         BlockPos pos = index < 3 ? new BlockPos(index, 1, 0) : new BlockPos(2, 1, 2);
         helper.setBlock(pos, ModRegistry.LAZY_CHEST);
-        LazyChestBlockEntity chest = helper.getBlockEntity(pos);
+        LazyChestBlockEntity chest = TestBlocks.be(helper, pos);
         chest.setRules(rules);
         controller.link(chest);
         return chest;

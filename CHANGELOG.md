@@ -1,8 +1,27 @@
 # Changelog
 
-Every push to `main` that changes the mod is released automatically with the next patch version (1.0.1, 1.0.2...),
-and its release notes list its commits. Bigger releases (a new MAJOR or MINOR, like 1.1.0) get a written section
-here, which becomes that version's notes on GitHub, Modrinth and CurseForge (see `.github/workflows/release.yml`).
+Every push that changes the mod is released automatically with the next patch version (1.1.1, 1.1.2...), and its
+release notes list its commits. Versions end in their Minecraft version (1.1.0+26.3, 1.1.0+1.21.1): `main` is the
+newest Minecraft, older ones have their own branch, and the same MAJOR.MINOR means the same features.
+Bigger releases (a new MAJOR or MINOR, like 1.1.0) get a written section here, which becomes that version's notes on GitHub, Modrinth and CurseForge (see `.github/workflows/release.yml`).
+
+## 1.1.0
+
+Now for **Minecraft 26.3** too (NeoForge and Fabric, Java 25). 1.21.1 keeps getting updates.
+
+- **Smelters only fuel when needed:** a connected furnace gets one piece of fuel just as it's about to need it, instead
+  of always keeping a spare in the fuel slot.
+- **Terminal search finds enchantments:** type `mending` to see everything with Mending, books included. `$text`
+  searches the whole tooltip (descriptions, lore, effects), and `-word` leaves things out (also `-@mod`, `-#tag`).
+- **Terminal clicks work like a chest:** left-click picks up a full stack, right-click half, Shift a stack into your
+  inventory, Ctrl one item into your inventory, Ctrl + Shift as many as fit. Holding an item, left-click stores it all.
+- **Front icon on the rules tab:** the chest's front icon slot now sits on the right of the screen and stays there when you switch to its rules.
+- **Switching tabs keeps your cursor where it is:** a chest's items and rules tabs (and the terminal's rules editor)
+  no longer snap the mouse to the middle of the screen.
+- **Worlds from 1.21.1 upgrade cleanly on 26.3:** chest contents, labels, front icons and filters follow vanilla's
+  item changes (an old `chain` filter becomes `iron_chain`).
+- **On 26.3:** EMI isn't supported (it has no 26.3 build); JEI and REI are. The terminal has its own recipe book.
+- Version numbers now end in the Minecraft version: 1.1.0+26.3, 1.1.0+1.21.1.
 
 ## 1.0.0
 

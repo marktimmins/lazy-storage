@@ -10,10 +10,6 @@ neoForge {
     if (at.exists()) {
         accessTransformers.from(at.absolutePath)
     }
-    parchment {
-        minecraftVersion = parchment_minecraft
-        mappingsVersion = parchment_version
-    }
     runs {
         configureEach {
             systemProperty('neoforge.enabledGameTestNamespaces', mod_id)
@@ -23,7 +19,7 @@ neoForge {
             client()
         }
         data {
-            data()
+            clientData()
 
             // DataGen can be run by - "./gradlew :neoforge:runData" in Terminal.
             // Specify the modid for data generation, where to output the resulting resource, and where to look for existing resources.
@@ -51,17 +47,16 @@ sourceSets.main.resources { srcDir 'src/generated/resources' }
 
 dependencies {
     // Optional mods' annotations (common/src/stubs): compile only, never packaged
-    compileOnly files(project(':common').layout.buildDirectory.dir('stubClasses')).builtBy(':common:compileStubs')
-    // Recipe viewers: compile against all three, run the dev client with dev_recipe_viewer
+    compileOnly files("${rootDir}/common/build/stubClasses").builtBy(':common:compileStubs')
+    // Recipe viewers: compile against both, run the dev client with dev_recipe_viewer
     compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
-    compileOnly "dev.emi:emi-neoforge:${emi_version}:api"
     compileOnly "me.shedaniel:RoughlyEnoughItems-api-neoforge:${rei_version}"
     if (dev_recipe_viewer == 'jei') {
         runtimeOnly "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
-    } else if (dev_recipe_viewer == 'emi') {
-        runtimeOnly "dev.emi:emi-neoforge:${emi_version}"
     } else if (dev_recipe_viewer == 'rei') {
         runtimeOnly "me.shedaniel:RoughlyEnoughItems-neoforge:${rei_version}"
+        // REI's own Architectury (22.0.3) targets an early 26.3 NeoForge beta and crashes on this one
+        runtimeOnly "dev.architectury:architectury-neoforge:${architectury_version}"
     }
 
     // Block info overlays: compile against both, run the dev client with dev_info_overlay
@@ -81,4 +76,23 @@ dependencies {
 tasks.named('compileJava', JavaCompile) {
     source(project(':common').file('src/rei/java'))
     source(project(':common').file('src/overlay/java')) // Jade and WTHIT plugins
+}
+
+// Implement mcgradleconventions loader attribute
+def loaderAttribute = Attribute.of('io.github.mcgradleconventions.loader', String)
+['apiElements', 'runtimeElements', 'sourcesElements', 'javadocElements'].each { variant ->
+    configurations.named(variant) {
+        attributes {
+            attribute(loaderAttribute, 'neoforge')
+        }
+    }
+}
+sourceSets.configureEach {
+    [it.compileClasspathConfigurationName, it.runtimeClasspathConfigurationName, it.getTaskName(null, 'jarJar')].each { variant ->
+        configurations.named(variant) {
+            attributes {
+                attribute(loaderAttribute, 'neoforge')
+            }
+        }
+    }
 }

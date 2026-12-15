@@ -6,9 +6,9 @@ import com.lazystorage.storage.ControllerMenu;
 import com.lazystorage.storage.StorageControllerBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -69,7 +69,7 @@ public final class CraftingTests {
         s.menu.fillRecipe(recipe(helper, "sugar_from_honey_bottle"), false);
         helper.assertValueEqual(s.menu.getSlot(ControllerMenu.RESULT_SLOT).getItem().getItem(), Items.SUGAR, "sugar shown");
 
-        s.menu.clicked(ControllerMenu.RESULT_SLOT, 0, ClickType.PICKUP, s.player);
+        s.menu.clicked(ControllerMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, s.player);
         helper.assertValueEqual(s.menu.getCarried().getCount(), 3, "3 sugar on the cursor");
         helper.assertValueEqual(count(s.menu.craftSlots(), Items.HONEY_BOTTLE), 1, "grid refilled");
         helper.assertValueEqual(s.controller.network().count(new ItemStack(Items.HONEY_BOTTLE)), 1L, "refill came from the network");
@@ -89,12 +89,12 @@ public final class CraftingTests {
         }
         s.chest.setItem(0, new ItemStack(Items.BIRCH_PLANKS, 9));
 
-        s.menu.clicked(ControllerMenu.RESULT_SLOT, 0, ClickType.QUICK_MOVE, s.player);
+        s.menu.clicked(ControllerMenu.RESULT_SLOT, 0, ContainerInput.QUICK_MOVE, s.player);
         helper.assertValueEqual(s.player.getInventory().countItem(Items.STICK), 12, "3 crafts: only what the grid held");
         helper.assertValueEqual(count(s.menu.craftSlots(), Items.BIRCH_PLANKS), 6, "grid topped back up to 3 + 3");
         helper.assertValueEqual(s.controller.network().count(new ItemStack(Items.BIRCH_PLANKS)), 3L, "refill came from the network");
 
-        s.menu.clicked(ControllerMenu.RESULT_SLOT, 0, ClickType.QUICK_MOVE, s.player);
+        s.menu.clicked(ControllerMenu.RESULT_SLOT, 0, ContainerInput.QUICK_MOVE, s.player);
         helper.assertValueEqual(s.player.getInventory().countItem(Items.STICK), 24, "the next shift-click makes another batch");
         helper.succeed();
     }
@@ -131,9 +131,9 @@ public final class CraftingTests {
 
     private static Setup setup(GameTestHelper helper) {
         helper.setBlock(CONTROLLER, ModRegistry.STORAGE_CONTROLLER);
-        StorageControllerBlockEntity controller = helper.getBlockEntity(CONTROLLER);
+        StorageControllerBlockEntity controller = TestBlocks.be(helper, CONTROLLER);
         helper.setBlock(CHEST, ModRegistry.LAZY_CHEST);
-        LazyChestBlockEntity chest = helper.getBlockEntity(CHEST);
+        LazyChestBlockEntity chest = TestBlocks.be(helper, CHEST);
         controller.link(chest);
         Player player = helper.makeMockPlayer(GameType.SURVIVAL);
         return new Setup(controller, chest, player, new ControllerMenu(0, player.getInventory(), controller));
@@ -141,8 +141,8 @@ public final class CraftingTests {
 
     @SuppressWarnings("unchecked")
     private static RecipeHolder<CraftingRecipe> recipe(GameTestHelper helper, String id) {
-        return (RecipeHolder<CraftingRecipe>) helper.getLevel().getRecipeManager()
-                .byKey(ResourceLocation.withDefaultNamespace(id)).orElseThrow();
+        return (RecipeHolder<CraftingRecipe>) helper.getLevel().recipeAccess()
+                .byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, Identifier.withDefaultNamespace(id))).orElseThrow();
     }
 
     private static int count(CraftingContainer grid, Item item) {

@@ -1,7 +1,7 @@
 package com.lazystorage.chest;
 
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.DyeColor;
@@ -31,7 +31,7 @@ public enum ChestColor implements StringRepresentable {
     ChestColor(@Nullable DyeColor dye) {
         this.dye = dye;
         this.dyeTag = dye == null ? null
-                : TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath("c", "dyes/" + dye.getSerializedName()));
+                : TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("c", "dyes/" + dye.getSerializedName()));
     }
 
     @Override
@@ -50,8 +50,8 @@ public enum ChestColor implements StringRepresentable {
      */
     @Nullable
     public static ChestColor fromDye(ItemStack stack) {
-        if (stack.getItem() instanceof DyeItem dyeItem) {
-            return of(dyeItem.getDyeColor());
+        if (stack.has(net.minecraft.core.component.DataComponents.DYE)) {
+            return of(stack.get(net.minecraft.core.component.DataComponents.DYE));
         }
         for (ChestColor color : values()) {
             if (color.dyeTag != null && stack.is(color.dyeTag)) {

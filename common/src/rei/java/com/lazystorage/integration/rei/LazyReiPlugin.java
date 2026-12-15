@@ -2,6 +2,7 @@ package com.lazystorage.integration.rei;
 
 import com.lazystorage.client.ControllerScreen;
 import com.lazystorage.client.LazyChestScreen;
+import com.lazystorage.client.StorageRulesScreen;
 import com.lazystorage.integration.RecipeViewerSupport;
 import com.lazystorage.storage.ControllerMenu;
 import dev.architectury.event.CompoundEventResult;
@@ -18,8 +19,7 @@ import me.shedaniel.rei.api.common.entry.type.VanillaEntryTypes;
 import me.shedaniel.rei.api.common.util.EntryStacks;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.CraftingRecipe;
-import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.resources.Identifier;
 
 import java.util.List;
 
@@ -43,7 +43,7 @@ public class LazyReiPlugin implements REIClientPlugin {
             if (!display.getCategoryIdentifier().equals(CRAFTING)) {
                 return TransferHandler.Result.createNotApplicable();
             }
-            RecipeHolder<CraftingRecipe> recipe = RecipeViewerSupport.craftingRecipe(display.getDisplayLocation().orElse(null));
+            Identifier recipe = display.getDisplayLocation().orElse(null);
             if (recipe == null) {
                 return TransferHandler.Result.createNotApplicable();
             }
@@ -54,8 +54,8 @@ public class LazyReiPlugin implements REIClientPlugin {
             if (!context.isActuallyCrafting()) {
                 return TransferHandler.Result.createSuccessful();
             }
-            context.getMinecraft().setScreen(context.getContainerScreen());
-            RecipeViewerSupport.place(menu, recipe, context.isStackedCrafting());
+            context.getMinecraft().gui.setScreen(context.getContainerScreen());
+            RecipeViewerSupport.place(recipe, context.isStackedCrafting());
             return TransferHandler.Result.createSuccessful().blocksFurtherHandling();
         });
     }
@@ -86,6 +86,9 @@ public class LazyReiPlugin implements REIClientPlugin {
                 .map(r -> new Rectangle(r.getX(), r.getY(), r.getWidth(), r.getHeight()))
                 .toList());
         zones.register(LazyChestScreen.class, screen -> screen.extraAreas().stream()
+                .map(r -> new Rectangle(r.getX(), r.getY(), r.getWidth(), r.getHeight()))
+                .toList());
+        zones.register(StorageRulesScreen.class, screen -> screen.extraAreas().stream()
                 .map(r -> new Rectangle(r.getX(), r.getY(), r.getWidth(), r.getHeight()))
                 .toList());
     }

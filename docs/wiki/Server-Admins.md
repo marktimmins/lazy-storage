@@ -6,11 +6,17 @@ Everything a server owner or modpack maker should know before running Lazy Stora
 
 - Put the same Lazy Storage jar in the **server's** and **every player's** `mods` folder. A player without it can't
   join.
-- **NeoForge:** NeoForge 21.1.80 or newer for Minecraft 1.21.1.
-- **Fabric:** Fabric Loader 0.16.9 or newer and **Fabric API** 0.109.0 or newer, on the server and every client.
-- Java 21.
-- Optional, client-side only: JEI, EMI or REI (recipe transfer), Jade or WTHIT (block tooltips), and on Fabric Mod
+- **Minecraft 26.3:** NeoForge 26.3.0.119 or newer, or Fabric Loader 0.20.1 or newer with **Fabric API** 0.169.0 or newer. Java 25.
+- **Minecraft 1.21.1:** NeoForge 21.1.80 or newer, or Fabric Loader 0.16.9 or newer with **Fabric API** 0.109.0 or newer. Java 21.
+- On Fabric, Fabric API goes on the server and every client.
+- Optional, client-side only: JEI or REI (and EMI on 1.21.1) (recipe transfer), Jade or WTHIT (block tooltips), and on Fabric Mod
   Menu (opens the settings screen).
+
+## Moving a world to a newer Minecraft
+
+A world from Minecraft 1.21.1 can be opened on 26.3 with the 26.3 version of Lazy Storage. Chest contents, labels,
+front icons, filters and links come along, and stored items are upgraded like vanilla's own (renamed items,
+enchantments, names). As with any upgrade, back the world up first.
 
 ## Settings
 
@@ -56,7 +62,7 @@ right-clicking blocks in claims they aren't trusted in. With that in mind:
   everyone viewing the same controller.
 - Terminal actions from each player are limited per tick, so a modified client can't flood the server.
 - Smelters (connectors on furnaces) are serviced once a second per controller: each can collect its output, take
-  a batch to cook and add one piece of fuel. What the network holds is looked up in the controller's shared contents (rebuilt
+  a batch to cook and add one piece of fuel when it is about to run out. What the network holds is looked up in the controller's shared contents (rebuilt
   at most every 10 ticks), so a furnace waiting for coal the network doesn't have costs almost nothing.
 - Open terminals refresh the Chest Manager, Smelters and section lists every 10 ticks; only the item grid
   refreshes faster when linked chests change.

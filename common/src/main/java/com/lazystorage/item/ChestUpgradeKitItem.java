@@ -44,7 +44,7 @@ public class ChestUpgradeKitItem extends Item {
         if (!state.is(Blocks.CHEST)) {
             return InteractionResult.PASS;
         }
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             return InteractionResult.SUCCESS;
         }
         if (!(level.getBlockEntity(pos) instanceof ChestBlockEntity)) {
@@ -64,7 +64,7 @@ public class ChestUpgradeKitItem extends Item {
         boolean creative = player != null && player.getAbilities().instabuild;
         if (!creative && kits.getCount() < halves.size()) {
             if (player != null) {
-                player.displayClientMessage(Component.translatable("lazystorage.message.kit_needs_two"), true);
+                player.sendOverlayMessage(Component.translatable("lazystorage.message.kit_needs_two"));
             }
             return InteractionResult.FAIL;
         }
@@ -121,7 +121,8 @@ public class ChestUpgradeKitItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable("item.lazystorage.chest_upgrade_kit.tooltip").withStyle(net.minecraft.ChatFormatting.GRAY));
+    public void appendHoverText(ItemStack stack, TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display,
+                                java.util.function.Consumer<Component> tooltip, TooltipFlag flag) {
+        tooltip.accept(Component.translatable("item.lazystorage.chest_upgrade_kit.tooltip").withStyle(net.minecraft.ChatFormatting.GRAY));
     }
 }
