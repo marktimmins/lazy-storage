@@ -223,7 +223,7 @@ public class LazyChestScreen extends AbstractContainerScreen<LazyChestMenu> {
 
     /** Areas outside the panel that recipe viewers should keep clear of: the tabs and the icon slot. */
     public List<Rect2i> extraAreas() {
-        return List.of(new Rect2i(leftPos - 23, topPos + 4, 22, LazyChestMenu.ICON_Y + 19 - 4),
+        return List.of(new Rect2i(leftPos - 23, topPos + 4, 22, 44), FrontIconPanel.area(leftPos, topPos),
                 TopButtons.area(leftPos + imageWidth, topPos));
     }
 

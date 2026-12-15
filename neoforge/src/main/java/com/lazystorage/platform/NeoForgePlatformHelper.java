@@ -53,6 +53,12 @@ public class NeoForgePlatformHelper implements IPlatformHelper {
 
     @Override
     public void openMenu(ServerPlayer player, MenuProvider provider, int openData) {
+        // Switching from one of our screens to another (chest items <-> rules, terminal <-> rules): close the old
+        // menu here, quietly. Vanilla's openMenu would send the client a close first, which drops it into the world
+        // for a moment, grabbing the mouse and snapping the cursor to the middle of the window.
+        if (player.containerMenu != player.inventoryMenu) {
+            player.doCloseContainer();
+        }
         player.openMenu(provider, buf -> buf.writeVarInt(openData));
     }
 
