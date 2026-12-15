@@ -24,7 +24,7 @@
 | Tabs on the left | Switch between the chest's items and its [rules](Filters-and-Routing.md) (hopper icon) |
 | **Sort** button (bars icon above the panel) / middle-click over chest slots | Sort the chest. To use another key, bind **Sort Lazy Chest** in Options → Controls → Key Binds → **Lazy Storage** (unbound by default, which means middle-click); a keyboard key works anywhere in the chest screen. |
 | Sort-rule button (above the panel) | Cycle Name → Mod → Count → Type |
-| Click the front icon slot (left, under the tabs) holding an item | Show that item on the chest front (nothing is used up) |
+| Click the front icon slot (on its own, right of the panel, on both tabs) holding an item | Show that item on the chest front (nothing is used up) |
 | Click the front icon slot empty-handed | Choose any item for the chest front from a searchable list |
 | Right-click the front icon slot | Auto → Off; Off or a chosen item → back to Auto |
 | Shift + click | Quick-move a stack |
@@ -52,18 +52,19 @@ scrolls the chest there.
 
 | Input | Action |
 |---|---|
-| Left-click an item | Take 1 onto the cursor (click again for more) |
+| Left-click an item | Take a full stack onto the cursor |
 | Right-click an item | Take half a stack onto the cursor |
 | Shift + left-click an item | Take a full stack into your inventory |
 | Shift + drag over items | Take a full stack of each item you pass over |
-| Ctrl + left-click an item | Take as many as fit into your inventory |
+| Ctrl + left-click an item | Take one into your inventory |
+| Ctrl + Shift + left-click an item | Take as many as fit into your inventory |
 | Left-click the grid holding an item | Store all of it |
 | Right-click the grid holding an item | Store one |
 | Shift + click in your inventory | Store that stack |
 | Shift + drag over your inventory | Store each stack you pass over |
 | **Deposit** (arrow icon, by the "Inventory" label) | Store your inventory except the hotbar |
 | **Only stored** (funnel icon, right of Deposit) | Toggle: Deposit only stores item types the network already holds (green when on, remembered) |
-| Type (the search box is selected when the terminal opens) | Filter (`word`, `@mod`, `#tag`). Right-click the box to clear it. Esc closes. |
+| Type (the search box is selected when the terminal opens) | Filter (`word` for name or enchantment, `@mod`, `#tag`, `$tooltip`, `-word` to leave out). Right-click the box to clear it. Esc closes. |
 | ⌨ / E button (next to the search box) | Switch between **typing mode** (default: search selected on open, E types an "e") and **inventory-key mode** (E closes the terminal; click the search box to type) |
 | Name / Count / Mod button | Change the order shown |
 | Mouse wheel / drag scrollbar | Scroll |
@@ -101,7 +102,7 @@ scrolls the chest there.
 |---|---|
 | Role button | General (fuel and output only) → Filtered (takes items to cook) → Manual (off) |
 | **Keep in stock** - / + (Filtered) | Step the stock limit: Off, 16, 32, 64 ... 8192 |
-| Checkboxes | **Keep fuel topped up**, **Collect smelted items**, **Full batches only** (Filtered) |
+| Checkboxes | **Add fuel when needed**, **Collect smelted items**, **Full batches only** (Filtered) |
 
 ## Smelters (controller terminal tab)
 

@@ -95,4 +95,9 @@ public final class NeoForgeNetworkTests {
     public static void terminalGroupsByChest(GameTestHelper helper) {
         NetworkTests.terminalGroupsByChest(helper);
     }
+
+    @GameTest(template = LazyChestTests.EMPTY_TEMPLATE)
+    public static void terminalSearchWords(GameTestHelper helper) {
+        NetworkTests.terminalSearchWords(helper);
+    }
 }

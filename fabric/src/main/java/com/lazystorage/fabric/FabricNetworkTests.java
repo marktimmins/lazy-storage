@@ -91,4 +91,9 @@ public class FabricNetworkTests implements FabricGameTest {
     public void terminalGroupsByChest(GameTestHelper helper) {
         NetworkTests.terminalGroupsByChest(helper);
     }
+
+    @GameTest(template = TEMPLATE)
+    public void terminalSearchWords(GameTestHelper helper) {
+        NetworkTests.terminalSearchWords(helper);
+    }
 }

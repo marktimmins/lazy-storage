@@ -26,8 +26,9 @@ import java.util.Map;
  *     into food: never food into charcoal, decision 85), in full batches by default (see {@link #feed}), and only
  *     while the network is below the smelter's stock limit, so several furnaces share the work without
  *     overshooting.</li>
- *     <li><b>Fuel</b> ("keep fuel", on by default, only while there's something to cook): one spare piece when the
- *     fuel slot is empty, the first of {@link #FUELS} the network has. It never picks wood by itself.</li>
+ *     <li><b>Fuel</b> ("keep fuel", on by default): one piece, only when the furnace is about to need it (see
+ *     {@link #needsFuel}), the first of {@link #FUELS} the network has. No spare sits in the slot, and it never picks
+ *     wood by itself.</li>
  * </ol>
  * Role General: collect and fuel only (fill it by hand). Manual: nothing. Items are only taken from storages Sort
  * All may touch (not Manual or locked ones), and every move checks what really moved: a remainder goes back where it
@@ -128,8 +129,7 @@ public final class Smelters {
         if (rules.role() == StorageRole.FILTERED && !rules.filters().isEmpty()) {
             changed |= feed(controller, network, sources, rules, furnace, stock, coming);
         }
-        ItemStack input = furnace.getItem(INPUT);
-        if (rules.keepFuel() && !input.isEmpty() && RecipeIndex.canCook(RecipeIndex.typeOf(furnace), input)) {
+        if (rules.keepFuel() && needsFuel(furnace)) {
             changed |= refuel(controller, network, sources, furnace, stock);
         }
         if (changed) {
@@ -268,9 +268,40 @@ public final class Smelters {
     }
 
     /**
-     * Keeps one spare piece of fuel in the slot (decision 88): only when it's empty, and only one, so scarce fuel
-     * spreads over the furnaces that need it and you can see each one is fuelled. Fuel the player put in is left as
-     * it is; an empty slot gets the first of {@link #FUELS} the network has, never wood.
+     * Whether the furnace needs a piece of fuel now (decision 90): its fuel slot is empty, it has something it can
+     * cook with room for the result, and what's left of the current burn won't finish that input and runs out before
+     * the next service. Loading just then means no spare piece is left behind when the cooking is done, and no gap
+     * in the burn (the furnace lights the new piece the tick the old one ends).
+     */
+    static boolean needsFuel(AbstractFurnaceBlockEntity furnace) {
+        ItemStack input = furnace.getItem(INPUT);
+        if (!furnace.getItem(FUEL).isEmpty() || input.isEmpty()) {
+            return false;
+        }
+        ItemStack result = RecipeIndex.result(RecipeIndex.typeOf(furnace), input);
+        if (result.isEmpty() || !fits(furnace.getItem(RESULT), result)) {
+            return false;
+        }
+        int burnLeft = furnace.litTime;
+        if (burnLeft > INTERVAL) {
+            return false; // checked again next service, still in time
+        }
+        int perItem = furnace.cookingTotalTime > 0 ? furnace.cookingTotalTime : 200;
+        long cookLeft = (long) input.getCount() * perItem - furnace.cookingProgress;
+        // The furnace counts its burn down before it cooks, so a burn of N ticks only cooks N - 1 more.
+        return cookLeft >= burnLeft;
+    }
+
+    /** Whether {@code result} fits in the output slot on top of what's there. */
+    private static boolean fits(ItemStack output, ItemStack result) {
+        return output.isEmpty() || ItemStack.isSameItemSameComponents(output, result)
+                && output.getCount() + result.getCount() <= output.getMaxStackSize();
+    }
+
+    /**
+     * Loads one piece of fuel into the empty slot (decisions 88, 90): the first of {@link #FUELS} the network has,
+     * never wood. Only one, so scarce fuel spreads over the furnaces that need it. Fuel the player put in is left as
+     * it is.
      */
     private static boolean refuel(StorageControllerBlockEntity controller, StorageNetwork network, StorageNetwork sources,
                                   AbstractFurnaceBlockEntity furnace, Map<Item, Long> stock) {

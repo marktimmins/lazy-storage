@@ -8,7 +8,7 @@ already stored.
 
 | Storage | How |
 |---|---|
-| Lazy Chest | Open it and click the **rules tab** (hopper icon) on the left. The tab above it returns to the items. |
+| Lazy Chest | Open it and click the **rules tab** (hopper icon) on the left. The tab above it returns to the items. The [front icon slot](Lazy-Chest.md#front-icon) stays on the right of the panel, so you can set the icon while you set up filters. |
 | Storage Connector | Right-click it |
 | Anything linked to a controller | Open the controller, go to the **Chest Manager** tab (left side), click a row |
 
