@@ -57,10 +57,14 @@ public class LazyChestMenu extends AbstractContainerMenu {
     private static final int DATA_MULTIPLIER = 2;
     private static final int DATA_ICON_MODE = 3;
     private static final int DATA_COUNT = 4;
-    /** The front icon slot, left of the panel under the tabs (menu coordinates). */
-    public static final int ICON_X = -20;
+    /**
+     * The front icon slot, alone on the right of the panel, level with the first tab on the left (menu coordinates).
+     * Its frame starts 2 pixels past the chest's scrollbar column, so the scrollbar never overlaps it and it stays put
+     * whether or not the chest scrolls (and on the rules tab).
+     */
+    public static final int ICON_X = 176 + 13 + 3;
     private static final int SORT_COOLDOWN_TICKS = 4;
-    public static final int ICON_Y = 54;
+    public static final int ICON_Y = 4 + 3;
 
     private final Container container;
     private final ContainerData data;

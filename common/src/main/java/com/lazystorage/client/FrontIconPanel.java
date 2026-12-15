@@ -12,7 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The Lazy Chest's front icon slot under the tabs (decision 56), drawn the same in the chest screen and its rules
+ * The Lazy Chest's front icon slot right of the panel (decisions 56, 96), drawn the same in the chest screen and its rules
  * tab (decision 96). {@code left} and {@code top} are where the panel's tabs start: the screen's left edge and the
  * top of its panel.
  */
@@ -33,27 +33,18 @@ final class FrontIconPanel {
     }
 
     /**
-     * A pocket that grows out of the panel's left edge, holding a normal inset slot. It joins the panel (no border
-     * between them) and is wider than the tabs above it, so it reads as part of the chest's screen rather than a
-     * third tab (a framed box in the tab column looked like the open tab). Drawn after the panel, whose left border
-     * it paints over.
+     * A small raised panel holding a normal inset slot, alone on the right of the panel. (On the left under the
+     * tabs, framed or joined to the panel, it read as the open tab.)
      */
     static void draw(GuiGraphics graphics, int left, int top, FrontIcon.Mode mode) {
-        int x0 = itemX(left) - 5;
-        int y0 = itemY(top) - 5;
-        int y1 = itemY(top) + 21;
-        int join = left + 3; // past the panel's black edge and white highlight
-        graphics.fill(x0 + 1, y0 + 1, join, y1 - 1, PANEL_COLOR);
-        graphics.fill(x0 + 1, y0 + 1, join, y0 + 3, 0xFFFFFFFF); // top highlight, meets the panel's own
-        graphics.fill(x0 + 1, y0 + 1, x0 + 3, y1 - 1, 0xFFFFFFFF); // left highlight
-        graphics.fill(x0 + 3, y1 - 3, left + 1, y1 - 1, 0xFF555555); // bottom shade
-        graphics.fill(x0 + 2, y1 - 3, x0 + 3, y1 - 2, PANEL_COLOR);
-        // Black outline with vanilla's rounded corners, open on the panel side.
-        graphics.fill(x0 + 1, y0, left, y0 + 1, 0xFF000000);
-        graphics.fill(x0 + 1, y1 - 1, left, y1, 0xFF000000);
-        graphics.fill(x0, y0 + 1, x0 + 1, y1 - 1, 0xFF000000);
-        graphics.fill(x0 + 1, y0 + 1, x0 + 2, y0 + 2, 0xFF000000);
-        graphics.fill(x0 + 1, y1 - 2, x0 + 2, y1 - 1, 0xFF000000);
+        int x0 = itemX(left) - 3;
+        int y0 = itemY(top) - 3;
+        int x1 = x0 + 22;
+        int y1 = y0 + 22;
+        graphics.fill(x0, y0, x1, y1, 0xFF000000);
+        graphics.fill(x0 + 1, y0 + 1, x1 - 1, y1 - 1, 0xFF555555);
+        graphics.fill(x0 + 1, y0 + 1, x1 - 2, y1 - 2, 0xFFFFFFFF);
+        graphics.fill(x0 + 2, y0 + 2, x1 - 2, y1 - 2, PANEL_COLOR);
         int sx = itemX(left) - 1;
         int sy = itemY(top) - 1;
         graphics.fill(sx, sy, sx + 18, sy + 18, 0xFFFFFFFF);
@@ -68,9 +59,9 @@ final class FrontIconPanel {
         }
     }
 
-    /** The pocket's screen area, for recipe viewers to keep clear of. */
+    /** The slot's screen area, for recipe viewers to keep clear of. */
     static Rect2i area(int left, int top) {
-        return new Rect2i(itemX(left) - 5, itemY(top) - 5, left - itemX(left) + 5, 26);
+        return new Rect2i(itemX(left) - 3, itemY(top) - 3, 22, 22);
     }
 
     static boolean isOver(int left, int top, double mouseX, double mouseY) {
