@@ -163,8 +163,8 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
         if (itemsTab == null) {
             return List.of();
         }
-        int bottom = iconShown() ? com.lazystorage.chest.LazyChestMenu.ICON_Y + 19 : 48;
-        return List.of(new net.minecraft.client.renderer.Rect2i(leftPos - 23, panelTop() + 4, 22, bottom - 4));
+        net.minecraft.client.renderer.Rect2i tabs = new net.minecraft.client.renderer.Rect2i(leftPos - 23, panelTop() + 4, 22, 44);
+        return iconShown() ? List.of(tabs, FrontIconPanel.area(leftPos, panelTop())) : List.of(tabs);
     }
 
     private boolean isOverIcon(double mouseX, double mouseY) {
