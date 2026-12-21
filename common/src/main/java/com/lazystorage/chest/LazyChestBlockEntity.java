@@ -10,6 +10,7 @@ import com.lazystorage.routing.StorageRules;
 import com.lazystorage.storage.NetworkMember;
 import com.lazystorage.storage.StorageControllerBlockEntity;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponentGetter;
@@ -1077,7 +1078,7 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
         TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, registries);
         OldSaves.writeVersion(output); // so names aren't read as 1.21.1's JSON
         writeSettings(output);

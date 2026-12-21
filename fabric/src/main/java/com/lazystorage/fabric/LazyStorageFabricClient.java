@@ -20,19 +20,25 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockColorRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry;
-import net.minecraft.client.color.item.ItemTintSources;
+import net.minecraft.client.registries.BuiltInClientRegistries;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
+import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
 import com.lazystorage.LazyStorage;
 import net.minecraft.client.gui.screens.MenuScreens;
 
 public class LazyStorageFabricClient implements ClientModInitializer {
 
     @Override
+    @SuppressWarnings("unchecked")
     public void onInitializeClient() {
         KeyMappingHelper.registerKeyMapping(LazyKeys.SORT);
-        MenuScreens.register(ModRegistry.LAZY_CHEST_MENU, LazyChestScreen::new);
-        MenuScreens.register(ModRegistry.CONTROLLER_MENU, ControllerScreen::new);
-        MenuScreens.register(ModRegistry.STORAGE_RULES_MENU, StorageRulesScreen::new);
+        // Screens, renderers and item tint types are client registries since 26.4.
+        var screens = (WritableRegistry<MenuScreens.ScreenConstructor<?, ?>>) BuiltInClientRegistries.MENU_SCREEN;
+        MenuScreens.register(screens, ModRegistry.LAZY_CHEST_MENU, LazyChestScreen::new);
+        MenuScreens.register(screens, ModRegistry.CONTROLLER_MENU, ControllerScreen::new);
+        MenuScreens.register(screens, ModRegistry.STORAGE_RULES_MENU, StorageRulesScreen::new);
         ClientPlayNetworking.registerGlobalReceiver(ServerConfigPayload.TYPE,
                 (payload, context) -> ClientPayloadHandlers.handleServerConfig(payload));
         ClientPlayNetworking.registerGlobalReceiver(NetworkGroupsPayload.TYPE,
@@ -47,9 +53,10 @@ public class LazyStorageFabricClient implements ClientModInitializer {
                 (payload, context) -> ClientPayloadHandlers.handleLinkHighlight(payload));
         // The link outlines are gizmos, added each client tick.
         ClientTickEvents.END_CLIENT_TICK.register(client -> LinkHighlights.tick());
-        BlockEntityRendererRegistry.register(ModRegistry.LAZY_CHEST_BE, LazyChestRenderer::new);
+        BlockEntityRenderers.register((WritableRegistry<BlockEntityRendererProvider<?, ?>>) BuiltInClientRegistries.BLOCK_ENTITY_RENDERER,
+                ModRegistry.LAZY_CHEST_BE, LazyChestRenderer::new);
         BlockColorRegistry.register(LazyStorageClient.LAZY_CHEST_TINTS, ModRegistry.LAZY_CHEST);
-        ItemTintSources.ID_MAPPER.put(LazyStorage.id("chest_color"), LazyStorageClient.ChestColorTint.MAP_CODEC);
-        ItemTintSources.ID_MAPPER.put(LazyStorage.id("corner_tier"), LazyStorageClient.CornerTint.MAP_CODEC);
+        Registry.register(BuiltInClientRegistries.ITEM_TINT_SOURCE_TYPE, LazyStorage.id("chest_color"), LazyStorageClient.ChestColorTint.MAP_CODEC);
+        Registry.register(BuiltInClientRegistries.ITEM_TINT_SOURCE_TYPE, LazyStorage.id("corner_tier"), LazyStorageClient.CornerTint.MAP_CODEC);
     }
 }

@@ -100,11 +100,11 @@ public class LazyChestMenu extends AbstractContainerMenu {
         int inventoryTop = 18 + this.viewRows * 18 + 13;
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
-                addSlot(new Slot(inventory, col + row * 9 + 9, 8 + col * 18, inventoryTop + row * 18));
+                addSlot(new Slot(inventory, col + row * 9 + 9, 8 + col * 18, inventoryTop + row * 18, Slot.Section.INVENTORY));
             }
         }
         for (int col = 0; col < 9; col++) {
-            addSlot(new Slot(inventory, col, 8 + col * 18, inventoryTop + 58));
+            addSlot(new Slot(inventory, col, 8 + col * 18, inventoryTop + 58, Slot.Section.HOTBAR));
         }
         // Last, so the view and inventory slot indices stay as they were.
         addSlot(new IconSlot());
@@ -422,7 +422,7 @@ public class LazyChestMenu extends AbstractContainerMenu {
     private final class IconSlot extends Slot {
 
         IconSlot() {
-            super(new SimpleContainer(1), 0, ICON_X, ICON_Y);
+            super(new SimpleContainer(1), 0, ICON_X, ICON_Y, Slot.Section.CONTAINER);
         }
 
         @Override
@@ -462,7 +462,7 @@ public class LazyChestMenu extends AbstractContainerMenu {
         private final int viewIndex;
 
         ViewSlot(int viewIndex, int x, int y) {
-            super(LazyChestMenu.this.container, viewIndex, x, y);
+            super(LazyChestMenu.this.container, viewIndex, x, y, Slot.Section.CONTAINER);
             this.viewIndex = viewIndex;
         }
 
