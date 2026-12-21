@@ -20,7 +20,7 @@ Server owners: see [Server Admins](docs/wiki/Server-Admins.md).
 
 ## Layout
 
-Built on the [MultiLoader-Template](https://github.com/jaredlll08/MultiLoader-Template) (26.3 branch). The 1.21.1 version lives on its own branch.
+Built on the [MultiLoader-Template](https://github.com/jaredlll08/MultiLoader-Template) (26.3 branch). The 1.21.1 version lives on the `release/1.21.1` branch.
 
 | Module | Contents |
 |---|---|
