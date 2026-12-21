@@ -26,8 +26,8 @@ jobs:
           for v in old new; do
             if [ $v = old ]; then J=$(ls /tmp/oldrepo/common/build/moddev/artifacts/vanilla-*.jar | head -1); else J=$(ls common/build/moddev/artifacts/vanilla-*.jar | head -1); fi
             echo "$v $J"
-            mkdir -p /tmp/cls-$v && (cd /tmp/cls-$v && unzip -q -o $J 'net/minecraft/client/gui/*' 'net/minecraft/client/renderer/*' 'net/minecraft/client/input/*' 'net/minecraft/client/*.class' 'net/minecraft/world/inventory/*' 'net/minecraft/client/color/*' 'net/minecraft/client/registries/*' 'com/mojang/blaze3d/*' 'net/minecraft/core/registries/*' 'net/minecraft/world/level/block/SoundType*' 'net/minecraft/sounds/*')
-            (cd /tmp/cls-$v && zip -qr /tmp/sub-$v.jar .)
+            mkdir -p /tmp/cls-$v && (cd /tmp/cls-$v && unzip -q -o $J 'net/minecraft/client/gui/*' 'net/minecraft/client/renderer/*' 'net/minecraft/client/input/*' 'net/minecraft/client/*.class' 'net/minecraft/world/inventory/*' 'net/minecraft/client/color/*' 'net/minecraft/client/core/*' 'com/mojang/blaze3d/*' 'net/minecraft/core/registries/*' 'net/minecraft/world/level/block/SoundType*' 'net/minecraft/sounds/*') || true
+            (cd /tmp/cls-$v && zip -qr /tmp/sub-$v.jar .) || true
             mkdir -p /tmp/$v && java -jar /tmp/vf.jar -log=WARN -e=$J /tmp/sub-$v.jar /tmp/$v/ > /dev/null 2>&1 || true
             (cd /tmp/$v && unzip -q -o sub-$v.jar && rm sub-$v.jar) || true
           done
