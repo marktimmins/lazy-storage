@@ -9,6 +9,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -17,8 +19,9 @@ jobs:
       - run: chmod +x gradlew
       - name: Old sources (26.3)
         run: |
-          ./gradlew -Pneo_form_version=26.3-1 -Pminecraft_version=26.3 :common:createMinecraftArtifacts --console=plain -q || true
-          mkdir -p /tmp/old && cd /tmp/old && unzip -q -o $GITHUB_WORKSPACE/common/build/moddev/artifacts/vanilla-*-sources.jar
+          git worktree add /tmp/oldrepo 1726308
+          cd /tmp/oldrepo && chmod +x gradlew && ./gradlew :common:createMinecraftArtifacts --console=plain -q || true
+          mkdir -p /tmp/old && cd /tmp/old && unzip -q -o /tmp/oldrepo/common/build/moddev/artifacts/vanilla-*-sources.jar
       - name: New sources
         run: |
           rm -rf common/build/moddev/artifacts
