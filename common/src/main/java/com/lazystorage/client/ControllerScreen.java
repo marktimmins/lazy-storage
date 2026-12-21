@@ -47,8 +47,8 @@ import java.util.Set;
  * Tabs on the left (SPEC.md 4.4): All Items, By Category, By Chest (both in collapsible sections, sent by the
  * server as {@link NetworkGroup}s) and the Chest Manager.
  * <ul>
- *     <li>Search box: plain words match names, {@code @mod} matches the mod, {@code #tag} matches item tags,
- *     and several words must all match</li>
+ *     <li>Search box ({@link TerminalSearch}): plain words match names and enchantments, {@code @mod} the mod,
+ *     {@code #tag} item tags, {@code $text} the tooltip, {@code -word} excludes; several words must all match</li>
  *     <li>Sort-mode button: Name / Count / Mod</li>
  *     <li>Clicks (SPEC.md 4.2): left = 1 to cursor, right = half a stack to cursor, shift = a stack to the
  *     inventory, ctrl = as many as fit in the inventory. Holding an item: left stores it all, right stores one.</li>
@@ -437,10 +437,13 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
         List<NetworkEntry> contents = menu.clientContents();
         String query = searchBox.getValue().trim().toLowerCase(Locale.ROOT);
         if (contents != filteredFrom || !query.equals(filteredQuery) || viewSort != filteredSort) {
+            if (contents != filteredFrom) {
+                TerminalSearch.clearCache();
+            }
             List<NetworkEntry> result = new ArrayList<>();
-            String[] terms = query.isEmpty() ? new String[0] : query.split("\\s+");
+            String[] terms = TerminalSearch.terms(query);
             for (NetworkEntry entry : contents) {
-                if (matchesAll(entry.prototype(), terms)) {
+                if (TerminalSearch.matchesAll(entry.prototype(), terms)) {
                     result.add(entry);
                 }
             }
@@ -463,17 +466,20 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
         List<NetworkGroup> groups = menu.clientGroups();
         String query = searchBox.getValue().trim().toLowerCase(Locale.ROOT);
         if (groups != rowsFrom || !query.equals(rowsQuery) || viewSort != rowsSort || collapsedVersion != rowsCollapsedVersion) {
+            if (groups != rowsFrom) {
+                TerminalSearch.clearCache();
+            }
             List<NetworkGroup> sorted = new ArrayList<>(groups);
             sorted.sort(Comparator.<NetworkGroup>comparingInt(g -> g.key().equals(TerminalGroups.OTHER) ? 1 : 0)
                     .thenComparing(g -> g.name().getString().toLowerCase(Locale.ROOT)));
-            String[] terms = query.isEmpty() ? new String[0] : query.split("\\s+");
+            String[] terms = TerminalSearch.terms(query);
             Comparator<NetworkEntry> order = comparator(viewSort);
             List<Row> result = new ArrayList<>();
             for (NetworkGroup group : sorted) {
                 boolean nameMatches = !query.isEmpty() && group.name().getString().toLowerCase(Locale.ROOT).contains(query);
                 List<NetworkEntry> shown = new ArrayList<>();
                 for (NetworkEntry entry : group.entries()) {
-                    if (nameMatches || matchesAll(entry.prototype(), terms)) {
+                    if (nameMatches || TerminalSearch.matchesAll(entry.prototype(), terms)) {
                         shown.add(entry);
                     }
                 }
@@ -553,24 +559,6 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
         int index = scrollRow + (int) (mouseY - topPos - GRID_TOP + 1) / 18;
         List<Row> view = rows();
         return index >= 0 && index < view.size() ? view.get(index) : null;
-    }
-
-    private static boolean matchesAll(ItemStack stack, String[] terms) {
-        for (String term : terms) {
-            if (term.startsWith("@")) {
-                if (!BuiltInRegistries.ITEM.getKey(stack.getItem()).getNamespace().contains(term.substring(1))) {
-                    return false;
-                }
-            } else if (term.startsWith("#")) {
-                String tag = term.substring(1);
-                if (stack.getTags().noneMatch(t -> t.location().toString().contains(tag))) {
-                    return false;
-                }
-            } else if (!stack.getHoverName().getString().toLowerCase(Locale.ROOT).contains(term)) {
-                return false;
-            }
-        }
-        return true;
     }
 
     private static Comparator<NetworkEntry> comparator(ViewSort sort) {
@@ -1096,15 +1084,16 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
     private void clickGrid(@Nullable NetworkEntry entry, int button, @Nullable BlockPos source) {
         ItemStack carried = menu.getCarried();
         ItemStack prototype = entry == null ? ItemStack.EMPTY : entry.prototype();
+        // Like a chest slot (decision 95): click picks up a stack, holding an item stores it.
         if (button == 0) {
             if (entry != null && hasShiftDown()) {
-                send(ControllerMenu.TAKE_STACK, prototype, source);
+                send(hasControlDown() ? ControllerMenu.TAKE_ALL : ControllerMenu.TAKE_STACK, prototype, source);
             } else if (entry != null && hasControlDown()) {
-                send(ControllerMenu.TAKE_ALL, prototype, source);
-            } else if (!carried.isEmpty() && (entry == null || !ItemStack.isSameItemSameComponents(carried, prototype))) {
+                send(ControllerMenu.TAKE_ONE, prototype, source);
+            } else if (!carried.isEmpty()) {
                 send(ControllerMenu.INSERT_CARRIED, ItemStack.EMPTY, source);
             } else if (entry != null) {
-                send(ControllerMenu.TAKE_ONE, prototype, source);
+                send(ControllerMenu.TAKE_TO_CURSOR, prototype, source);
             }
         } else if (button == 1) {
             if (!carried.isEmpty()) {

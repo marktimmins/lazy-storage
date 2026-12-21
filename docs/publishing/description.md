@@ -26,7 +26,7 @@ and rules that keep it all organised by themselves.
 Link your chests to a **Storage Controller** with the Linking Wand (one sneak-click links a whole wall of chests),
 and every item in every chest is in one searchable grid.
 
-- Search by name, `@mod` or `#tag`. Take a stack, half, or as many as fit; deposit your whole inventory, or only the
+- Search by name, enchantment, `@mod`, `#tag` or tooltip text. Take a stack, half, or as many as fit; deposit your whole inventory, or only the
   items you already store.
 - **Craft straight from storage:** the terminal has a crafting grid that fills from the network, with the vanilla
   recipe book and JEI, EMI or REI "+" buttons. It refills itself as you craft.

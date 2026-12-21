@@ -39,6 +39,28 @@ public record FrontIcon(Mode mode, ItemStack pinned) {
         }
     }
 
+    /**
+     * A chest's colour and stack tier in one small int, for screens that draw the icon slot like the chest's front
+     * (synced as menu data, which only carries 16 bits).
+     */
+    public static int look(LazyChestBlockEntity chest) {
+        net.minecraft.world.level.block.state.BlockState state = chest.getBlockState();
+        if (!state.hasProperty(com.lazystorage.block.LazyChestBlock.COLOR)) {
+            return 0;
+        }
+        return state.getValue(com.lazystorage.block.LazyChestBlock.COLOR).ordinal()
+                | state.getValue(com.lazystorage.block.LazyChestBlock.TIER) << 8;
+    }
+
+    public static ChestColor lookColor(int look) {
+        ChestColor[] colors = ChestColor.values();
+        return colors[Math.clamp(look & 0xFF, 0, colors.length - 1)];
+    }
+
+    public static int lookTier(int look) {
+        return (look >> 8) & 0xFF;
+    }
+
     public static final FrontIcon DEFAULT = new FrontIcon(Mode.AUTO, ItemStack.EMPTY);
     public static final FrontIcon OFF = new FrontIcon(Mode.OFF, ItemStack.EMPTY);
 

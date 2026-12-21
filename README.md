@@ -85,6 +85,12 @@ Releases are automated, see [docs/publishing](docs/publishing/README.md).
 
 Minecraft 1.21.1 · NeoForge 21.1 · Fabric Loader 0.16 + Fabric API. Versions live in `gradle.properties`.
 
+## Support
+
+If Lazy Storage saves you time and you'd like to say thanks:
+
+[![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/marktimmins)
+
 ## License
 
 [MIT](LICENSE)

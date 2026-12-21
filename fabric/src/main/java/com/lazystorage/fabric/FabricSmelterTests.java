@@ -48,6 +48,11 @@ public class FabricSmelterTests implements FabricGameTest {
     }
 
     @GameTest(template = TEMPLATE)
+    public void smelterFuelsOnlyWhenNeeded(GameTestHelper helper) {
+        SmelterTests.smelterFuelsOnlyWhenNeeded(helper);
+    }
+
+    @GameTest(template = TEMPLATE)
     public void smelterStockLimitAcrossFurnaces(GameTestHelper helper) {
         SmelterTests.smelterStockLimitAcrossFurnaces(helper);
     }

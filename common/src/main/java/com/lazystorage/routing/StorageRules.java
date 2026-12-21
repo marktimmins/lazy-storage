@@ -14,7 +14,7 @@ import java.util.List;
  * A storage's routing settings (SPEC.md 5.1): role, whitelist or blacklist filters, priority, and "only items
  * already here", "locked" (left alone by Sort All), "auto-sort" (a Lazy Chest re-sorts itself whenever its
  * contents change; ignored by other storages) and "auto name" (named after its first filter, see {@link AutoName}).
- * Smelter connectors (decision 84) also use "keep fuel" (top up the fuel slot from the network) and "collect output"
+ * Smelter connectors (decision 84) also use "keep fuel" (one piece of fuel from the network when the furnace needs it, decision 90) and "collect output"
  * (smelted items go back into the network), both on by default; "full batches" (only feed as many as whole pieces
  * of fuel cook, decision 88; on by default) and "stock limit" (stop cooking an item once the network holds that many
  * of its result; 0 = no limit). They mean nothing for other storages. Lazy Chests and Storage Connectors store them, and they stay on the item when the block is

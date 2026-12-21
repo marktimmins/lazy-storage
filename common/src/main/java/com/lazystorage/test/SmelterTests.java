@@ -73,7 +73,7 @@ public final class SmelterTests {
         helper.assertValueEqual(controller.network().storages().size(), 1, "the furnace isn't a storage");
         helper.assertValueEqual(Smelters.serviceAll(controller), 1, "one smelter serviced");
         helper.assertTrue(furnace.getItem(0).is(Items.RAW_IRON) && furnace.getItem(0).getCount() == Smelters.BATCH, "fed a batch of raw iron");
-        helper.assertTrue(furnace.getItem(1).is(Items.COAL) && furnace.getItem(1).getCount() == 1, "one spare coal");
+        helper.assertTrue(furnace.getItem(1).is(Items.COAL) && furnace.getItem(1).getCount() == 1, "one coal to light it");
         helper.assertTrue(furnace.getItem(2).isEmpty(), "output collected");
         helper.assertValueEqual(chest.countItem(Items.IRON_INGOT), 5, "ingots went to the network");
         helper.assertValueEqual(chest.countItem(Items.RAW_IRON), 20 - Smelters.BATCH, "raw iron taken");
@@ -230,13 +230,59 @@ public final class SmelterTests {
         helper.assertValueEqual(furnace.getItem(1).getCount(), 1, "one coal");
         helper.assertValueEqual(chest.countItem(Items.RAW_IRON), 1, "one left over");
         Smelters.serviceAll(controller);
-        helper.assertValueEqual(furnace.getItem(1).getCount(), 1, "still just one spare coal");
+        helper.assertValueEqual(furnace.getItem(1).getCount(), 1, "still just the one coal");
 
         furnace.setItem(0, ItemStack.EMPTY);
         connector.setRules(connector.rules().withFullBatches(false));
         controller.invalidateContents();
         Smelters.serviceAll(controller);
         helper.assertValueEqual(furnace.getItem(0).getCount(), 1, "full batches off: even a single one is cooked");
+        helper.succeed();
+    }
+
+    /**
+     * Fuel only when it's needed (decision 90): none while the current burn lasts past the next service or will
+     * finish the input anyway, none when the output is full, one piece when the burn is about to end too soon.
+     */
+    public static void smelterFuelsOnlyWhenNeeded(GameTestHelper helper) {
+        RecipeIndex.setServer(helper.getLevel().getServer());
+        StorageControllerBlockEntity controller = controller(helper);
+        LazyChestBlockEntity chest = chest(helper, controller);
+        chest.setItem(0, new ItemStack(Items.COAL, 10));
+        AbstractFurnaceBlockEntity furnace = furnace(helper, Blocks.FURNACE);
+        StorageConnectorBlockEntity connector = smelter(helper, controller, StorageRules.DEFAULT); // General: fuel + collect
+
+        furnace.setItem(0, new ItemStack(Items.RAW_IRON, 8));
+        furnace.litTime = 1000;
+        Smelters.serviceAll(controller);
+        helper.assertTrue(furnace.getItem(1).isEmpty(), "still burning for a while: no spare piece");
+
+        furnace.litTime = Smelters.INTERVAL / 2;
+        furnace.cookingProgress = furnace.cookingTotalTime - 5;
+        furnace.setItem(0, new ItemStack(Items.RAW_IRON, 1));
+        furnace.cookingProgress = furnace.cookingTotalTime - 5;
+        Smelters.serviceAll(controller);
+        helper.assertTrue(furnace.getItem(1).isEmpty(), "the burn left finishes the last item: nothing left over");
+
+        furnace.setItem(0, new ItemStack(Items.RAW_IRON, 8));
+        Smelters.serviceAll(controller);
+        helper.assertTrue(furnace.getItem(1).is(Items.COAL) && furnace.getItem(1).getCount() == 1,
+                "about to run out with more to cook: one coal, just in time");
+
+        furnace.setItem(1, ItemStack.EMPTY);
+        furnace.setItem(0, new ItemStack(Items.RAW_IRON, 1));
+        furnace.litTime = 10;
+        furnace.cookingProgress = furnace.cookingTotalTime - 10;
+        Smelters.serviceAll(controller);
+        helper.assertTrue(furnace.getItem(1).is(Items.COAL),
+                "10 ticks of burn cook only 9 more (it counts down first): 10 left to cook needs a piece");
+
+        furnace.setItem(1, ItemStack.EMPTY);
+        furnace.litTime = 0;
+        connector.setRules(connector.rules().withCollectOutput(false));
+        furnace.setItem(2, new ItemStack(Items.IRON_INGOT, 64));
+        Smelters.serviceAll(controller);
+        helper.assertTrue(furnace.getItem(1).isEmpty(), "output full: it can't cook, so no fuel");
         helper.succeed();
     }
 

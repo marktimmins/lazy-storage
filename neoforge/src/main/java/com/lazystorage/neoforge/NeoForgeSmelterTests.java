@@ -52,6 +52,11 @@ public final class NeoForgeSmelterTests {
     }
 
     @GameTest(template = LazyChestTests.EMPTY_TEMPLATE)
+    public static void smelterFuelsOnlyWhenNeeded(GameTestHelper helper) {
+        SmelterTests.smelterFuelsOnlyWhenNeeded(helper);
+    }
+
+    @GameTest(template = LazyChestTests.EMPTY_TEMPLATE)
     public static void smelterStockLimitAcrossFurnaces(GameTestHelper helper) {
         SmelterTests.smelterStockLimitAcrossFurnaces(helper);
     }
