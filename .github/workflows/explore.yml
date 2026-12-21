@@ -21,7 +21,10 @@ jobs:
         run: |
           git worktree add /tmp/oldrepo 1726308
           cd /tmp/oldrepo && chmod +x gradlew && ./gradlew :common:createMinecraftArtifacts --console=plain -q || true
-          mkdir -p /tmp/old && cd /tmp/old && unzip -q -o /tmp/oldrepo/common/build/moddev/artifacts/vanilla-*-sources.jar
+          find /tmp/oldrepo/common/build -maxdepth 4 | head -50
+          J=$(find /tmp/oldrepo/common/build/moddev -name '*sources*.jar' | head -1); echo "JAR $J"
+          ./gradlew :common:tasks --all --console=plain | grep -i -E 'minecraft|source|decomp' || true
+          mkdir -p /tmp/old && cd /tmp/old && unzip -q -o $J
       - name: New sources
         run: |
           rm -rf common/build/moddev/artifacts
