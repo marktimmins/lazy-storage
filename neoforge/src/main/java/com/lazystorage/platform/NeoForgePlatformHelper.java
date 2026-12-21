@@ -1,5 +1,9 @@
 package com.lazystorage.platform;
 
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.network.chat.Component;
 import java.util.Optional;
 import com.lazystorage.neoforge.NeoForgeItemStorage;
 import com.lazystorage.platform.services.IPlatformHelper;
@@ -59,7 +63,22 @@ public class NeoForgePlatformHelper implements IPlatformHelper {
         if (player.containerMenu != player.inventoryMenu) {
             player.doCloseContainer();
         }
-        player.openMenu(provider, buf -> buf.writeVarInt(openData));
+        player.openMenu(new MenuProvider() {
+            @Override
+            public Component getDisplayName() {
+                return provider.getDisplayName();
+            }
+
+            @Override
+            public AbstractContainerMenu createMenu(int id, Inventory inventory, Player menuPlayer) {
+                return provider.createMenu(id, inventory, menuPlayer);
+            }
+
+            @Override
+            public void writeClientSideData(AbstractContainerMenu menu, RegistryFriendlyByteBuf buffer) {
+                buffer.writeVarInt(openData);
+            }
+        });
     }
 
     @Override
