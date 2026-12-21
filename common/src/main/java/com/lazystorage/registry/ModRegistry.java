@@ -24,7 +24,7 @@ import com.lazystorage.storage.StorageControllerBlockEntity;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
@@ -78,7 +78,7 @@ public final class ModRegistry {
     private ModRegistry() {
     }
 
-    public static void registerDataComponents(BiConsumer<ResourceLocation, DataComponentType<?>> registrar) {
+    public static void registerDataComponents(BiConsumer<Identifier, DataComponentType<?>> registrar) {
         CHEST_UPGRADES = DataComponentType.<ChestUpgrades>builder()
                 .persistent(ChestUpgrades.CODEC)
                 .networkSynchronized(ChestUpgrades.STREAM_CODEC)
@@ -106,26 +106,26 @@ public final class ModRegistry {
         registrar.accept(LazyStorage.id("front_icon"), FRONT_ICON);
     }
 
-    public static void registerBlocks(BiConsumer<ResourceLocation, Block> registrar) {
+    public static void registerBlocks(BiConsumer<Identifier, Block> registrar) {
         STORAGE_CONTROLLER = block(registrar, "storage_controller", new StorageControllerBlock(
-                BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.5f).sound(SoundType.METAL)
+                blockProperties("storage_controller").mapColor(MapColor.METAL).strength(3.5f).sound(SoundType.METAL)
                         .requiresCorrectToolForDrops()));
         LAZY_CHEST = block(registrar, "lazy_chest", new LazyChestBlock(
-                BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(2.5f).sound(SoundType.WOOD)));
+                blockProperties("lazy_chest").mapColor(MapColor.WOOD).strength(2.5f).sound(SoundType.WOOD)));
         STORAGE_CONNECTOR = block(registrar, "storage_connector", new StorageConnectorBlock(
-                BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2.0f).sound(SoundType.METAL)));
+                blockProperties("storage_connector").mapColor(MapColor.METAL).strength(2.0f).sound(SoundType.METAL)));
     }
 
-    public static void registerItems(BiConsumer<ResourceLocation, Item> registrar) {
-        item(registrar, "lazy_chest", new LazyChestItem(LAZY_CHEST, new Item.Properties()));
-        CHEST_UPGRADE_KIT = item(registrar, "chest_upgrade_kit", new ChestUpgradeKitItem(new Item.Properties()));
-        item(registrar, "storage_controller", new StorageControllerItem(STORAGE_CONTROLLER, new Item.Properties()));
+    public static void registerItems(BiConsumer<Identifier, Item> registrar) {
+        item(registrar, "lazy_chest", new LazyChestItem(LAZY_CHEST, itemProperties("lazy_chest").useBlockDescriptionPrefix()));
+        CHEST_UPGRADE_KIT = item(registrar, "chest_upgrade_kit", new ChestUpgradeKitItem(itemProperties("chest_upgrade_kit")));
+        item(registrar, "storage_controller", new StorageControllerItem(STORAGE_CONTROLLER, itemProperties("storage_controller").useBlockDescriptionPrefix()));
         blockItem(registrar, "storage_connector", STORAGE_CONNECTOR);
-        LINKING_WAND = item(registrar, "linking_wand", new LinkingWandItem(new Item.Properties().stacksTo(1)));
-        RANGE_UPGRADE = item(registrar, "range_upgrade", new RangeUpgradeItem(new Item.Properties()));
+        LINKING_WAND = item(registrar, "linking_wand", new LinkingWandItem(itemProperties("linking_wand").stacksTo(1)));
+        RANGE_UPGRADE = item(registrar, "range_upgrade", new RangeUpgradeItem(itemProperties("range_upgrade")));
         String[] tiers = {null, "iron", "gold", "diamond", "netherite"};
         for (int tier = 1; tier < tiers.length; tier++) {
-            Item.Properties properties = new Item.Properties();
+            Item.Properties properties = itemProperties(tiers[tier] + "_stack_upgrade");
             if (tier == 4) {
                 properties = properties.fireResistant();
             }
@@ -133,7 +133,7 @@ public final class ModRegistry {
         }
     }
 
-    public static void registerBlockEntities(BiConsumer<ResourceLocation, BlockEntityType<?>> registrar) {
+    public static void registerBlockEntities(BiConsumer<Identifier, BlockEntityType<?>> registrar) {
         LAZY_CHEST_BE = Services.PLATFORM.createBlockEntityType(LazyChestBlockEntity::new, LAZY_CHEST);
         registrar.accept(LazyStorage.id("lazy_chest"), LAZY_CHEST_BE);
         STORAGE_CONTROLLER_BE = Services.PLATFORM.createBlockEntityType(StorageControllerBlockEntity::new, STORAGE_CONTROLLER);
@@ -142,7 +142,7 @@ public final class ModRegistry {
         registrar.accept(LazyStorage.id("storage_connector"), STORAGE_CONNECTOR_BE);
     }
 
-    public static void registerMenus(BiConsumer<ResourceLocation, MenuType<?>> registrar) {
+    public static void registerMenus(BiConsumer<Identifier, MenuType<?>> registrar) {
         LAZY_CHEST_MENU = Services.PLATFORM.createMenuType(LazyChestMenu::new);
         registrar.accept(LazyStorage.id("lazy_chest"), LAZY_CHEST_MENU);
         CONTROLLER_MENU = Services.PLATFORM.createMenuType(ControllerMenu::new);
@@ -151,24 +151,39 @@ public final class ModRegistry {
         registrar.accept(LazyStorage.id("storage_rules"), STORAGE_RULES_MENU);
     }
 
-    public static void registerCreativeTabs(BiConsumer<ResourceLocation, CreativeModeTab> registrar) {
+    public static void registerCreativeTabs(BiConsumer<Identifier, CreativeModeTab> registrar) {
         registrar.accept(LazyStorage.id("main"), Services.PLATFORM.creativeTabBuilder()
                 .title(Component.translatable("itemGroup." + LazyStorage.MOD_ID))
                 .icon(() -> new ItemStack(LAZY_CHEST))
-                .displayItems((params, output) -> TAB_ITEMS.forEach(output::accept))
+                .displayItems((params, output) -> {
+                    for (Item item : TAB_ITEMS) {
+                        output.accept(item);
+                    }
+                })
                 .build());
     }
 
-    private static Block block(BiConsumer<ResourceLocation, Block> registrar, String name, Block block) {
+    private static Block block(BiConsumer<Identifier, Block> registrar, String name, Block block) {
         registrar.accept(LazyStorage.id(name), block);
         return block;
     }
 
-    private static Item blockItem(BiConsumer<ResourceLocation, Item> registrar, String name, Block block) {
-        return item(registrar, name, new BlockItem(block, new Item.Properties()));
+    private static Item blockItem(BiConsumer<Identifier, Item> registrar, String name, Block block) {
+        return item(registrar, name, new BlockItem(block, itemProperties(name).useBlockDescriptionPrefix()));
     }
 
-    private static Item item(BiConsumer<ResourceLocation, Item> registrar, String name, Item item) {
+    /** Since 1.21.2 a block's properties carry its id. */
+    private static BlockBehaviour.Properties blockProperties(String name) {
+        return BlockBehaviour.Properties.of().setId(net.minecraft.resources.ResourceKey.create(
+                net.minecraft.core.registries.Registries.BLOCK, LazyStorage.id(name)));
+    }
+
+    private static Item.Properties itemProperties(String name) {
+        return new Item.Properties().setId(net.minecraft.resources.ResourceKey.create(
+                net.minecraft.core.registries.Registries.ITEM, LazyStorage.id(name)));
+    }
+
+    private static Item item(BiConsumer<Identifier, Item> registrar, String name, Item item) {
         registrar.accept(LazyStorage.id(name), item);
         TAB_ITEMS.add(item);
         return item;

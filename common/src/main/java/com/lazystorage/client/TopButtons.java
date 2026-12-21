@@ -1,6 +1,6 @@
 package com.lazystorage.client;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.renderer.Rect2i;
 
@@ -58,7 +58,7 @@ final class TopButtons {
      * ###....
      * </pre>
      */
-    static void drawSortIcon(GuiGraphics graphics, Button button, boolean busy) {
+    static void drawSortIcon(GuiGraphicsExtractor graphics, Button button, boolean busy) {
         int x = button.getX() + (button.getWidth() - 7) / 2;
         int y = button.getY() + (button.getHeight() - 5) / 2;
         int color = busy ? 0xFFA0A0A0 : button.isHoveredOrFocused() ? 0xFFFFFFA0 : 0xFFE0E0E0;

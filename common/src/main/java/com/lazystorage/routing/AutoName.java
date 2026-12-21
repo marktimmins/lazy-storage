@@ -2,7 +2,7 @@ package com.lazystorage.routing;
 
 import com.lazystorage.platform.Services;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
@@ -60,7 +60,7 @@ public final class AutoName {
         return switch (entry.kind()) {
             case ITEM, EXACT -> entry.displayStack().getHoverName();
             case TAG -> {
-                ResourceLocation id = ResourceLocation.tryParse(entry.value());
+                Identifier id = Identifier.tryParse(entry.value());
                 if (id == null) {
                     yield Component.literal(entry.value());
                 }
@@ -79,7 +79,7 @@ public final class AutoName {
 
     @Nullable
     private static Category category(FilterEntry entry) {
-        ResourceLocation id = ResourceLocation.tryParse(entry.value());
+        Identifier id = Identifier.tryParse(entry.value());
         return id == null ? null : Categories.get(id);
     }
 

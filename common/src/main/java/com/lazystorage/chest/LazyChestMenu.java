@@ -11,7 +11,7 @@ import com.lazystorage.routing.StorageRulesMenu;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
@@ -56,11 +56,12 @@ public class LazyChestMenu extends AbstractContainerMenu {
     private static final int DATA_SORT_RULE = 1;
     private static final int DATA_MULTIPLIER = 2;
     private static final int DATA_ICON_MODE = 3;
-    private static final int DATA_COUNT = 4;
+    private static final int DATA_LOOK = 4;
+    private static final int DATA_COUNT = 5;
     /** The front icon slot, left of the panel under the tabs (menu coordinates). */
-    public static final int ICON_X = -20;
+    public static final int ICON_X = -21;
     private static final int SORT_COOLDOWN_TICKS = 4;
-    public static final int ICON_Y = 54;
+    public static final int ICON_Y = 55;
 
     private final Container container;
     private final ContainerData data;
@@ -124,6 +125,7 @@ public class LazyChestMenu extends AbstractContainerMenu {
                     case DATA_SORT_RULE -> chest.sortRule().ordinal();
                     case DATA_MULTIPLIER -> chest.multiplier();
                     case DATA_ICON_MODE -> chest.frontIcon().mode().ordinal();
+                    case DATA_LOOK -> FrontIcon.look(chest);
                     default -> 0;
                 };
             }
@@ -167,6 +169,11 @@ public class LazyChestMenu extends AbstractContainerMenu {
         return FrontIcon.Mode.byId(data.get(DATA_ICON_MODE));
     }
 
+    /** The chest's colour and tier, for drawing the icon slot like its front ({@link FrontIcon#look}). */
+    public int chestLook() {
+        return data.get(DATA_LOOK);
+    }
+
     /** Index of the front icon slot (after the player's inventory). */
     public int iconSlotIndex() {
         return viewSlots() + 36;
@@ -193,9 +200,8 @@ public class LazyChestMenu extends AbstractContainerMenu {
     @Override
     public boolean clickMenuButton(Player player, int id) {
         if (id >= BUTTON_PICK_ICON_BASE) {
-            Item item = BuiltInRegistries.ITEM.byId(id - BUTTON_PICK_ICON_BASE);
-            if (chest != null && item != Items.AIR) {
-                setFrontIcon(FrontIcon.pin(new ItemStack(item)));
+            if (chest != null) {
+                FrontIconClicks.pick(chest, id - BUTTON_PICK_ICON_BASE);
             }
             return true;
         }
@@ -250,16 +256,16 @@ public class LazyChestMenu extends AbstractContainerMenu {
     // ---- clicks -------------------------------------------------------------------------------------------------
 
     @Override
-    public void clicked(int slotId, int button, ClickType clickType, Player player) {
+    public void clicked(int slotId, int button, ContainerInput clickType, Player player) {
         if (slotId == iconSlotIndex()) {
-            if (chest != null && clickType == ClickType.PICKUP) {
-                clickIcon(button);
+            if (chest != null && clickType == ContainerInput.PICKUP) {
+                FrontIconClicks.click(chest, button == 1, getCarried());
             }
             return; // never takes or holds items
         }
         boolean viewSlot = slotId >= 0 && slotId < viewSlots();
-        boolean handled = clickType == ClickType.PICKUP || clickType == ClickType.QUICK_MOVE
-                || clickType == ClickType.SWAP || clickType == ClickType.THROW;
+        boolean handled = clickType == ContainerInput.PICKUP || clickType == ContainerInput.QUICK_MOVE
+                || clickType == ContainerInput.SWAP || clickType == ContainerInput.THROW;
         if (viewSlot && handled) {
             ViewSlot slot = (ViewSlot) slots.get(slotId);
             if (chest != null && slot.isActive() && validButton(clickType, button)) {
@@ -274,34 +280,12 @@ public class LazyChestMenu extends AbstractContainerMenu {
      * The buttons vanilla's own click handling accepts. A modified client can send anything; without this a hotbar
      * swap with button 41 would delete the items and 36-39 would put any stack into the armour slots.
      */
-    private static boolean validButton(ClickType clickType, int button) {
+    private static boolean validButton(ContainerInput clickType, int button) {
         return switch (clickType) {
             case SWAP -> button >= 0 && button < Inventory.getSelectionSize() || button == Inventory.SLOT_OFFHAND;
             case PICKUP, THROW -> button == 0 || button == 1;
             default -> true;
         };
-    }
-
-    /**
-     * The front icon slot (decision 56): left-click with an item pins it (nothing is used up), right-click turns
-     * Auto off, or switches back to Auto from Off or a pinned item. Left-click empty-handed opens the item picker
-     * on the client, which pins with {@link #BUTTON_PICK_ICON_BASE}.
-     */
-    private void clickIcon(int button) {
-        ItemStack carried = getCarried();
-        if (button == 1) {
-            setFrontIcon(chest.frontIcon().mode() == FrontIcon.Mode.AUTO ? FrontIcon.OFF : FrontIcon.DEFAULT);
-        } else if (!carried.isEmpty()) {
-            setFrontIcon(FrontIcon.pin(carried));
-        }
-    }
-
-    private void setFrontIcon(FrontIcon icon) {
-        if (!icon.equals(chest.frontIcon())) {
-            chest.setFrontIcon(icon);
-            chest.playSound(icon.mode() == FrontIcon.Mode.PINNED ? SoundEvents.ITEM_FRAME_ADD_ITEM
-                    : SoundEvents.ITEM_FRAME_REMOVE_ITEM, 1.0f);
-        }
     }
 
     /**
@@ -314,7 +298,7 @@ public class LazyChestMenu extends AbstractContainerMenu {
      *     <li>number keys swap with the hotbar, Q drops one (Ctrl + Q a stack)</li>
      * </ul>
      */
-    private void clickView(int group, int button, ClickType clickType, Player player) {
+    private void clickView(int group, int button, ContainerInput clickType, Player player) {
         ItemStack shown = chest.groupDisplay(group);
         int stack = shown.isEmpty() ? 0 : Math.min(shown.getCount(), shown.getMaxStackSize());
         ItemStack carried = getCarried();
@@ -369,7 +353,7 @@ public class LazyChestMenu extends AbstractContainerMenu {
             }
             case THROW -> {
                 if (carried.isEmpty() && !shown.isEmpty()) {
-                    player.drop(chest.removeFromGroup(group, button == 1 ? stack : 1), true);
+                    player.drop(chest.removeFromGroup(group, button == 1 ? stack : 1), true, net.minecraft.util.Prediction.PREDICTED);
                 }
             }
             default -> {

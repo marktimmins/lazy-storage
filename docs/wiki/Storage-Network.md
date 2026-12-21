@@ -85,13 +85,16 @@ smaller digits so they fit. Bigger ones are shortened: 12k is about 12,000 and 3
 
 ### Taking items
 
+It works like clicking a chest slot:
+
 | Click on an item | Result |
 |---|---|
-| Left-click | 1 onto your cursor. Click again for more, up to a full stack. |
+| Left-click | A full stack onto your cursor |
 | Right-click | Half a stack onto your cursor |
 | Shift + left-click | One full stack straight into your inventory |
 | Shift + drag | One full stack of each item you pass over |
-| Ctrl + left-click | As many as fit into your inventory |
+| Ctrl + left-click | One item straight into your inventory |
+| Ctrl + Shift + left-click | As many as fit into your inventory |
 
 ### Storing items
 
@@ -173,6 +176,9 @@ In the two section views:
 | Search | Finds |
 |---|---|
 | `iron` | Items with "iron" in the name |
+| `mending` | Items enchanted with Mending, and Mending books (any word also matches enchantments) |
+| `$fire` | Items whose tooltip mentions "fire" anywhere (descriptions, lore, potion effects) |
+| `-stone` | Leave out items with "stone" in the name (also `-@mod`, `-#tag`, `-$text`) |
 | `@create` | Items whose mod id contains "create" (the id, e.g. `@ae2`, not the display name) |
 | `#ores` | Items with a tag containing "ores", e.g. `#c:ores` |
 | `iron @minecraft` | Several words: all must match |
@@ -193,7 +199,7 @@ connected to your storage:
 - **Fill a recipe from storage:** open the **recipe book** (the green book button under the grid; the book opens
   to the right of the grid) and click a recipe. The grid fills from the network first, then from your inventory. **Shift + click** fills as many crafts as
   possible (up to a stack of each ingredient). The book counts what's in your storage, so it shows everything you
-  can craft. With **JEI, EMI or REI** installed, their **+** button does the same.
+  can craft. With **JEI or REI** (or EMI on 1.21.1) installed, their **+** button does the same.
 - **Ingredients that can be several items** (any planks, any logs...) use whichever one you have the most of.
 - **Keeps refilling:** when a grid slot runs out after a craft, it's topped up with the same item from the network,
   so you can keep clicking the result.

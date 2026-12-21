@@ -7,18 +7,11 @@
     "RNR"
   ],
   "key": {
-    "R": {
-      "item": "minecraft:redstone"
-    },
-    "N": {
-      "item": "minecraft:iron_nugget"
-    },
-    "H": {
-      "item": "minecraft:hopper"
-    }
+    "R": "minecraft:redstone",
+    "N": "minecraft:iron_nugget",
+    "H": "minecraft:hopper"
   },
   "result": {
-    "id": "lazystorage:storage_connector",
-    "count": 1
+    "id": "lazystorage:storage_connector"
   }
 }

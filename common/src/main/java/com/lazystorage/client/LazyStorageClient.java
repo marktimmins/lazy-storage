@@ -4,8 +4,18 @@ import com.lazystorage.block.LazyChestBlock;
 import com.lazystorage.chest.ChestColor;
 import com.lazystorage.chest.ChestUpgrades;
 import com.lazystorage.registry.ModRegistry;
-import net.minecraft.client.color.block.BlockColor;
-import net.minecraft.client.color.item.ItemColor;
+import com.mojang.serialization.MapCodec;
+import net.minecraft.client.color.block.BlockTintSource;
+import net.minecraft.client.color.item.ItemTintSource;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.Property;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
+import java.util.Set;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.component.BlockItemStateProperties;
 
@@ -25,30 +35,65 @@ public final class LazyStorageClient {
         return CORNER_TINTS[Math.clamp(tier, 0, CORNER_TINTS.length - 1)];
     }
 
-    /**
-     * Chest model tint indices: 0 is the dyeable planks layer, 1 the corner brackets (by stack tier). The frame
-     * overlay is untinted.
-     */
-    public static final BlockColor LAZY_CHEST_BLOCK_COLOR = (state, level, pos, tintIndex) -> {
-        if (tintIndex == 0 && state.hasProperty(LazyChestBlock.COLOR)) {
-            return state.getValue(LazyChestBlock.COLOR).tint();
+    /** Chest model tint index 0: the dyeable planks layer, by the block's colour. */
+    public static final BlockTintSource CHEST_COLOR_TINT = new BlockTintSource() {
+        @Override
+        public int color(BlockState state) {
+            return state.hasProperty(LazyChestBlock.COLOR) ? state.getValue(LazyChestBlock.COLOR).tint() : 0xFFFFFFFF;
         }
-        if (tintIndex == 1 && state.hasProperty(LazyChestBlock.TIER)) {
-            return cornerTint(state.getValue(LazyChestBlock.TIER));
+
+        @Override
+        public Set<Property<?>> relevantProperties() {
+            return Set.of(LazyChestBlock.COLOR);
         }
-        return 0xFFFFFFFF;
     };
 
-    public static final ItemColor LAZY_CHEST_ITEM_COLOR = (stack, tintIndex) -> {
-        if (tintIndex == 1) {
+    /** Chest model tint index 1: the corner brackets, by stack tier. The frame overlay is untinted. */
+    public static final BlockTintSource CORNER_TINT = new BlockTintSource() {
+        @Override
+        public int color(BlockState state) {
+            return state.hasProperty(LazyChestBlock.TIER) ? cornerTint(state.getValue(LazyChestBlock.TIER)) : 0xFFFFFFFF;
+        }
+
+        @Override
+        public Set<Property<?>> relevantProperties() {
+            return Set.of(LazyChestBlock.TIER);
+        }
+    };
+
+    /** The block's tint layers, in tint-index order. */
+    public static final List<BlockTintSource> LAZY_CHEST_TINTS = List.of(CHEST_COLOR_TINT, CORNER_TINT);
+
+    /** Item tint {@code lazystorage:chest_color} (used by {@code items/lazy_chest.json}): the colour in its block state. */
+    public record ChestColorTint() implements ItemTintSource {
+        public static final MapCodec<ChestColorTint> MAP_CODEC = MapCodec.unit(new ChestColorTint());
+
+        @Override
+        public int calculate(ItemStack stack, @Nullable ClientLevel level, @Nullable LivingEntity owner) {
+            ChestColor color = stack.getOrDefault(DataComponents.BLOCK_STATE, BlockItemStateProperties.EMPTY).get(LazyChestBlock.COLOR);
+            return color == null ? 0xFFFFFFFF : color.tint();
+        }
+
+        @Override
+        public MapCodec<ChestColorTint> type() {
+            return MAP_CODEC;
+        }
+    }
+
+    /** Item tint {@code lazystorage:corner_tier}: the corner colour for the item's stack upgrade tier. */
+    public record CornerTint() implements ItemTintSource {
+        public static final MapCodec<CornerTint> MAP_CODEC = MapCodec.unit(new CornerTint());
+
+        @Override
+        public int calculate(ItemStack stack, @Nullable ClientLevel level, @Nullable LivingEntity owner) {
             return cornerTint(stack.getOrDefault(ModRegistry.CHEST_UPGRADES, ChestUpgrades.DEFAULT).stackTier());
         }
-        if (tintIndex != 0) {
-            return 0xFFFFFFFF;
+
+        @Override
+        public MapCodec<CornerTint> type() {
+            return MAP_CODEC;
         }
-        ChestColor color = stack.getOrDefault(DataComponents.BLOCK_STATE, BlockItemStateProperties.EMPTY).get(LazyChestBlock.COLOR);
-        return color == null ? 0xFFFFFFFF : color.tint();
-    };
+    }
 
     private LazyStorageClient() {
     }

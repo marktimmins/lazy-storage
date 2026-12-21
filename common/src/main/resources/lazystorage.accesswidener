@@ -1,12 +1,21 @@
-accessWidener v2 named
+accessWidener v2 official
 # Fabric access widener (NeoForge equivalent: META-INF/accesstransformer.cfg). Keep both files in sync.
-# Custom render types (client/LazyRenderTypes)
-accessible method net/minecraft/client/renderer/RenderType create (Ljava/lang/String;Lcom/mojang/blaze3d/vertex/VertexFormat;Lcom/mojang/blaze3d/vertex/VertexFormat$Mode;ILnet/minecraft/client/renderer/RenderType$CompositeState;)Lnet/minecraft/client/renderer/RenderType$CompositeRenderType;
-accessible class net/minecraft/client/renderer/RenderType$CompositeRenderType
 # Recount the recipe book when the network's contents change (client/ControllerScreen)
 accessible method net/minecraft/client/gui/screens/recipebook/RecipeBookComponent updateStackedContents ()V
+# The terminal's recipe book shows ghost recipes in its grid (client/TerminalRecipeBook)
+accessible method net/minecraft/client/gui/screens/recipebook/GhostSlots setInput (Lnet/minecraft/world/inventory/Slot;Lnet/minecraft/util/context/ContextMap;Lnet/minecraft/world/item/crafting/display/SlotDisplay;)V
+accessible method net/minecraft/client/gui/screens/recipebook/GhostSlots setResult (Lnet/minecraft/world/inventory/Slot;Lnet/minecraft/util/context/ContextMap;Lnet/minecraft/world/item/crafting/display/SlotDisplay;)V
 # Move the terminal's inventory slots when it grows to fit the screen (client/ControllerScreen)
 mutable field net/minecraft/world/inventory/Slot y I
+# Screens that resize with the window or the chest (client/ControllerScreen, LazyChestScreen, StorageRulesScreen)
+mutable field net/minecraft/client/gui/screens/inventory/AbstractContainerScreen imageWidth I
+mutable field net/minecraft/client/gui/screens/inventory/AbstractContainerScreen imageHeight I
 # Cooking progress for the terminal's Smelters tab (storage/SmelterStatus)
-accessible field net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity cookingProgress I
+accessible field net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity cookingTimer I
 accessible field net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity cookingTotalTime I
+accessible field net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity litTimeRemaining I
+accessible field net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity litTotalTime I
+# Creative tab contents (registry/ModRegistry): the output interface is protected since 1.21.2
+accessible class net/minecraft/world/item/CreativeModeTab$Output
+# Item tint types for the Lazy Chest's item model (fabric/LazyStorageFabricClient; NeoForge has an event for it)
+accessible field net/minecraft/client/color/item/ItemTintSources ID_MAPPER Lnet/minecraft/util/ExtraCodecs$LateBoundIdMapper;

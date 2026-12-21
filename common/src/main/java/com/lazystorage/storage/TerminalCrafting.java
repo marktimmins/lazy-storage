@@ -1,6 +1,7 @@
 package com.lazystorage.storage;
 
-import net.minecraft.recipebook.PlaceRecipe;
+import net.minecraft.recipebook.PlaceRecipeHelper;
+import net.minecraft.world.item.crafting.PlacementInfo;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.item.ItemStack;
@@ -14,7 +15,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Fills and empties the terminal's crafting grid (SPEC.md 4.5). Used by the vanilla recipe book and by the JEI, EMI
+ * Fills and empties the terminal's crafting grid (SPEC.md 4.5). Used by the vanilla recipe book and by the JEI
  * and REI "+" buttons, which all send vanilla's place-recipe packet.
  */
 public final class TerminalCrafting {
@@ -57,19 +58,22 @@ public final class TerminalCrafting {
 
         // Which grid slot gets which ingredient (vanilla's layout code: shaped recipes keep their shape).
         Ingredient[] layout = new Ingredient[grid.getContainerSize()];
-        PlaceRecipe<Ingredient> placer = (ingredient, slot, maxAmount, x, y) -> {
-            int index = slot - 1; // menu slot 0 is the result
-            if (index >= 0 && index < layout.length) {
-                layout[index] = ingredient;
-            }
-        };
-        placer.placeRecipe(grid.getWidth(), grid.getHeight(), 0, recipe, recipe.value().getIngredients().iterator(), 0);
+        PlacementInfo placement = recipe.value().placementInfo();
+        if (placement.isImpossibleToPlace()) {
+            return false;
+        }
+        PlaceRecipeHelper.placeRecipe(grid.getWidth(), grid.getHeight(), recipe.value(), placement.slotsToIngredientIndex(),
+                (ingredientIndex, gridIndex, x, y) -> {
+                    if (ingredientIndex != PlacementInfo.EMPTY_SLOT && gridIndex >= 0 && gridIndex < layout.length) {
+                        layout[gridIndex] = placement.ingredients().get(ingredientIndex);
+                    }
+                });
 
         List<Candidate> pool = pool(network, inventory);
         Candidate[] chosen = new Candidate[layout.length];
         Map<Candidate, Integer> perCraft = new IdentityHashMap<>();
         for (int i = 0; i < layout.length; i++) {
-            if (layout[i] == null || layout[i].isEmpty()) {
+            if (layout[i] == null) {
                 continue;
             }
             Candidate best = null;
@@ -121,8 +125,8 @@ public final class TerminalCrafting {
         for (NetworkEntry entry : network.contents()) {
             pool.add(new Candidate(entry.prototype().copyWithCount(1), entry.count()));
         }
-        for (int i = 0; i < inventory.items.size(); i++) {
-            ItemStack stack = inventory.items.get(i);
+        for (int i = 0; i < inventory.getNonEquipmentItems().size(); i++) {
+            ItemStack stack = inventory.getNonEquipmentItems().get(i);
             if (stack.isEmpty()) {
                 continue;
             }
@@ -144,8 +148,8 @@ public final class TerminalCrafting {
 
     private static int takeFromInventory(Inventory inventory, ItemStack prototype, int amount) {
         int taken = 0;
-        for (int i = 0; i < inventory.items.size() && taken < amount; i++) {
-            ItemStack stack = inventory.items.get(i);
+        for (int i = 0; i < inventory.getNonEquipmentItems().size() && taken < amount; i++) {
+            ItemStack stack = inventory.getNonEquipmentItems().get(i);
             if (ItemStack.isSameItemSameComponents(stack, prototype)) {
                 int n = Math.min(amount - taken, stack.getCount());
                 stack.shrink(n);

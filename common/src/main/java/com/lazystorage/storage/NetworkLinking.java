@@ -27,7 +27,7 @@ public final class NetworkLinking {
 
     /** Call from {@code Block.setPlacedBy} (server side). */
     public static void autoLink(Level level, BlockPos pos, @Nullable LivingEntity placer) {
-        if (level.isClientSide || !(level.getBlockEntity(pos) instanceof NetworkMember member)) {
+        if (level.isClientSide() || !(level.getBlockEntity(pos) instanceof NetworkMember member)) {
             return;
         }
         if (placer instanceof Player) {
@@ -38,8 +38,8 @@ public final class NetworkLinking {
         // chest to a network inside it just by placing it against a linked chest.
         if (controller != null && controller.allowsAutoLink(placer) && controller.link(member) == StorageControllerBlockEntity.LinkResult.LINKED
                 && placer instanceof Player player) {
-            player.displayClientMessage(Component.translatable("lazystorage.message.auto_linked",
-                    controller.network().storages().size()), true);
+            player.sendOverlayMessage(Component.translatable("lazystorage.message.auto_linked",
+                    controller.network().storages().size()));
         }
     }
 

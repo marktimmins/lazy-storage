@@ -14,7 +14,7 @@
     "has_the_recipe": {
       "trigger": "minecraft:recipe_unlocked",
       "conditions": {
-        "recipe": "lazystorage:chest_upgrade_kit"
+        "recipes": "lazystorage:chest_upgrade_kit"
       }
     }
   },

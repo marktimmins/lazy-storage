@@ -12,7 +12,13 @@ import com.lazystorage.storage.StorageControllerBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
+import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.network.chat.ComponentSerialization;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -133,7 +139,7 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
         }
 
         @Override
-        protected boolean isOwnContainer(Player player) {
+        public boolean isOwnContainer(Player player) {
             return player.containerMenu instanceof LazyChestMenu menu && menu.isFor(LazyChestBlockEntity.this);
         }
     };
@@ -216,7 +222,7 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
 
     /** Keeps the block state's {@code tier} (used to tint the corners) in step with the stack upgrade. */
     public void syncTierState() {
-        if (level != null && !level.isClientSide) {
+        if (level != null && !level.isClientSide()) {
             BlockState state = level.getBlockState(worldPosition);
             if (state.hasProperty(LazyChestBlock.TIER) && state.getValue(LazyChestBlock.TIER) != stackTier) {
                 level.setBlock(worldPosition, state.setValue(LazyChestBlock.TIER, stackTier), Block.UPDATE_ALL);
@@ -391,6 +397,12 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
      * Breaking the chest: drops every stack in pieces no bigger than the item's normal stack size, so counted
      * stacks of swords come out as single swords. Empties the chest.
      */
+    /** Breaking the chest spills its contents (counted stacks as single items), instead of vanilla's whole stacks. */
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        spillContents();
+    }
+
     public void spillContents() {
         if (level == null) {
             return;
@@ -597,17 +609,22 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
     // ---- open / close sounds ----------------------------------------------------------------------------------
 
     @Override
-    public void startOpen(Player player) {
-        if (!remove && !player.isSpectator() && level != null) {
-            openers.incrementOpeners(player, level, worldPosition, getBlockState());
+    public void startOpen(net.minecraft.world.entity.ContainerUser user) {
+        if (!remove && !user.getLivingEntity().isSpectator() && level != null) {
+            openers.incrementOpeners(user.getLivingEntity(), level, worldPosition, getBlockState(), user.getContainerInteractionRange());
         }
     }
 
     @Override
-    public void stopOpen(Player player) {
-        if (!remove && !player.isSpectator() && level != null) {
-            openers.decrementOpeners(player, level, worldPosition, getBlockState());
+    public void stopOpen(net.minecraft.world.entity.ContainerUser user) {
+        if (!remove && !user.getLivingEntity().isSpectator() && level != null) {
+            openers.decrementOpeners(user.getLivingEntity(), level, worldPosition, getBlockState());
         }
+    }
+
+    @Override
+    public List<net.minecraft.world.entity.ContainerUser> getEntitiesWithContainerOpen() {
+        return level == null ? List.of() : openers.getEntitiesWithContainerOpen(level, worldPosition);
     }
 
     /** Called from the block's scheduled tick: notices players who left without closing the chest. */
@@ -618,8 +635,8 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
     }
 
     void playSound(SoundEvent sound, float pitch) {
-        if (level != null && !level.isClientSide) {
-            level.playSound(null, worldPosition, sound, SoundSource.BLOCKS, 0.5f, pitch * (0.95f + level.random.nextFloat() * 0.1f));
+        if (level != null && !level.isClientSide()) {
+            level.playSound(null, worldPosition, sound, SoundSource.BLOCKS, 0.5f, pitch * (0.95f + level.getRandom().nextFloat() * 0.1f));
         }
     }
 
@@ -789,33 +806,20 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
     // ---- persistence ------------------------------------------------------------------------------------------
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        pearls = tag.getInt("Pearls");
-        stackTier = tag.getInt("StackTier");
-        sortRule = SortRule.byId(tag.getInt("SortRule"));
-        customName = tag.contains("CustomName", 8) ? parseCustomNameSafe(tag.getString("CustomName"), registries) : null;
-        controllerPos = tag.contains("Controller", Tag.TAG_LONG) ? BlockPos.of(tag.getLong("Controller")) : null;
-        placerId = tag.hasUUID("Placer") ? tag.getUUID("Placer") : null;
-        rules = RulesNbt.load(tag, registries);
-        frontIcon = tag.contains(FRONT_ICON_TAG)
-                ? FrontIcon.CODEC.parse(registries.createSerializationContext(NbtOps.INSTANCE), tag.get(FRONT_ICON_TAG))
-                        .result().orElse(FrontIcon.DEFAULT)
-                : FrontIcon.DEFAULT;
-        loadItems(tag, registries);
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        pearls = input.getIntOr("Pearls", 0);
+        stackTier = input.getIntOr("StackTier", 0);
+        sortRule = SortRule.byId(input.getIntOr("SortRule", 0));
+        customName = SavedNames.read(input, "CustomName");
+        controllerPos = input.getLong("Controller").map(BlockPos::of).orElse(null);
+        placerId = input.read("Placer", net.minecraft.core.UUIDUtil.CODEC).orElse(null);
+        rules = RulesNbt.load(input);
+        frontIcon = input.read(FRONT_ICON_TAG, FrontIcon.CODEC).orElse(FrontIcon.DEFAULT);
+        loadItems(input);
         // The client gets the shown icon in the update tag (it never has the contents); the server works it out.
-        syncedAutoLabel = tag.contains(AUTO_NAME_TAG, Tag.TAG_STRING)
-                ? parseCustomNameSafe(tag.getString(AUTO_NAME_TAG), registries) : null;
-        displayIcon = tag.contains(DISPLAY_ICON_TAG)
-                ? ItemStack.parseOptional(registries, tag.getCompound(DISPLAY_ICON_TAG))
-                : computeIcon();
-    }
-
-    private void saveFrontIcon(CompoundTag tag, HolderLookup.Provider registries) {
-        if (!frontIcon.isDefault()) {
-            FrontIcon.CODEC.encodeStart(registries.createSerializationContext(NbtOps.INSTANCE), frontIcon)
-                    .result().ifPresent(t -> tag.put(FRONT_ICON_TAG, t));
-        }
+        syncedAutoLabel = SavedNames.read(input, AUTO_NAME_TAG);
+        displayIcon = input.read(DISPLAY_ICON_TAG, ItemStack.OPTIONAL_CODEC).orElseGet(this::computeIcon);
     }
 
     /**
@@ -830,31 +834,32 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
      *     max if need be.</li>
      * </ul>
      */
-    private void loadItems(CompoundTag tag, HolderLookup.Provider registries) {
-        if (!tag.contains(ITEMS_TAG, Tag.TAG_LIST)) {
+    private void loadItems(ValueInput input) {
+        var list = input.childrenList(ITEMS_TAG);
+        if (list.isEmpty()) {
             // Update tags carry no contents (clients never have them): just match the size, don't rebuild.
             resize();
             return;
         }
+        // Read the raw tags, so stacks from an older Minecraft can be upgraded first (decision 94).
+        int from = OldSaves.version(input);
+        var ops = input.lookup().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE);
+        var rawList = CompoundTag.CODEC.listOf();
         pendingSpill.clear();
-        for (Tag entry : tag.getList(SPILL_TAG, Tag.TAG_COMPOUND)) {
-            ItemStack.parse(registries, entry).ifPresent(pendingSpill::add);
+        for (CompoundTag raw : input.read(SPILL_TAG, rawList).orElse(List.of())) {
+            readStack(ops, raw, from).ifPresent(pendingSpill::add);
         }
-        ListTag list = tag.getList(ITEMS_TAG, Tag.TAG_COMPOUND);
         java.util.TreeMap<Integer, ItemStack> saved = new java.util.TreeMap<>();
-        for (int i = 0; i < list.size(); i++) {
-            CompoundTag entry = list.getCompound(i);
-            int slot = slotOf(entry);
-            ItemStack stack = ItemStack.parse(registries, entry).orElse(ItemStack.EMPTY);
+        for (CompoundTag raw : input.read(ITEMS_TAG, rawList).orElse(List.of())) {
+            int slot = slotOf(raw);
+            ItemStack stack = readStack(ops, raw, from).orElse(ItemStack.EMPTY);
             if (slot >= 0 && !stack.isEmpty()) {
-                if (entry.contains(BIG_COUNT_TAG, Tag.TAG_INT)) {
-                    stack.setCount(entry.getInt(BIG_COUNT_TAG));
-                }
+                raw.getInt(BIG_COUNT_TAG).ifPresent(stack::setCount);
                 saved.put(slot, stack);
             }
         }
         // Saves from before the layout was recorded used the default settings.
-        int[] layout = tag.contains(LAYOUT_TAG, Tag.TAG_INT_ARRAY) ? tag.getIntArray(LAYOUT_TAG) : new int[0];
+        int[] layout = input.getIntArray(LAYOUT_TAG).orElse(new int[0]);
         int savedMultiplier = layout.length > 0 ? layout[0] : defaultMultiplier(stackTier);
         int savedCounted = layout.length > 1 ? layout[1] : new ServerConfig.Values().unstackablesPerSlot;
         if (!saved.isEmpty() && (savedMultiplier != multiplier() || savedCounted != countedStack())) {
@@ -951,62 +956,72 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
 
     /** Saves from early development builds (before int slots) used vanilla's unsigned-byte slot index. */
     private static int slotOf(CompoundTag entry) {
-        return entry.getTagType("Slot") == Tag.TAG_BYTE ? entry.getByte("Slot") & 255 : entry.getInt("Slot");
+        net.minecraft.nbt.Tag slot = entry.get("Slot");
+        if (slot instanceof net.minecraft.nbt.ByteTag b) {
+            return b.value() & 255; // slots 128-255 of an old byte-slot save are negative bytes
+        }
+        return entry.getIntOr("Slot", -1);
     }
 
-    private void saveItems(CompoundTag tag, HolderLookup.Provider registries) {
-        tag.putIntArray(LAYOUT_TAG, new int[]{multiplier(), countedStack()});
-        ListTag list = new ListTag();
+    /** A saved stack, upgraded from the Minecraft version that saved it; empty if it can't be read. */
+    private java.util.Optional<ItemStack> readStack(net.minecraft.resources.RegistryOps<net.minecraft.nbt.Tag> ops,
+                                                    CompoundTag raw, int from) {
+        var result = ItemStack.CODEC.parse(ops, OldSaves.fixItem(raw, from));
+        if (result.isError()) {
+            LazyStorage.LOG.warn("Lazy Chest at {}: couldn't read a saved item {}: {}", worldPosition, raw,
+                    result.error().map(Object::toString).orElse(""));
+        }
+        return result.result();
+    }
+
+    private void saveItems(ValueOutput output) {
+        output.putIntArray(LAYOUT_TAG, new int[]{multiplier(), countedStack()});
+        ValueOutput.ValueOutputList list = output.childrenList(ITEMS_TAG);
         for (int slot = 0; slot < items.size(); slot++) {
             ItemStack stack = items.get(slot);
             if (!stack.isEmpty()) {
-                CompoundTag entry = new CompoundTag();
+                ValueOutput entry = list.addChild();
                 entry.putInt("Slot", slot);
                 if (stack.getCount() > MAX_CODEC_COUNT) {
                     // Vanilla's item codec only allows 1-99 (mods can raise stack sizes beyond that).
                     entry.putInt(BIG_COUNT_TAG, stack.getCount());
                     stack = stack.copyWithCount(MAX_CODEC_COUNT);
                 }
-                list.add(stack.save(registries, entry));
+                entry.store(ItemStack.MAP_CODEC, stack);
             }
         }
-        tag.put(ITEMS_TAG, list);
         if (!pendingSpill.isEmpty()) {
-            ListTag spill = new ListTag();
-            for (ItemStack stack : pendingSpill) {
-                spill.add(stack.save(registries));
-            }
-            tag.put(SPILL_TAG, spill);
+            ValueOutput.TypedOutputList<ItemStack> spill = output.list(SPILL_TAG, ItemStack.CODEC);
+            pendingSpill.forEach(spill::add);
         }
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        writeSettings(tag);
-        tag.remove("CustomName");
-        if (customName != null) {
-            tag.putString("CustomName", Component.Serializer.toJson(customName, registries));
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        OldSaves.writeVersion(output);
+        writeSettings(output);
+        output.discard("CustomName");
+        output.storeNullable("CustomName", ComponentSerialization.CODEC, customName);
+        saveItems(output);
+        if (!frontIcon.isDefault()) {
+            output.store(FRONT_ICON_TAG, FrontIcon.CODEC, frontIcon);
         }
-        saveItems(tag, registries);
-        saveFrontIcon(tag, registries);
-        RulesNbt.save(tag, registries, rules);
+        RulesNbt.save(output, rules);
         if (controllerPos != null) {
-            tag.putLong("Controller", controllerPos.asLong());
+            output.putLong("Controller", controllerPos.asLong());
         }
-        if (placerId != null) {
-            tag.putUUID("Placer", placerId);
-        }
+        output.storeNullable("Placer", net.minecraft.core.UUIDUtil.CODEC, placerId);
     }
 
-    private void writeSettings(CompoundTag tag) {
-        tag.putInt("Pearls", pearls);
-        tag.putInt("StackTier", stackTier);
-        tag.putInt("SortRule", sortRule.ordinal());
+    private void writeSettings(ValueOutput output) {
+        output.putInt("Pearls", pearls);
+        output.putInt("StackTier", stackTier);
+        output.putInt("SortRule", sortRule.ordinal());
     }
 
     @Override
-    protected void applyImplicitComponents(DataComponentInput input) {
+    protected void applyImplicitComponents(DataComponentGetter input) {
         // Resize first: super copies the CONTAINER component into getItems().
         applyUpgrades(input.getOrDefault(ModRegistry.CHEST_UPGRADES, ChestUpgrades.DEFAULT));
         super.applyImplicitComponents(input);
@@ -1043,13 +1058,13 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
 
     @Override
     @SuppressWarnings("deprecation")
-    public void removeComponentsFromTag(CompoundTag tag) {
-        super.removeComponentsFromTag(tag);
-        tag.remove("Pearls");
-        tag.remove("StackTier");
-        tag.remove("SortRule");
-        tag.remove("Rules");
-        tag.remove(FRONT_ICON_TAG);
+    public void removeComponentsFromTag(ValueOutput output) {
+        super.removeComponentsFromTag(output);
+        output.discard("Pearls");
+        output.discard("StackTier");
+        output.discard("SortRule");
+        output.discard("Rules");
+        output.discard(FRONT_ICON_TAG);
     }
 
     // ---- client sync (label renderer only needs name + settings, never the contents) ------------------------------
@@ -1063,17 +1078,13 @@ public class LazyChestBlockEntity extends BaseContainerBlockEntity implements Ne
 
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = new CompoundTag();
-        writeSettings(tag);
-        if (customName != null) {
-            tag.putString("CustomName", Component.Serializer.toJson(customName, registries));
-        }
-        tag.put(DISPLAY_ICON_TAG, displayIcon.saveOptional(registries));
-        Component auto = AutoName.name(rules);
-        if (auto != null) {
-            tag.putString(AUTO_NAME_TAG, Component.Serializer.toJson(auto, registries));
-        }
-        return tag;
+        TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, registries);
+        OldSaves.writeVersion(output); // so names aren't read as 1.21.1's JSON
+        writeSettings(output);
+        output.storeNullable("CustomName", ComponentSerialization.CODEC, customName);
+        output.store(DISPLAY_ICON_TAG, ItemStack.OPTIONAL_CODEC, displayIcon);
+        output.storeNullable(AUTO_NAME_TAG, ComponentSerialization.CODEC, AutoName.name(rules));
+        return output.buildResult();
     }
 
     @Override

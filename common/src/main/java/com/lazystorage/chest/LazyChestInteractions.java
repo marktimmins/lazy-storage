@@ -54,10 +54,10 @@ public final class LazyChestInteractions {
         if (!player.mayUseItemAt(pos, hit.getDirection(), stack) || !level.mayInteract(player, pos)) {
             return InteractionResult.PASS;
         }
-        if (!level.isClientSide && level.getBlockEntity(pos) instanceof LazyChestBlockEntity chest) {
+        if (!level.isClientSide() && level.getBlockEntity(pos) instanceof LazyChestBlockEntity chest) {
             apply(player, level, pos, stack, chest);
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
 
     /** A sponge, dry or wet, washes the colour off. */
@@ -79,9 +79,9 @@ public final class LazyChestInteractions {
             if (chest.addPearl()) {
                 stack.consume(1, player);
                 level.playSound(null, pos, SoundEvents.ENDER_EYE_DEATH, SoundSource.BLOCKS, 0.8f, 1.2f);
-                player.displayClientMessage(Component.translatable("lazystorage.message.capacity", chest.visibleSlots()), true);
+                player.sendOverlayMessage(Component.translatable("lazystorage.message.capacity", chest.visibleSlots()));
             } else {
-                player.displayClientMessage(Component.translatable("lazystorage.message.max_capacity", chest.visibleSlots()), true);
+                player.sendOverlayMessage(Component.translatable("lazystorage.message.max_capacity", chest.visibleSlots()));
             }
             return;
         }
@@ -89,9 +89,9 @@ public final class LazyChestInteractions {
             if (chest.applyStackTier(upgrade.tier())) {
                 stack.consume(1, player);
                 level.playSound(null, pos, SoundEvents.SMITHING_TABLE_USE, SoundSource.BLOCKS, 0.8f, 1.2f);
-                player.displayClientMessage(Component.translatable("lazystorage.message.stack_upgraded", chest.multiplier()), true);
+                player.sendOverlayMessage(Component.translatable("lazystorage.message.stack_upgraded", chest.multiplier()));
             } else {
-                player.displayClientMessage(Component.translatable("lazystorage.message.stack_upgrade_lower", chest.multiplier()), true);
+                player.sendOverlayMessage(Component.translatable("lazystorage.message.stack_upgrade_lower", chest.multiplier()));
             }
             return;
         }

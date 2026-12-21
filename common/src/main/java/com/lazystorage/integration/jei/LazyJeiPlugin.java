@@ -3,6 +3,7 @@ package com.lazystorage.integration.jei;
 import com.lazystorage.LazyStorage;
 import com.lazystorage.client.ControllerScreen;
 import com.lazystorage.client.LazyChestScreen;
+import com.lazystorage.client.StorageRulesScreen;
 import com.lazystorage.integration.RecipeViewerSupport;
 import com.lazystorage.registry.ModRegistry;
 import com.lazystorage.storage.ControllerMenu;
@@ -14,7 +15,7 @@ import mezz.jei.api.gui.handlers.IGuiContainerHandler;
 import mezz.jei.api.gui.ingredient.IRecipeSlotView;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.recipe.RecipeIngredientRole;
-import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.types.IRecipeType;
 import mezz.jei.api.recipe.transfer.IRecipeTransferError;
 import mezz.jei.api.recipe.transfer.IRecipeTransferHandler;
 import mezz.jei.api.recipe.transfer.IRecipeTransferHandlerHelper;
@@ -24,7 +25,7 @@ import mezz.jei.api.runtime.IClickableIngredient;
 import mezz.jei.api.runtime.IIngredientManager;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
@@ -44,7 +45,7 @@ import java.util.Optional;
 public class LazyJeiPlugin implements IModPlugin {
 
     @Override
-    public ResourceLocation getPluginUid() {
+    public Identifier getPluginUid() {
         return LazyStorage.id("jei");
     }
 
@@ -59,6 +60,12 @@ public class LazyJeiPlugin implements IModPlugin {
         registration.addGuiContainerHandler(LazyChestScreen.class, new IGuiContainerHandler<LazyChestScreen>() {
             @Override
             public List<Rect2i> getGuiExtraAreas(LazyChestScreen screen) {
+                return screen.extraAreas();
+            }
+        });
+        registration.addGuiContainerHandler(StorageRulesScreen.class, new IGuiContainerHandler<StorageRulesScreen>() {
+            @Override
+            public List<Rect2i> getGuiExtraAreas(StorageRulesScreen screen) {
                 return screen.extraAreas();
             }
         });
@@ -94,17 +101,13 @@ public class LazyJeiPlugin implements IModPlugin {
         }
 
         @Override
-        public RecipeType<RecipeHolder<CraftingRecipe>> getRecipeType() {
+        public IRecipeType<RecipeHolder<CraftingRecipe>> getRecipeType() {
             return RecipeTypes.CRAFTING;
         }
 
         @Override
         public @Nullable IRecipeTransferError transferRecipe(ControllerMenu menu, RecipeHolder<CraftingRecipe> recipe,
                                                              IRecipeSlotsView slots, Player player, boolean maxTransfer, boolean doTransfer) {
-            RecipeHolder<CraftingRecipe> known = RecipeViewerSupport.craftingRecipe(recipe.id());
-            if (known == null) {
-                return helper.createUserErrorWithTooltip(Component.translatable("lazystorage.gui.crafting.unknown_recipe"));
-            }
             List<IRecipeSlotView> inputs = slots.getSlotViews(RecipeIngredientRole.INPUT);
             List<Integer> missing = RecipeViewerSupport.missing(menu, player.getInventory(),
                     inputs.stream().map(view -> view.getItemStacks().toList()).toList());
@@ -113,7 +116,7 @@ public class LazyJeiPlugin implements IModPlugin {
                         missing.stream().map(inputs::get).toList());
             }
             if (doTransfer) {
-                RecipeViewerSupport.place(menu, known, maxTransfer);
+                RecipeViewerSupport.place(recipe.id().identifier(), maxTransfer);
             }
             return null;
         }

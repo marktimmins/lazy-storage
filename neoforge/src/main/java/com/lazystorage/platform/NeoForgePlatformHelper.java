@@ -7,7 +7,8 @@ import com.lazystorage.storage.NetworkStorage;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
 import org.jetbrains.annotations.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -52,12 +53,18 @@ public class NeoForgePlatformHelper implements IPlatformHelper {
 
     @Override
     public void openMenu(ServerPlayer player, MenuProvider provider, int openData) {
+        // Switching from one of our screens to another (chest items <-> rules, terminal <-> rules): close the old
+        // menu here, quietly. Vanilla's openMenu would send the client a close first, which drops it into the world
+        // for a moment, grabbing the mouse and snapping the cursor to the middle of the window.
+        if (player.containerMenu != player.inventoryMenu) {
+            player.doCloseContainer();
+        }
         player.openMenu(provider, buf -> buf.writeVarInt(openData));
     }
 
     @Override
     public void sendToServer(CustomPacketPayload payload) {
-        PacketDistributor.sendToServer(payload);
+        net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(payload);
     }
 
     @Override
@@ -68,7 +75,7 @@ public class NeoForgePlatformHelper implements IPlatformHelper {
     @Override
     @Nullable
     public NetworkStorage findItemStorage(Level level, BlockPos pos, Direction side) {
-        IItemHandler handler = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, side);
+        ResourceHandler<ItemResource> handler = level.getCapability(Capabilities.Item.BLOCK, pos, side);
         return handler == null ? null : new NeoForgeItemStorage(handler, pos.immutable());
     }
 
@@ -78,8 +85,7 @@ public class NeoForgePlatformHelper implements IPlatformHelper {
     }
 
     @Override
-    @SuppressWarnings("DataFlowIssue") // a null data fixer type is standard for mods
     public <T extends BlockEntity> BlockEntityType<T> createBlockEntityType(BiFunction<BlockPos, BlockState, T> factory, Block... blocks) {
-        return BlockEntityType.Builder.<T>of(factory::apply, blocks).build(null);
+        return new BlockEntityType<>(factory::apply, java.util.Set.of(blocks));
     }
 }

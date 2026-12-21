@@ -28,7 +28,7 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.AddServerReloadListenersEvent;
 import com.lazystorage.routing.Categories;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -42,10 +42,12 @@ public class LazyStorageNeoForge {
         modBus.addListener(LazyStorageNeoForge::onRegister);
         modBus.addListener(LazyStorageNeoForge::onRegisterCapabilities);
         modBus.addListener(LazyStorageNeoForge::onRegisterPayloads);
+        NeoForgeGameTests.register(modBus);
         // Low priority: protection mods (claims) get to cancel the click first.
         NeoForge.EVENT_BUS.addListener(EventPriority.LOW, LazyStorageNeoForge::onRightClickBlock);
         // Item categories from datapacks (SPEC.md 5.3).
-        NeoForge.EVENT_BUS.addListener((AddReloadListenerEvent event) -> event.addListener(new Categories.Loader()));
+        NeoForge.EVENT_BUS.addListener((AddServerReloadListenersEvent event) ->
+                event.addListener(LazyStorage.id("categories"), new Categories.Loader()));
         // Server config (decision 59): read when a world or server starts, sent to players when they join.
         NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent event) -> {
             ServerConfig.loadActive();
@@ -81,6 +83,8 @@ public class LazyStorageNeoForge {
                 (payload, context) -> RulesActionPayload.handle(payload, (ServerPlayer) context.player()));
         registrar.playToServer(ReorderMembersPayload.TYPE, ReorderMembersPayload.STREAM_CODEC,
                 (payload, context) -> ReorderMembersPayload.handle(payload, (ServerPlayer) context.player()));
+        registrar.playToServer(com.lazystorage.network.PlaceRecipePayload.TYPE, com.lazystorage.network.PlaceRecipePayload.STREAM_CODEC,
+                (payload, context) -> com.lazystorage.network.PlaceRecipePayload.handle(payload, (ServerPlayer) context.player()));
         registrar.playToServer(EditMemberPayload.TYPE, EditMemberPayload.STREAM_CODEC,
                 (payload, context) -> EditMemberPayload.handle(payload, (ServerPlayer) context.player()));
         // The handler only runs on clients; the client class is resolved lazily, so dedicated servers never load it.
@@ -111,6 +115,6 @@ public class LazyStorageNeoForge {
 
     // Expose Lazy Chests to pipes and other mods via the item handler capability (SPEC.md 7.1).
     private static void onRegisterCapabilities(RegisterCapabilitiesEvent event) {
-        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, ModRegistry.LAZY_CHEST_BE, (chest, side) -> new LazyChestItemHandler(chest));
+        event.registerBlockEntity(Capabilities.Item.BLOCK, ModRegistry.LAZY_CHEST_BE, (chest, side) -> new LazyChestItemHandler(chest));
     }
 }
