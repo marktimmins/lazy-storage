@@ -16,6 +16,8 @@ Now for **Minecraft 26.3** too (NeoForge and Fabric, Java 25). 1.21.1 keeps gett
 - **Terminal clicks work like a chest:** left-click picks up a full stack, right-click half, Shift a stack into your
   inventory, Ctrl one item into your inventory, Ctrl + Shift as many as fit. Holding an item, left-click stores it all.
 - **Front icon on the rules tab:** the chest's front icon slot stays under the tabs when you switch to its rules, and it now looks like a little chest front in your chest's colours.
+- **Switching tabs keeps your cursor where it is:** a chest's items and rules tabs (and the terminal's rules editor)
+  no longer snap the mouse to the middle of the screen.
 - **Worlds from 1.21.1 upgrade cleanly on 26.3:** chest contents, labels, front icons and filters follow vanilla's
   item changes (an old `chain` filter becomes `iron_chain`).
 - **On 26.3:** EMI isn't supported (it has no 26.3 build); JEI and REI are. The terminal has its own recipe book.
