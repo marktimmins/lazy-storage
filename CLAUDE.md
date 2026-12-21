@@ -29,7 +29,7 @@ Guidance for Claude (and other contributors) working on **Lazy Storage**, a Mine
 | | |
 |---|---|
 | Mod id / package | `lazystorage` / `com.lazystorage` |
-| Minecraft | 1.21.1 (Mojang mappings + Parchment). Later: port up to latest, backport 1.20.1 only on demand. |
+| Minecraft | 1.21.1 on this branch, `release/1.21.1` (Mojang mappings + Parchment). The newest version (26.3) is on `main` (SPEC decisions 92, 93). Backport 1.20.1 only on demand. |
 | Loaders | NeoForge 21.1 and Fabric (Loader 0.16 + Fabric API). No Forge. |
 | Java | 21 (Temurin). If `./gradlew` can't find Java, set `JAVA_HOME` to a JDK 21 install. |
 | Template | [MultiLoader-Template](https://github.com/jaredlll08/MultiLoader-Template), 1.21.1 branch |
@@ -55,7 +55,7 @@ Guidance for Claude (and other contributors) working on **Lazy Storage**, a Mine
 | `common/.../test/` | GameTest bodies, shared by both loaders |
 | `docs/wiki/` | Player wiki, the source of the GitHub wiki: `.github/workflows/wiki.yml` copies it there on every change to `main` (link `Page.md` in the repo; the sync strips `.md`). Sidebar: `_Sidebar.md`. One page per item (`Items.md` lists them). All images (screenshots, recipes, generated item pictures) live in `docs/wiki/images/`, also used for the store pages. |
 | `scripts/` | Dev helper scripts (`gen_textures.py`, `gen_icon.py`, `gen_test_holders.py`) |
-| `docs/publishing/` | Store page text, icon, release setup. Releases: `.github/workflows/release.yml` publishes every push to `main` that changes the mod, with the next patch number (`gradle.properties` `version` is MAJOR.MINOR; bump it only when the maintainer asks, and add a `CHANGELOG.md` section for that version). |
+| `docs/publishing/` | Store page text, icon, release setup. Releases: `.github/workflows/release.yml` publishes every push to `main` (newest Minecraft) or a Minecraft branch (`release/1.21.1`) that changes the mod, with the next patch number for that Minecraft version (`gradle.properties` `version` is MAJOR.MINOR; the build appends `+<minecraft_version>`, e.g. `1.1.0+1.21.1`, SPEC decision 93; bump it only when the maintainer asks, and add a `CHANGELOG.md` section for that version). Keep the workflow files identical on every branch. |
 
 ## Commands
 

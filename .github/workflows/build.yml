@@ -1,5 +1,9 @@
 name: Build
 
+# Every push and pull request: build both loaders and run the GameTests. A push to `main` (newest Minecraft) or to
+# `release/<minecraft_version>` (e.g. `release/1.21.1`, matching gradle.properties) then releases it with
+# release.yml (SPEC decisions 89, 93). The release runs from the pushed branch's own copy of these files.
+
 on:
   push:
   pull_request:
@@ -10,12 +14,19 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      mc: ${{ steps.props.outputs.mc }}
     steps:
       - uses: actions/checkout@v7
+      - name: Versions from gradle.properties
+        id: props
+        run: |
+          echo "java=$(grep '^java_version=' gradle.properties | cut -d= -f2 | tr -d '\r ')" >> "$GITHUB_OUTPUT"
+          echo "mc=$(grep '^minecraft_version=' gradle.properties | cut -d= -f2 | tr -d '\r ')" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: 21
+          java-version: ${{ steps.props.outputs.java }}
       - uses: gradle/actions/setup-gradle@v5  # v5: v6 needs accepting Gradle's Terms of Use for caching
       - run: chmod +x gradlew
       - run: ./gradlew build --console=plain
@@ -31,3 +42,13 @@ jobs:
           path: |
             fabric/build/libs/*.jar
             neoforge/build/libs/*.jar
+
+  release:
+    needs: build
+    if: >-
+      github.event_name == 'push' && vars.PUBLISH == 'true' &&
+      (github.ref_name == 'main' || github.ref_name == format('release/{0}', needs.build.outputs.mc))
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release.yml
+    secrets: inherit

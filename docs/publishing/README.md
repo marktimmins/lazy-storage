@@ -1,6 +1,6 @@
 # Publishing
 
-How Lazy Storage gets from `main` to GitHub, Modrinth and CurseForge.
+How Lazy Storage gets from git to GitHub, Modrinth and CurseForge.
 
 | File | What |
 |---|---|
@@ -14,22 +14,29 @@ How Lazy Storage gets from `main` to GitHub, Modrinth and CurseForge.
 
 ## How a release happens
 
-Releases are automatic (SPEC decision 89):
+Releases are automatic (SPEC decisions 89 and 93).
 
-1. Push (or merge) to `main`.
-2. **Build** runs (both loaders, GameTests). If it passes and the push changed the mod (anything in `common/`,
+**Branches and versions:** `main` is the newest Minecraft version (26.3). Each older Minecraft version has its own
+branch `release/<minecraft_version>` (`release/1.21.1`, matching its `gradle.properties`); other branches never
+release. Every version carries its Minecraft version after a `+`: **1.1.0+26.3** and **1.1.0+1.21.1** are the same mod version (same features) for two Minecraft versions. New work lands on `main`;
+cherry-pick what an older branch should get. Each branch counts its own patch numbers.
+
+1. Push (or merge) to `main` or a Minecraft branch.
+2. **Build** runs (both loaders, GameTests). If it passes, it calls **Release** (`release.yml`, from that branch's own
+   copy). If the push changed the mod (anything in `common/`,
    `fabric/`, `neoforge/` or the build files), **Release**:
    - picks the next version: MAJOR.MINOR from `version` in `gradle.properties`, and the next free patch number
-     from the existing tags (`v1.0.0`, then `v1.0.1`, `v1.0.2`...);
-   - builds both jars with that version, tags the commit `v<version>` and creates a GitHub Release with both jars;
+     from that Minecraft version's tags (`v1.1.0+26.3`, then `v1.1.1+26.3`...);
+   - builds both jars with that version (`lazystorage-fabric-1.1.1+26.3.jar`), tags the commit `v1.1.1+26.3` and
+     creates a GitHub Release with both jars (only releases from `main` become "Latest");
    - uploads the Fabric and NeoForge jars to Modrinth and CurseForge (each as its own file, marked with its loader).
 3. Pushes that only change docs, the wiki, screenshots or workflows don't release anything.
 
-**New MAJOR or MINOR version** (e.g. 1.1.0): set `version=1.1.0` in `gradle.properties` and add a `## 1.1.0` section
-to `CHANGELOG.md` with the highlights; the next release is 1.1.0, then 1.1.1 and so on. Patch releases don't need a
+**New MAJOR or MINOR version** (e.g. 1.2.0): set `version=1.2.0` in `gradle.properties` (on each branch that should
+get it) and add a `## 1.2.0` section to `CHANGELOG.md` with the highlights; the next release is 1.2.0+<mc>, then 1.2.1+<mc> and so on. Patch releases don't need a
 changelog section: their notes list the commits since the previous release.
 
-**Run by hand:** Actions → Release → Run workflow releases the next patch version even if nothing changed. To redo a
+**Run by hand:** Actions → Release → Run workflow (pick the branch) releases the next patch version even if nothing changed. To redo a
 failed release, delete the GitHub Release and its tag (if created) first. If Modrinth or CurseForge already took that
 version, delete it there too. Versions are published on the "release" channel.
 

@@ -1,8 +1,20 @@
 # Changelog
 
-Every push to `main` that changes the mod is released automatically with the next patch version (1.0.1, 1.0.2...),
-and its release notes list its commits. Bigger releases (a new MAJOR or MINOR, like 1.1.0) get a written section
-here, which becomes that version's notes on GitHub, Modrinth and CurseForge (see `.github/workflows/release.yml`).
+Every push that changes the mod is released automatically with the next patch version (1.1.1, 1.1.2...), and its
+release notes list its commits. Versions end in their Minecraft version (1.1.0+26.3, 1.1.0+1.21.1): `main` is the
+newest Minecraft, older ones have their own branch, and the same number means the same features.
+Bigger releases (a new MAJOR or MINOR, like 1.1.0) get a written section here, which becomes that version's notes on GitHub, Modrinth and CurseForge (see `.github/workflows/release.yml`).
+
+## 1.1.0
+
+Now for **Minecraft 26.3** too (NeoForge and Fabric, Java 25). 1.21.1 keeps getting updates.
+
+- **Smelters only fuel when needed:** a connected furnace gets one piece of fuel just as it's about to need it, instead
+  of always keeping a spare in the fuel slot.
+- **Terminal search finds enchantments:** type `mending` to see everything with Mending, books included. `$text`
+  searches the whole tooltip (descriptions, lore, effects), and `-word` leaves things out (also `-@mod`, `-#tag`).
+- **On 26.3:** EMI isn't supported (it has no 26.3 build); JEI and REI are. The terminal has its own recipe book.
+- Version numbers now end in the Minecraft version: 1.1.0+26.3, 1.1.0+1.21.1.
 
 ## 1.0.0
 
