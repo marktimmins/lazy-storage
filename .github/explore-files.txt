@@ -1,2 +1,1 @@
-net/minecraft/client/gui/components/Tooltip.java
-net/minecraft/client/gui/components/EditBox.java
+

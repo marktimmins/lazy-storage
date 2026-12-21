@@ -31,6 +31,11 @@ jobs:
             find /tmp/$v -name '*.java' | wc -l
           done
           ls /tmp/new | head
+      - name: Whole-jar greps
+        run: |
+          mkdir -p /tmp/all && cd /tmp/all && unzip -q -o $(ls $GITHUB_WORKSPACE/common/build/moddev/artifacts/vanilla-*.jar | head -1) '*.class' || true
+          for p in TextureDiffuse DiffuseColor BlockSoundCollection; do echo "=====JARGREP $p"; grep -rl "$p" /tmp/all | head -20; done
+          for c in net/minecraft/sounds/BlockSoundCollection net/minecraft/world/level/block/sounds/BlockSoundCollection; do [ -f /tmp/all/$c.class ] && javap -public -cp /tmp/all ${c//\//.}; done || true
       - name: Diff
         run: |
           cd /tmp

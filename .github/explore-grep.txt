@@ -1,4 +1,1 @@
-getTextureDiffuseColor
-textureDiffuse
-DiffuseColor
-class BlockSoundCollection
+AMETHYST_BLOCK

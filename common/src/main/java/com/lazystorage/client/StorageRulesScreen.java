@@ -562,7 +562,7 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
         int mouseX = graphics.mouseX();
         int mouseY = graphics.mouseY();
         int top = -extra; // labels are drawn relative to topPos
-        graphics.text(font, font.substrByWidth(state().status(), 160).getString(), 8, top + 20,
+        graphics.text(font, font.substrByWidth(state().status(), 160).getString(Integer.MAX_VALUE), 8, top + 20,
                 net.minecraft.util.ARGB.opaque(state().status().getStyle().getColor() == null ? 0x404040 : state().status().getStyle().getColor().getValue()), false);
         if (picker == Picker.NONE && smelterFeeds()) {
             // A Filtered smelter's stock limit (decision 88): "Keep in stock" ... - 128 +
@@ -575,7 +575,7 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
             Component line = Component.translatable(!state().smelter() ? "lazystorage.gui.rules.priority.managed"
                     : "lazystorage.gui.rules.smelter.no_input");
             // Clipped to the panel, whatever the language (playtest: it ran off the edge).
-            graphics.text(font, font.substrByWidth(line, PANEL_TEXT_WIDTH).getString(), 8, top + 52, 0xFF404040, false);
+            graphics.text(font, font.substrByWidth(line, PANEL_TEXT_WIDTH).getString(Integer.MAX_VALUE), 8, top + 52, 0xFF404040, false);
         }
         if (picker == Picker.NONE && !state().smelter()) { // smelters can't sort themselves
             graphics.text(font, Component.translatable(AUTO_SORT_KEY), CHECKBOX_X + 14, top + autoSortY() + 1,
@@ -980,7 +980,9 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
     }
 
     @Override
-    protected boolean hasClickedOutside(double mouseX, double mouseY, int guiLeft, int guiTop) {
+    protected boolean hasClickedOutside(double mouseX, double mouseY) {
+        int guiLeft = leftPos;
+        int guiTop = topPos;
         boolean outsidePanel = mouseX < guiLeft || mouseY < guiTop - extra
                 || mouseX >= guiLeft + imageWidth || mouseY >= guiTop + imageHeight;
         return outsidePanel && !isOverScrollbar(mouseX, mouseY);
