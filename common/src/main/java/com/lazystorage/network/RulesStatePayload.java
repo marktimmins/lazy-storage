@@ -8,6 +8,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -25,10 +26,14 @@ import java.util.Optional;
  * @param categories  every loaded category, for the category picker and for drawing category filters
  * @param options     for each filter, what it can switch to ({@link com.lazystorage.routing.FilterEntry#options()}),
  *                    for the options popup
+ * @param iconMode    a Lazy Chest's front icon mode ({@link com.lazystorage.chest.FrontIcon.Mode} ordinal), or -1 for
+ *                    other storages and editors not opened from the chest (no icon slot, decision 96)
+ * @param icon        what the chest's front shows
+ * @param chestLook   the chest's colour and tier ({@link com.lazystorage.chest.FrontIcon#look}), to draw the slot like its front
  */
 public record RulesStatePayload(int containerId, Optional<Component> label, Component defaultName, Component status,
                                 StorageRules rules, boolean sortable, boolean smelter, List<Category.Info> categories,
-                                List<List<String>> options) implements CustomPacketPayload {
+                                List<List<String>> options, int iconMode, ItemStack icon, int chestLook) implements CustomPacketPayload {
 
     /** Most options sent per filter (a modded item can have very many tags). */
     public static final int MAX_OPTIONS = 256;
@@ -52,6 +57,9 @@ public record RulesStatePayload(int containerId, Optional<Component> label, Comp
                         buf.writeUtf(list.get(i));
                     }
                 }
+                buf.writeVarInt(p.iconMode + 1);
+                ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, p.icon);
+                buf.writeVarInt(p.chestLook);
             },
             buf -> new RulesStatePayload(buf.readVarInt(),
                     ComponentSerialization.OPTIONAL_STREAM_CODEC.decode(buf),
@@ -61,7 +69,10 @@ public record RulesStatePayload(int containerId, Optional<Component> label, Comp
                     buf.readBoolean(),
                     buf.readBoolean(),
                     Category.Info.LIST_STREAM_CODEC.decode(buf),
-                    readOptions(buf)));
+                    readOptions(buf),
+                    buf.readVarInt() - 1,
+                    ItemStack.OPTIONAL_STREAM_CODEC.decode(buf),
+                    buf.readVarInt()));
 
     private static List<List<String>> readOptions(RegistryFriendlyByteBuf buf) {
         int filters = buf.readVarInt();
@@ -87,6 +98,7 @@ public record RulesStatePayload(int containerId, Optional<Component> label, Comp
         return label.equals(other.label) && defaultName.equals(other.defaultName) && status.equals(other.status)
                 && rules.equals(other.rules) && sortable == other.sortable && smelter == other.smelter
                 && options.equals(other.options)
+                && iconMode == other.iconMode && ItemStack.matches(icon, other.icon) && chestLook == other.chestLook
                 && categories.size() == other.categories.size()
                 && categories.stream().map(Category.Info::id).toList()
                 .equals(other.categories.stream().map(Category.Info::id).toList());
