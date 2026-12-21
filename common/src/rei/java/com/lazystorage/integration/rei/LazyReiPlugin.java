@@ -2,6 +2,7 @@ package com.lazystorage.integration.rei;
 
 import com.lazystorage.client.ControllerScreen;
 import com.lazystorage.client.LazyChestScreen;
+import com.lazystorage.client.StorageRulesScreen;
 import com.lazystorage.integration.RecipeViewerSupport;
 import com.lazystorage.storage.ControllerMenu;
 import dev.architectury.event.CompoundEventResult;
@@ -85,6 +86,9 @@ public class LazyReiPlugin implements REIClientPlugin {
                 .map(r -> new Rectangle(r.getX(), r.getY(), r.getWidth(), r.getHeight()))
                 .toList());
         zones.register(LazyChestScreen.class, screen -> screen.extraAreas().stream()
+                .map(r -> new Rectangle(r.getX(), r.getY(), r.getWidth(), r.getHeight()))
+                .toList());
+        zones.register(StorageRulesScreen.class, screen -> screen.extraAreas().stream()
                 .map(r -> new Rectangle(r.getX(), r.getY(), r.getWidth(), r.getHeight()))
                 .toList());
     }

@@ -4,6 +4,7 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.KeyEvent;
 import com.lazystorage.network.RulesActionPayload;
+import com.lazystorage.chest.FrontIcon;
 import com.lazystorage.network.RulesStatePayload;
 import com.lazystorage.platform.Services;
 import com.lazystorage.registry.ModRegistry;
@@ -92,7 +93,7 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
         return state().smelter() ? "lazystorage.gui.rules.collect_output" : LOCKED_KEY;
     }
 
-    private enum Picker { NONE, CATEGORY, ITEM, OPTIONS }
+    private enum Picker { NONE, CATEGORY, ITEM, OPTIONS, ICON }
 
     private EditBox nameBox;
     private EditBox addBox;
@@ -123,6 +124,8 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
     /** Pixels the panel grew upwards for extra grid rows (0 with two rows or when filters are hidden). */
     private int extra;
     private final ItemPicker itemPicker;
+    /** Picks the chest's front icon (decision 96); shares the item picker's place and drawing. */
+    private final ItemPicker iconPicker;
 
     public StorageRulesScreen(StorageRulesMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -136,6 +139,39 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
                     }
                     return shift;
                 });
+        this.iconPicker = new ItemPicker(Minecraft.getInstance().font, Component.translatable("lazystorage.gui.icon.pick"),
+                (item, shift) -> {
+                    send(StorageRulesMenu.ICON_PICK, BuiltInRegistries.ITEM.getId(item), "");
+                    openPicker(Picker.NONE);
+                    return false;
+                });
+    }
+
+    /** The item list that's open: filters or the front icon. */
+    private ItemPicker listPicker() {
+        return picker == Picker.ICON ? iconPicker : itemPicker;
+    }
+
+    private boolean listPickerOpen() {
+        return picker == Picker.ITEM || picker == Picker.ICON;
+    }
+
+    /** Whether this editor shows the chest's front icon slot: only as the Lazy Chest's tab. */
+    private boolean iconShown() {
+        return state().iconMode() >= 0;
+    }
+
+    /** Areas outside the panel that recipe viewers should keep clear of: the chest's tabs and front icon slot. */
+    public List<net.minecraft.client.renderer.Rect2i> extraAreas() {
+        if (itemsTab == null) {
+            return List.of();
+        }
+        net.minecraft.client.renderer.Rect2i tabs = new net.minecraft.client.renderer.Rect2i(leftPos - 23, panelTop() + 4, 22, 44);
+        return iconShown() ? List.of(tabs, FrontIconPanel.area(leftPos, panelTop())) : List.of(tabs);
+    }
+
+    private boolean isOverIcon(double mouseX, double mouseY) {
+        return iconShown() && FrontIconPanel.isOver(leftPos, panelTop(), mouseX, mouseY);
     }
 
     private RulesStatePayload state() {
@@ -270,13 +306,14 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
                 .build());
         // Drawn by renderPicker (above the overlay), so only added as a plain child.
         addWidget(itemPicker.setBounds(pickerLeft(), pickerTopY(), pickerRight(), pickerBottom(), leftPos + GRID_LEFT));
+        addWidget(iconPicker.setBounds(pickerLeft(), pickerTopY(), pickerRight(), pickerBottom(), leftPos + GRID_LEFT));
 
         if (nameFocused) {
             setFocused(nameBox);
         } else if (addFocused) {
             setFocused(addBox);
-        } else if (picker == Picker.ITEM) {
-            setFocused(itemPicker.search());
+        } else if (listPickerOpen()) {
+            setFocused(listPicker().search());
         }
         updateWidgets();
     }
@@ -347,17 +384,18 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
     private void openPicker(Picker next) {
         picker = next;
         pickerScroll = 0;
-        if (next == Picker.ITEM) {
-            itemPicker.open();
-            setFocused(itemPicker.search());
-            itemPicker.search().setFocused(true);
-        } else {
-            if (itemPicker.isOpen()) {
-                itemPicker.close();
+        for (ItemPicker list : List.of(itemPicker, iconPicker)) {
+            if (list.isOpen()) {
+                list.close();
             }
-            if (getFocused() == itemPicker.search()) {
+            if (getFocused() == list.search()) {
                 setFocused(null);
             }
+        }
+        if (listPickerOpen()) {
+            listPicker().open();
+            setFocused(listPicker().search());
+            listPicker().search().setFocused(true);
         }
         if (roleButton != null) {
             updateWidgets();
@@ -555,6 +593,17 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
             graphics.item(new ItemStack(ModRegistry.LAZY_CHEST), itemsTab.getX() + 2, itemsTab.getY() + 2);
             graphics.item(new ItemStack(Items.HOPPER), rulesTab.getX() + 2, rulesTab.getY() + 2);
         }
+        if (iconShown()) {
+            FrontIconPanel.draw(graphics, leftPos, panelTop(), FrontIcon.Mode.byId(state().iconMode()), state().chestLook());
+            int iconX = FrontIconPanel.itemX(leftPos);
+            int iconY = FrontIconPanel.itemY(panelTop());
+            graphics.item(state().icon(), iconX, iconY);
+            if (picker == Picker.NONE && isOverIcon(mouseX, mouseY)) {
+                graphics.fill(iconX, iconY, iconX + 16, iconY + 16, 0x80FFFFFF); // like a hovered slot
+                graphics.setComponentTooltipForNextFrame(font,
+                        FrontIconPanel.tooltip(FrontIcon.Mode.byId(state().iconMode()), state().icon()), mouseX, mouseY);
+            }
+        }
         if (picker != Picker.NONE) {
             renderPicker(graphics, mouseX, mouseY, partialTick);
             return;
@@ -656,7 +705,7 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
         } else if (picker == Picker.OPTIONS) {
             renderOptionsPicker(graphics, mouseX, mouseY);
         } else {
-            itemPicker.renderContents(graphics, mouseX, mouseY, partialTick);
+            listPicker().renderContents(graphics, mouseX, mouseY, partialTick);
         }
         if (picker == Picker.OPTIONS) {
             // Long tag names are cut off in the list: show the hovered one in full (above the popup).
@@ -789,7 +838,19 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
                 clickPicker(mouseX, mouseY, button);
                 return true;
             }
+            boolean reopenIcon = picker == Picker.ICON && isOverIcon(mouseX, mouseY);
             openPicker(Picker.NONE); // a click elsewhere closes it (and still does what it would normally do)
+            if (reopenIcon) {
+                return true; // clicking the slot again closes its picker
+            }
+        }
+        if (isOverIcon(mouseX, mouseY)) {
+            if (button == InputConstants.MOUSE_BUTTON_LEFT && menu.getCarried().isEmpty()) {
+                openPicker(Picker.ICON);
+            } else if (button == InputConstants.MOUSE_BUTTON_LEFT || button == InputConstants.MOUSE_BUTTON_RIGHT) {
+                send(StorageRulesMenu.ICON_CLICK, button == InputConstants.MOUSE_BUTTON_RIGHT ? 1 : 0, "");
+            }
+            return true;
         }
         int index = filterIndexAt(mouseX, mouseY);
         if (index >= 0) {
@@ -846,7 +907,7 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
             }
             return;
         }
-        itemPicker.mouseClicked(mouseX, mouseY, button, minecraft.hasShiftDown());
+        listPicker().mouseClicked(mouseX, mouseY, button, minecraft.hasShiftDown());
     }
 
     private void clickFilter(int index, int button) {
@@ -892,7 +953,7 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         int step = -(int) Math.signum(scrollY);
-        if (picker == Picker.ITEM && itemPicker.mouseScrolled(mouseX, mouseY, scrollY)) {
+        if (listPickerOpen() && listPicker().mouseScrolled(mouseX, mouseY, scrollY)) {
             return true;
         }
         if ((picker == Picker.CATEGORY || picker == Picker.OPTIONS) && isOverPicker(mouseX, mouseY)) {
@@ -930,8 +991,8 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
             openPicker(Picker.NONE);
             return true;
         }
-        if (picker == Picker.ITEM && itemPicker.search().isFocused()) {
-            itemPicker.search().keyPressed(event);
+        if (listPickerOpen() && listPicker().search().isFocused()) {
+            listPicker().search().keyPressed(event);
             return true; // so typing "e" doesn't close the screen
         }
         if (addBox.isFocused() && keyCode != InputConstants.KEY_ESCAPE) {
