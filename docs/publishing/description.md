@@ -66,7 +66,7 @@ Give each storage a role and some filters, and items go where they belong:
 
 ## Details
 
-- Minecraft **26.3** and **1.21.1**, **NeoForge** and **Fabric** (needs Fabric API; Mod Menu optional for the settings screen).
+- Minecraft **26.4.1**, **26.3** and **1.21.1**, **NeoForge** and **Fabric** (needs Fabric API; Mod Menu optional for the settings screen).
 - Needed on **both the server and the client**.
 - Server owners can change the link range, chest size and stack multipliers in `config/lazystorage-server.json` or the
   settings screen. Changing them later never deletes items.

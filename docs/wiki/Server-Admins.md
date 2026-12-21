@@ -6,6 +6,7 @@ Everything a server owner or modpack maker should know before running Lazy Stora
 
 - Put the same Lazy Storage jar in the **server's** and **every player's** `mods` folder. A player without it can't
   join.
+- **Minecraft 26.4.1:** NeoForge 26.4.1.4-beta or newer, or Fabric Loader 0.20.1 or newer with **Fabric API** 0.170.0 or newer. Java 25.
 - **Minecraft 26.3:** NeoForge 26.3.0.119 or newer, or Fabric Loader 0.20.1 or newer with **Fabric API** 0.169.0 or newer. Java 25.
 - **Minecraft 1.21.1:** NeoForge 21.1.80 or newer, or Fabric Loader 0.16.9 or newer with **Fabric API** 0.109.0 or newer. Java 21.
 - On Fabric, Fabric API goes on the server and every client.
@@ -14,7 +15,7 @@ Everything a server owner or modpack maker should know before running Lazy Stora
 
 ## Moving a world to a newer Minecraft
 
-A world from Minecraft 1.21.1 can be opened on 26.3 with the 26.3 version of Lazy Storage. Chest contents, labels,
+A world from Minecraft 1.21.1 can be opened on 26.3 or 26.4.1 with that version of Lazy Storage, and a 26.3 world on 26.4.1. Chest contents, labels,
 front icons, filters and links come along, and stored items are upgraded like vanilla's own (renamed items,
 enchantments, names). As with any upgrade, back the world up first.
 

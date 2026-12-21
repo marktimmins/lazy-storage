@@ -11,16 +11,16 @@ everything in one place, and network-wide auto-sorting by filters, categories an
 
 ## Installing
 
-Minecraft 26.3 on **NeoForge** or **Fabric** (with Fabric API). Install the jar on the **server and every client**.
+Minecraft 26.4.1 on **NeoForge** or **Fabric** (with Fabric API). Install the jar on the **server and every client**.
 Server owners: see [Server Admins](docs/wiki/Server-Admins.md).
 
 ## Status
 
-**M9: Release 1.0** in progress: store pages, release workflow and docs. Milestones M0-M8 are done (see SPEC.md). **M10:** this branch is the 26.3 port (decision 92), waiting for a playtest.
+**M9: Release 1.0** in progress: store pages, release workflow and docs. Milestones M0-M8 are done (see SPEC.md). **M10:** this branch is the 26.4.1 port (decision 97), waiting for a playtest. 26.3 was ported earlier (decision 92).
 
 ## Layout
 
-Built on the [MultiLoader-Template](https://github.com/jaredlll08/MultiLoader-Template) (26.3 branch). The 1.21.1 version lives on the `release/1.21.1` branch.
+Built on the [MultiLoader-Template](https://github.com/jaredlll08/MultiLoader-Template) (26.4 branch). The 1.21.1 version lives on the `release/1.21.1` branch.
 
 | Module | Contents |
 |---|---|
@@ -83,7 +83,7 @@ Releases are automated, see [docs/publishing](docs/publishing/README.md).
 
 ## Target versions
 
-Minecraft 26.3 · NeoForge 26.3 · Fabric Loader 0.20 + Fabric API. Versions live in `gradle.properties`.
+Minecraft 26.4.1 · NeoForge 26.4.1 (beta) · Fabric Loader 0.20 + Fabric API. Versions live in `gradle.properties`.
 
 ## Support
 
