@@ -1,1 +1,3 @@
-
+net/minecraft/client/gui/screens/inventory/AbstractContainerScreen.java
+net/minecraft/client/gui/components/AbstractWidget.java
+net/minecraft/network/chat/FormattedText.java

@@ -1,2 +1,2 @@
-class RenderPipelines
-GUI_TEXTURED =
+AMETHYST
+class SlotWidget

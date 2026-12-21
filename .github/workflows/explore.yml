@@ -26,7 +26,7 @@ jobs:
           for v in old new; do
             if [ $v = old ]; then J=$(ls /tmp/oldrepo/common/build/moddev/artifacts/vanilla-*.jar | head -1); else J=$(ls $GITHUB_WORKSPACE/common/build/moddev/artifacts/vanilla-*.jar | head -1); fi
             echo "$v $J"
-            mkdir -p /tmp/cls-$v && (cd /tmp/cls-$v && unzip -q -o $J 'net/minecraft/client/gui/*' 'net/minecraft/client/renderer/RenderPipelines*' 'net/minecraft/client/input/*' 'net/minecraft/client/*.class' 'net/minecraft/world/inventory/*' 'net/minecraft/client/color/*' 'net/minecraft/client/core/*' 'net/minecraft/world/level/block/SoundType*') || true
+            mkdir -p /tmp/cls-$v && (cd /tmp/cls-$v && unzip -q -o $J 'net/minecraft/client/gui/*' 'net/minecraft/client/renderer/RenderPipelines*' 'net/minecraft/client/input/*' 'net/minecraft/client/*.class' 'net/minecraft/world/inventory/*' 'net/minecraft/client/color/*' 'net/minecraft/client/core/*' 'net/minecraft/world/level/block/SoundType*' 'net/minecraft/world/item/DyeColor*' 'net/minecraft/network/chat/FormattedText*' 'net/minecraft/client/resources/sounds/SimpleSoundInstance*' 'net/minecraft/sounds/SoundEvents*' 'net/minecraft/client/gui/screens/recipebook/*') || true
             mkdir -p /tmp/$v && java -jar /tmp/vf.jar -log=WARN -e=$J /tmp/cls-$v /tmp/$v/ 2>&1 | tail -20 || true
             find /tmp/$v -name '*.java' | wc -l
           done
@@ -35,6 +35,8 @@ jobs:
         run: |
           cd /tmp
           diff -rq old new | grep -E 'client/gui|client/renderer/RenderPipelines|world/inventory|client/input|client/Mouse|client/registries' | head -300 || true
+          echo "=====SHOW"
+          for f in $(cat $GITHUB_WORKSPACE/.github/explore-show.txt); do echo "=====SHOWFILE $f"; cat new/$f || true; done
           echo "=====FULLDIFF"
           for f in $(cat $GITHUB_WORKSPACE/.github/explore-files.txt); do echo "=====FILE $f"; diff -u old/$f new/$f || true; done
           echo "=====GREP"
