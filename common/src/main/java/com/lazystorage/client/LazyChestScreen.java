@@ -1,6 +1,6 @@
 package com.lazystorage.client;
 
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.KeyEvent;
 import com.lazystorage.chest.FrontIcon;
@@ -171,8 +171,8 @@ public class LazyChestScreen extends AbstractContainerScreen<LazyChestMenu> {
         super.extractBackground(graphics, mouseX, mouseY, partialTick);
         // Same two-part blit as vanilla's chest screens, cut to this chest's row count.
         int topHeight = gridHeight + 17;
-        graphics.blit(RenderPipelines.GUI_TEXTURED, CHEST_BG, leftPos, topPos, 0.0F, 0.0F, imageWidth, topHeight, 256, 256);
-        graphics.blit(RenderPipelines.GUI_TEXTURED, CHEST_BG, leftPos, topPos + topHeight, 0.0F, 126.0F, imageWidth, 96, 256, 256);
+        graphics.blit(GuiPipeline.TEXTURED, CHEST_BG, leftPos, topPos, 0.0F, 0.0F, imageWidth, topHeight, 256, 256);
+        graphics.blit(GuiPipeline.TEXTURED, CHEST_BG, leftPos, topPos + topHeight, 0.0F, 126.0F, imageWidth, 96, 256, 256);
 
         // Cells past the chest's capacity (a partly used last row) blend into the panel.
         int firstIndex = menu.scrollRow() * LazyChestMenu.COLUMNS;

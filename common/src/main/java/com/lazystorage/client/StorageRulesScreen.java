@@ -1,6 +1,6 @@
 package com.lazystorage.client;
 
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.KeyEvent;
 import com.lazystorage.network.RulesActionPayload;
@@ -410,11 +410,11 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
         // generic_54 pieces: the top edge, a plain strip tiled down the editor area, then the inventory part.
         int top = panelTop();
         int bottomStart = topPos + imageHeight - 96;
-        graphics.blit(RenderPipelines.GUI_TEXTURED, CHEST_BG, leftPos, top, 0.0F, 0.0F, imageWidth, 4, 256, 256);
+        graphics.blit(GuiPipeline.TEXTURED, CHEST_BG, leftPos, top, 0.0F, 0.0F, imageWidth, 4, 256, 256);
         for (int y = top + 4; y < bottomStart; y += 12) {
-            graphics.blit(RenderPipelines.GUI_TEXTURED, CHEST_BG, leftPos, y, 0.0F, 4.0F, imageWidth, Math.min(12, bottomStart - y), 256, 256);
+            graphics.blit(GuiPipeline.TEXTURED, CHEST_BG, leftPos, y, 0.0F, 4.0F, imageWidth, Math.min(12, bottomStart - y), 256, 256);
         }
-        graphics.blit(RenderPipelines.GUI_TEXTURED, CHEST_BG, leftPos, bottomStart, 0.0F, 126.0F, imageWidth, 96, 256, 256);
+        graphics.blit(GuiPipeline.TEXTURED, CHEST_BG, leftPos, bottomStart, 0.0F, 126.0F, imageWidth, 96, 256, 256);
 
         if (filtersShown()) {
             renderGrid(graphics, mouseX, mouseY);

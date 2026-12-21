@@ -1,6 +1,6 @@
 package com.lazystorage.client;
 
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.CharacterEvent;
@@ -793,11 +793,11 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
     public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         super.extractBackground(graphics, mouseX, mouseY, partialTick);
         // Vanilla's 6-row chest background, with its row strip repeated for each grid row.
-        graphics.blit(RenderPipelines.GUI_TEXTURED, CHEST_BG, leftPos, topPos, 0.0F, 0.0F, TERMINAL_WIDTH, 17, 256, 256);
+        graphics.blit(GuiPipeline.TEXTURED, CHEST_BG, leftPos, topPos, 0.0F, 0.0F, TERMINAL_WIDTH, 17, 256, 256);
         for (int r = 0; r < gridRows; r++) {
-            graphics.blit(RenderPipelines.GUI_TEXTURED, CHEST_BG, leftPos, topPos + 17 + r * 18, 0.0F, 17.0F, TERMINAL_WIDTH, 18, 256, 256);
+            graphics.blit(GuiPipeline.TEXTURED, CHEST_BG, leftPos, topPos + 17 + r * 18, 0.0F, 17.0F, TERMINAL_WIDTH, 18, 256, 256);
         }
-        graphics.blit(RenderPipelines.GUI_TEXTURED, CHEST_BG, leftPos, topPos + gridHeight() + 17, 0.0F, 126.0F, TERMINAL_WIDTH, 96, 256, 256);
+        graphics.blit(GuiPipeline.TEXTURED, CHEST_BG, leftPos, topPos + gridHeight() + 17, 0.0F, 126.0F, TERMINAL_WIDTH, 96, 256, 256);
         renderCraftingPanel(graphics);
 
         if (managerOpen()) {

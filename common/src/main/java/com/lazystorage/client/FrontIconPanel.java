@@ -5,7 +5,7 @@ import com.lazystorage.chest.LazyChestMenu;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.Rect2i;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
@@ -67,7 +67,7 @@ final class FrontIconPanel {
         int tint = FrontIcon.lookColor(look).tint();
         for (int y = y0; y < y1; y += 16) {
             for (int x = x0; x < x1; x += 16) {
-                graphics.blit(RenderPipelines.GUI_TEXTURED, PLANKS, x, y, 0.0F, 0.0F,
+                graphics.blit(GuiPipeline.TEXTURED, PLANKS, x, y, 0.0F, 0.0F,
                         Math.min(16, x1 - x), Math.min(16, y1 - y), 16, 16, tint);
             }
         }
