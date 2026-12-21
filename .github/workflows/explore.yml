@@ -26,7 +26,7 @@ jobs:
           for v in old new; do
             if [ $v = old ]; then J=$(ls /tmp/oldrepo/common/build/moddev/artifacts/vanilla-*.jar | head -1); else J=$(ls $GITHUB_WORKSPACE/common/build/moddev/artifacts/vanilla-*.jar | head -1); fi
             echo "$v $J"
-            mkdir -p /tmp/cls-$v && (cd /tmp/cls-$v && unzip -q -o $J 'net/minecraft/client/gui/*' 'net/minecraft/client/renderer/RenderPipelines*' 'net/minecraft/client/input/*' 'net/minecraft/client/*.class' 'net/minecraft/world/inventory/*' 'net/minecraft/client/color/*' 'net/minecraft/client/core/*' 'net/minecraft/world/level/block/SoundType*' 'net/minecraft/world/item/DyeColor*' 'net/minecraft/network/chat/FormattedText*' 'net/minecraft/client/resources/sounds/SimpleSoundInstance*' 'net/minecraft/sounds/SoundEvents*' 'net/minecraft/client/gui/screens/recipebook/*') || true
+            mkdir -p /tmp/cls-$v && (cd /tmp/cls-$v && unzip -q -o $J 'net/minecraft/client/gui/*' 'net/minecraft/client/renderer/RenderPipelines*' 'net/minecraft/client/input/*' 'net/minecraft/client/*.class' 'net/minecraft/world/inventory/*' 'net/minecraft/client/color/*' 'net/minecraft/client/core/*' 'net/minecraft/world/level/block/SoundType*' 'net/minecraft/world/item/DyeColor*' 'net/minecraft/network/chat/FormattedText*' 'net/minecraft/client/resources/sounds/SimpleSoundInstance*' 'net/minecraft/sounds/*' 'net/minecraft/world/item/*' 'net/minecraft/util/ARGB*' 'net/minecraft/client/gui/screens/recipebook/*') || true
             mkdir -p /tmp/$v && java -jar /tmp/vf.jar -log=WARN -e=$J /tmp/cls-$v /tmp/$v/ 2>&1 | tail -20 || true
             find /tmp/$v -name '*.java' | wc -l
           done
@@ -44,4 +44,5 @@ jobs:
           cd new; while IFS= read -r p; do echo "=====GREP $p"; grep -rn -- "$p" net com | head -40; done < $GITHUB_WORKSPACE/.github/explore-grep.txt || true
       - name: Compile errors
         run: |
-          ./gradlew build --continue --console=plain -x test 2>&1 | grep -E 'error:|What went wrong' -A3 | head -1500 || true
+          echo "allprojects { tasks.withType(JavaCompile).configureEach { options.compilerArgs += ['-Xmaxerrs', '2000'] } }" > /tmp/init.gradle
+          ./gradlew --init-script /tmp/init.gradle build --continue --console=plain -x test 2>&1 | grep -E 'error:|What went wrong' -A4 | head -2500 || true

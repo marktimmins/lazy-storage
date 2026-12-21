@@ -337,8 +337,10 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
     }
 
     @Override
-    protected void extractSlots(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        super.extractSlots(graphics, mouseX, mouseY);
+    protected void extractSlots(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        super.extractSlots(graphics);
         recipeBook.extractGhostRecipe(graphics, true);
     }
 
@@ -402,7 +404,7 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
     private void drawKeyboardIcon(GuiGraphicsExtractor graphics) {
         int x = searchModeButton.getX() + (searchModeButton.getWidth() - 7) / 2;
         int y = searchModeButton.getY() + (searchModeButton.getHeight() - 5) / 2;
-        int body = searchModeButton.isHoveredOrFocused() ? 0xFFFFFFA0 : 0xFFE0E0E0;
+        int body = searchModeButton.isHighlighted() ? 0xFFFFFFA0 : 0xFFE0E0E0;
         int key = 0xFF404040;
         graphics.fill(x, y, x + 7, y + 5, body);
         for (int col = 0; col < 3; col++) {
@@ -425,8 +427,8 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
         for (int i = 0; i < tabButtons.size(); i++) {
             tabButtons.get(i).active = i != open.ordinal(); // the open tab is shown pressed (inactive)
         }
-        sortButton.visible = open != Tab.MANAGER && open != Tab.SMELTERS;
-        allSectionsButton.visible = groupsOpen();
+        sortButton.setVisible(open != Tab.MANAGER && open != Tab.SMELTERS);
+        allSectionsButton.setVisible(groupsOpen());
         send(open.action, ItemStack.EMPTY);
     }
 
@@ -655,7 +657,9 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
     // ---- rendering --------------------------------------------------------------------------------------------
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         int progress = menu.sortProgress();
         sortAllButton.active = progress < 0;
         sortAllButton.setTooltip(Tooltip.create(progress < 0
@@ -664,11 +668,11 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
                 : Component.translatable("lazystorage.gui.sort_all.running", progress)));
         if (recipeBook.isVisible() && widthTooNarrow) {
             extractTransparentBackground(graphics); // not extractBackground: that draws the terminal too
-            recipeBook.extractRenderState(graphics, mouseX, mouseY, partialTick);
+            recipeBook.extractRenderState(graphics);
         } else {
-            super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+            super.extractRenderState(graphics);
             graphics.nextStratum();
-            recipeBook.extractRenderState(graphics, mouseX, mouseY, partialTick);
+            recipeBook.extractRenderState(graphics);
             if (ClientConfig.terminalSearchAutofocus()) {
                 drawKeyboardIcon(graphics);
             }
@@ -727,7 +731,7 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
     private void drawClearIcon(GuiGraphicsExtractor graphics) {
         int x = clearButton.getX() + 3;
         int y = clearButton.getY() + 3;
-        int color = clearButton.isHoveredOrFocused() ? 0xFFFFFFA0 : 0xFFE0E0E0;
+        int color = clearButton.isHighlighted() ? 0xFFFFFFA0 : 0xFFE0E0E0;
         for (int i = 0; i < 5; i++) {
             graphics.fill(x + i, y + i, x + i + 1, y + i + 1, color);
             graphics.fill(x + 4 - i, y + i, x + 5 - i, y + i + 1, color);
@@ -790,8 +794,10 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractBackground(graphics, mouseX, mouseY, partialTick);
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        super.extractBackground(graphics);
         // Vanilla's 6-row chest background, with its row strip repeated for each grid row.
         graphics.blit(GuiPipeline.TEXTURED, CHEST_BG, leftPos, topPos, 0.0F, 0.0F, TERMINAL_WIDTH, 17, 256, 256);
         for (int r = 0; r < gridRows; r++) {
@@ -902,7 +908,7 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
         boolean collapse = anySectionOpen();
         allSectionsButton.setTooltip(Tooltip.create(Component.translatable(
                 collapse ? "lazystorage.gui.group.collapse_all.button" : "lazystorage.gui.group.expand_all.button")));
-        int c = allSectionsButton.isHoveredOrFocused() ? 0xFFFFFFA0 : 0xFFE0E0E0;
+        int c = allSectionsButton.isHighlighted() ? 0xFFFFFFA0 : 0xFFE0E0E0;
         int x = allSectionsButton.getX() + 2;
         int y = allSectionsButton.getY() + 3;
         for (int chevron = 0; chevron < 2; chevron++) {
@@ -928,7 +934,9 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         // No title: the search box takes the title row.
         graphics.text(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, 0xFF404040, false);
         graphics.text(font, Component.translatable("lazystorage.gui.crafting"), PANEL_LEFT + 7, 6, 0xFF404040, false);
@@ -984,7 +992,7 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
 
         int x = depositButton.getX() + 2;
         int y = depositButton.getY() + 2;
-        int c = depositButton.isHoveredOrFocused() ? hover : idle;
+        int c = depositButton.isHighlighted() ? hover : idle;
         // An arrow up out of a tray: from the inventory (below) into the network (above).
         graphics.fill(x + 3, y, x + 4, y + 5, c);
         graphics.fill(x + 2, y + 1, x + 5, y + 2, c);
@@ -996,14 +1004,14 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
 
         x = onlyStoredButton.getX() + 2;
         y = onlyStoredButton.getY() + 2;
-        c = ClientConfig.depositOnlyStored() ? 0xFF55FF55 : onlyStoredButton.isHoveredOrFocused() ? hover : 0xFF8A8A8A;
+        c = ClientConfig.depositOnlyStored() ? 0xFF55FF55 : onlyStoredButton.isHighlighted() ? hover : 0xFF8A8A8A;
         graphics.fill(x, y, x + 7, y + 1, c);
         graphics.fill(x + 1, y + 1, x + 6, y + 2, c);
         graphics.fill(x + 2, y + 2, x + 5, y + 3, c);
         graphics.fill(x + 3, y + 3, x + 4, y + 6, c);
 
         TopButtons.drawSortIcon(graphics, sortAllButton, progress >= 0);
-        if (allSectionsButton.visible) {
+        if (allSectionsButton.isVisible()) {
             drawAllSectionsIcon(graphics);
         }
         if (progress >= 0) {

@@ -1,2 +1,4 @@
-AMETHYST
-class SlotWidget
+getTextureDiffuseColor
+textureDiffuse
+DiffuseColor
+class BlockSoundCollection

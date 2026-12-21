@@ -1,8 +1,2 @@
-net/minecraft/world/inventory/Slot.java
-net/minecraft/client/gui/screens/recipebook/RecipeBookComponent.java
-net/minecraft/client/gui/components/ContainerObjectSelectionList.java
-net/minecraft/client/gui/components/AbstractSelectionList.java
-net/minecraft/client/gui/narration/NarratableEntry.java
-net/minecraft/client/resources/sounds/SimpleSoundInstance.java
-net/minecraft/world/item/DyeColor.java
-net/minecraft/client/gui/screens/inventory/AbstractRecipeBookScreen.java
+net/minecraft/client/gui/components/Tooltip.java
+net/minecraft/client/gui/components/EditBox.java

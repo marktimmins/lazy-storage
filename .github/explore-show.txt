@@ -1,3 +1,5 @@
-net/minecraft/client/gui/screens/inventory/AbstractContainerScreen.java
-net/minecraft/client/gui/components/AbstractWidget.java
-net/minecraft/network/chat/FormattedText.java
+net/minecraft/client/gui/screens/recipebook/RecipeBookComponent.java
+net/minecraft/client/gui/screens/inventory/AbstractRecipeBookScreen.java
+net/minecraft/client/gui/screens/recipebook/CraftingRecipeBookComponent.java
+net/minecraft/sounds/BlockSoundCollection.java
+net/minecraft/world/item/DyeColor.java
