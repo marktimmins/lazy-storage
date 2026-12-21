@@ -1,0 +1,38 @@
+name: Explore (temporary, port helper)
+on:
+  push:
+    branches: [claude/project-thread-ntc61i]
+permissions:
+  contents: read
+jobs:
+  explore:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v5
+      - run: chmod +x gradlew
+      - name: Old sources (26.3)
+        run: |
+          ./gradlew -Pneo_form_version=26.3-1 -Pminecraft_version=26.3 :common:createMinecraftArtifacts --console=plain -q || true
+          mkdir -p /tmp/old && cd /tmp/old && unzip -q -o $GITHUB_WORKSPACE/common/build/moddev/artifacts/vanilla-*-sources.jar
+      - name: New sources
+        run: |
+          rm -rf common/build/moddev/artifacts
+          ./gradlew :common:createMinecraftArtifacts --console=plain -q || true
+          mkdir -p /tmp/new && cd /tmp/new && unzip -q -o $GITHUB_WORKSPACE/common/build/moddev/artifacts/vanilla-*-sources.jar
+      - name: Diff
+        run: |
+          cd /tmp
+          diff -rq old new | grep -E 'client/gui|client/renderer|world/inventory|client/input|client/Mouse|client/KeyMapping' || true
+          echo "=====FULLDIFF"
+          for f in $(cat $GITHUB_WORKSPACE/.github/explore-files.txt); do echo "=====FILE $f"; diff -u old/$f new/$f || true; done
+          echo "=====SHOW"
+          for f in $(cat $GITHUB_WORKSPACE/.github/explore-show.txt 2>/dev/null); do echo "=====SHOWFILE $f"; cat new/$f || true; done
+          echo "=====GREP"
+          cd new; while IFS= read -r p; do echo "=====GREP $p"; grep -rn -- "$p" net | head -40; done < $GITHUB_WORKSPACE/.github/explore-grep.txt || true
+      - name: Compile errors
+        run: ./gradlew build --continue --console=plain -x test 2>&1 | grep -E 'error:|warning: \[removal\]' -A2 | head -800 || true

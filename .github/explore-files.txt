@@ -1,0 +1,8 @@
+net/minecraft/client/gui/GuiGraphicsExtractor.java
+net/minecraft/client/gui/screens/Screen.java
+net/minecraft/client/gui/screens/inventory/AbstractContainerScreen.java
+net/minecraft/client/gui/components/AbstractWidget.java
+net/minecraft/client/gui/components/Renderable.java
+net/minecraft/client/gui/components/Button.java
+net/minecraft/client/gui/components/EditBox.java
+net/minecraft/client/gui/components/AbstractButton.java
