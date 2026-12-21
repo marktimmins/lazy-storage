@@ -37,6 +37,7 @@ jobs:
           diff -rq old new | grep -E 'client/gui|client/renderer/RenderPipelines|world/inventory|client/input|client/Mouse|client/registries' | head -300 || true
           echo "=====SHOW"
           for f in $(cat $GITHUB_WORKSPACE/.github/explore-show.txt); do echo "=====SHOWFILE $f"; cat new/$f || true; done
+          for f in $(find new -name 'SlotWidget*.java' -o -name 'SlotGroup*.java'); do echo "=====SHOWFILE $f"; cat $f; done
           echo "=====FULLDIFF"
           for f in $(cat $GITHUB_WORKSPACE/.github/explore-files.txt); do echo "=====FILE $f"; diff -u old/$f new/$f || true; done
           echo "=====GREP"
