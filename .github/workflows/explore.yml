@@ -9,45 +9,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 25
       - uses: gradle/actions/setup-gradle@v5
       - run: chmod +x gradlew
-      - name: Jars
+      - name: Versions
         run: |
-          git worktree add /tmp/oldrepo 1726308
-          (cd /tmp/oldrepo && chmod +x gradlew && ./gradlew :common:createMinecraftArtifacts --console=plain -q) || true
           ./gradlew :common:createMinecraftArtifacts --console=plain -q || true
-          curl -sSL -o /tmp/vf.jar https://repo1.maven.org/maven2/org/vineflower/vineflower/1.11.1/vineflower-1.11.1.jar
-          for v in old new; do
-            if [ $v = old ]; then J=$(ls /tmp/oldrepo/common/build/moddev/artifacts/vanilla-*.jar | head -1); else J=$(ls $GITHUB_WORKSPACE/common/build/moddev/artifacts/vanilla-*.jar | head -1); fi
-            echo "$v $J"
-            mkdir -p /tmp/cls-$v && (cd /tmp/cls-$v && unzip -q -o $J 'net/minecraft/client/gui/*' 'net/minecraft/client/renderer/RenderPipelines*' 'net/minecraft/client/input/*' 'net/minecraft/client/*.class' 'net/minecraft/world/inventory/*' 'net/minecraft/client/color/*' 'net/minecraft/client/core/*' 'net/minecraft/world/level/block/SoundType*' 'net/minecraft/world/item/DyeColor*' 'net/minecraft/network/chat/FormattedText*' 'net/minecraft/client/resources/sounds/SimpleSoundInstance*' 'net/minecraft/sounds/*' 'net/minecraft/world/item/*' 'net/minecraft/util/ARGB*' 'net/minecraft/client/gui/screens/recipebook/*') || true
-            mkdir -p /tmp/$v && java -jar /tmp/vf.jar -log=WARN -e=$J /tmp/cls-$v /tmp/$v/ 2>&1 | tail -20 || true
-            find /tmp/$v -name '*.java' | wc -l
-          done
-          ls /tmp/new | head
-      - name: Whole-jar greps
-        run: |
-          mkdir -p /tmp/all && cd /tmp/all && unzip -q -o $(ls $GITHUB_WORKSPACE/common/build/moddev/artifacts/vanilla-*.jar | head -1) '*.class' || true
-          for p in TextureDiffuse DiffuseColor BlockSoundCollection; do echo "=====JARGREP $p"; grep -rl "$p" /tmp/all | head -20; done
-          for c in net/minecraft/sounds/BlockSoundCollection net/minecraft/world/level/block/sounds/BlockSoundCollection; do [ -f /tmp/all/$c.class ] && javap -public -cp /tmp/all ${c//\//.}; done || true
-      - name: Diff
-        run: |
-          cd /tmp
-          diff -rq old new | grep -E 'client/gui|client/renderer/RenderPipelines|world/inventory|client/input|client/Mouse|client/registries' | head -300 || true
-          echo "=====SHOW"
-          for f in $(cat $GITHUB_WORKSPACE/.github/explore-show.txt); do echo "=====SHOWFILE $f"; cat new/$f || true; done
-          for f in $(find new -name 'SlotWidget*.java' -o -name 'SlotGroup*.java'); do echo "=====SHOWFILE $f"; cat $f; done
-          echo "=====FULLDIFF"
-          for f in $(cat $GITHUB_WORKSPACE/.github/explore-files.txt); do echo "=====FILE $f"; diff -u old/$f new/$f || true; done
-          echo "=====GREP"
-          cd new; while IFS= read -r p; do echo "=====GREP $p"; grep -rn -- "$p" net com | head -40; done < $GITHUB_WORKSPACE/.github/explore-grep.txt || true
-      - name: Compile errors
-        run: |
-          echo "allprojects { tasks.withType(JavaCompile).configureEach { options.compilerArgs += ['-Xmaxerrs', '2000'] } }" > /tmp/init.gradle
-          ./gradlew --init-script /tmp/init.gradle build --continue --console=plain -x test 2>&1 | grep -E 'error:|What went wrong' -A4 | head -2500 || true
+          J=$(ls common/build/moddev/artifacts/vanilla-*.jar | head -1)
+          echo "=====VERSION"; unzip -p $J version.json || true
+          find ~/.gradle/caches -name 'client*.jar' -path '*26.4*' | head -3
+          for j in $(find ~/.gradle/caches -name '*.jar' -path '*26.4*' | head -20); do unzip -l $j 2>/dev/null | grep -q version.json && { echo "=====IN $j"; unzip -p $j version.json; }; done || true
