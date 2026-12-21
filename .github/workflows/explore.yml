@@ -35,4 +35,5 @@ jobs:
           echo "=====GREP"
           cd new; while IFS= read -r p; do echo "=====GREP $p"; grep -rn -- "$p" net | head -40; done < $GITHUB_WORKSPACE/.github/explore-grep.txt || true
       - name: Compile errors
-        run: ./gradlew build --continue --console=plain -x test 2>&1 | grep -E 'error:|warning: \[removal\]' -A2 | head -800 || true
+        run: |
+          ./gradlew build --continue --console=plain -x test 2>&1 | grep -E 'error:|warning: \[removal\]' -A2 | head -800 || true
