@@ -35,6 +35,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
@@ -779,9 +780,10 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
             return;
         }
         if (searchBox.isMouseOver(mouseX, mouseY) && !managerOpen()) {
-            graphics.setComponentTooltipForNextFrame(font, List.of(
-                    Component.translatable("lazystorage.gui.search.summary", menu.clientContents().size(), menu.clientChestCount()),
-                    Component.translatable("lazystorage.gui.search.help").withStyle(ChatFormatting.GRAY)), mouseX, mouseY);
+            List<FormattedCharSequence> lines = new ArrayList<>();
+            lines.add(Component.translatable("lazystorage.gui.search.summary", menu.clientContents().size(), menu.clientChestCount()).getVisualOrderText());
+            lines.addAll(font.split(Component.translatable("lazystorage.gui.search.help").withStyle(ChatFormatting.GRAY), 200));
+            graphics.setTooltipForNextFrame(font, lines, mouseX, mouseY);
             return;
         }
 
@@ -878,7 +880,7 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
             graphics.fill(left, top, left + ROW_WIDTH, top + gridHeight(), 0xFF8B8B8B);
             Component empty = Component.translatable(!searchBox.getValue().isEmpty() ? "lazystorage.gui.group.no_match"
                     : tab == Tab.CHESTS ? "lazystorage.gui.group.no_chests" : "lazystorage.gui.group.empty");
-            List<net.minecraft.util.FormattedCharSequence> lines = font.split(empty, ROW_WIDTH - 10);
+            List<FormattedCharSequence> lines = font.split(empty, ROW_WIDTH - 10);
             for (int i = 0; i < lines.size(); i++) {
                 graphics.text(font, lines.get(i), left + 5, top + 6 + i * font.lineHeight, 0xFFFFFFFF, false);
             }
@@ -1352,7 +1354,7 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
         if (view.isEmpty()) {
             Component empty = Component.translatable(!searchBox.getValue().isEmpty() ? "lazystorage.gui.manager.no_match"
                     : smeltersOpen() ? "lazystorage.gui.smelters.empty" : "lazystorage.gui.manager.empty");
-            List<net.minecraft.util.FormattedCharSequence> lines = font.split(empty, ROW_WIDTH - 10);
+            List<FormattedCharSequence> lines = font.split(empty, ROW_WIDTH - 10);
             for (int i = 0; i < lines.size(); i++) {
                 graphics.text(font, lines.get(i), left + 5, top + 6 + i * font.lineHeight, 0xFFFFFFFF, false);
             }
