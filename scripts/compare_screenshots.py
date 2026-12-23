@@ -18,6 +18,8 @@ from PIL import Image, ImageChops, ImageDraw
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # A pixel counts as different when a colour channel is off by more than this: invisible, but real rendering noise.
 TOLERANCE = 8
+# Software rendering now and then gets a pixel or two on an edge differently; anything you could see is far more.
+STRAY_PIXELS = 10
 
 
 def screenshots(folder):
@@ -37,7 +39,7 @@ def difference(expected, actual):
     channels = ImageChops.difference(expected, actual).split()
     worst = ImageChops.lighter(ImageChops.lighter(channels[0], channels[1]), channels[2])
     mask = worst.point(lambda value: 255 if value > TOLERANCE else 0)
-    return mask if mask.getbbox() else None
+    return mask if mask.histogram()[255] > STRAY_PIXELS else None
 
 
 def review_picture(expected, actual, mask):

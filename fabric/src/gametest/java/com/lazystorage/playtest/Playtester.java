@@ -11,6 +11,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContex
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -491,8 +492,29 @@ final class Playtester {
         check(expected.equals(actual), what + ": expected " + expected + " but was " + actual);
     }
 
+    /**
+     * Takes a screenshot that comes out the same on every run, to compare with the approved one: pop-ups and chat are
+     * cleared, everything that fades or eases (messages over the hotbar, the camera after sneaking) has settled, and the
+     * text cursor doesn't blink.
+     */
     void screenshot(String name) {
+        boolean inWorld = context.computeOnClient(client -> client.gui.screen() == null);
+        EditBox typingIn = context.computeOnClient(client -> client.gui.screen() != null
+                && client.gui.screen().getFocused() instanceof EditBox box && box.isFocused() ? box : null);
+        if (typingIn != null) {
+            context.runOnClient(client -> typingIn.setFocused(false));
+        }
+        for (int tick = 0; tick < (inWorld ? 70 : 25); tick++) {
+            context.runOnClient(client -> {
+                client.gui.toastManager().clear();
+                client.gui.hud.getChat().clearMessages(false);
+            });
+            context.waitTick();
+        }
         context.takeScreenshot(name);
+        if (typingIn != null) {
+            context.runOnClient(client -> typingIn.setFocused(true));
+        }
     }
 
     private static String screenName(Minecraft client) {

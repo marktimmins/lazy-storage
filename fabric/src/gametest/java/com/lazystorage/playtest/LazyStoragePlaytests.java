@@ -87,7 +87,10 @@ public final class LazyStoragePlaytests implements FabricClientGameTest {
         String only = System.getProperty("lazystorage.playtest", "");
         check(only.isEmpty() || PLAYTESTS.containsKey(only), "No playtest called " + only + ", pick one of " + PLAYTESTS.keySet());
         List<String> failures = new ArrayList<>();
-        context.runOnClient(client -> client.options.guiScale().set(2)); // everything fits, toasts stay clear of the panels
+        context.runOnClient(client -> {
+            client.options.guiScale().set(2); // everything fits
+            client.options.glintSpeed().set(0.0); // the wand's shimmer would differ in every screenshot
+        });
         try (TestSingleplayerContext world = context.worldBuilder().create()) {
             world.getConnection().waitForChunksRender();
             Playtester player = new Playtester(context, world);
@@ -138,14 +141,13 @@ public final class LazyStoragePlaytests implements FabricClientGameTest {
             for (int i = 0; i < looks; i++) {
                 int tier = i - ChestColor.values().length;
                 BlockState state = ModRegistry.LAZY_CHEST.defaultBlockState();
-                level.setBlockAndUpdate(player.at(i % 9 - 4, i / 9, 4), tier < 0
+                level.setBlockAndUpdate(player.at(i % 9 - 4, i / 9, 5), tier < 0
                         ? state.setValue(LazyChestBlock.COLOR, ChestColor.values()[i])
                         : state.setValue(LazyChestBlock.TIER, tier));
             }
             return null;
         });
         player.sync();
-        player.context.waitTicks(5);
         player.screenshot("chest_colours_and_tiers");
 
         BlockPos pos = player.at(0, 1, 2);
@@ -155,7 +157,6 @@ public final class LazyStoragePlaytests implements FabricClientGameTest {
             return chest.insertIntoGroup(0, new ItemStack(Items.DIAMOND, 7));
         });
         player.sync();
-        player.context.waitTicks(10);
         player.screenshot("chest_front");
     }
 
@@ -374,7 +375,6 @@ public final class LazyStoragePlaytests implements FabricClientGameTest {
         check(wand.has(ModRegistry.LINKED_CONTROLLER), "the wand remembers the controller");
         player.useOn(chest, wand);
         check(player.onController(controller, c -> c.isLinked(chest)), "the wand linked the chest");
-        player.context.waitTicks(12);
         player.screenshot("wand_outlines");
     }
 

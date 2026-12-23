@@ -71,31 +71,16 @@ jobs:
       - name: Playtests (Fabric client)
         if: steps.props.outputs.found
         run: chmod +x gradlew && ./gradlew :fabric:runClientGameTest --console=plain
-      - name: TEMP names and noise
-        if: always()
+      - name: TEMP repeat
         run: |
           sudo apt-get install -y python3-pil > /dev/null
-          J=$(ls common/build/moddev/artifacts/vanilla-*.jar | grep -v sources | head -1)
-          jp() { javap -p -constants -cp "$J" "$1" 2>&1 | grep -iE "$2" | sed "s/^/[names] $(basename ${1//.//}) /"; }
-          jp net.minecraft.client.gui.Gui 'toast|hud|\(\)'
-          for c in $(unzip -l "$J" | grep -oE 'net/minecraft/client/gui/components/(toasts/ToastManager|ChatComponent|toasts/Toast.?Component).class'); do jp "$(echo ${c%.class} | tr / .)" 'public'; done
-          jp net.minecraft.client.gui.components.EditBox 'blink|cursor|focusedTime'
-          jp net.minecraft.client.Options 'glint|toast|notif|anim|bob'
-          for c in $(unzip -l "$J" | grep -oE 'net/minecraft/[A-Za-z/]*/GameRules.class'); do jp "$(echo ${c%.class} | tr / .)" 'static final'; done
-          S=fabric/build/run/clientGameTest/screenshots
-          cp -r $S /tmp/run1
-          ./gradlew :fabric:runClientGameTest --console=plain > /tmp/log2 2>&1 || true
-          python3 scripts/compare_screenshots.py --expected /tmp/run1 | sed "s/^/[compare] run2 /" || true
-          python3 - <<'P'
-          import glob,base64,io,os
-          from PIL import Image
-          for f in sorted(glob.glob('fabric/build/screenshot-review/*.png')):
-              b=io.BytesIO(); im=Image.open(f); im.resize((im.width//2,im.height//2)).save(b,'JPEG',quality=60)
-              print('[img]',os.path.basename(f)[:-4],base64.b64encode(b.getvalue()).decode())
-          for f in sorted(glob.glob('fabric/build/run/clientGameTest/screenshots/*.png')):
-              b=io.BytesIO(); Image.open(f).convert('RGB').resize((640,360)).save(b,'JPEG',quality=70)
-              print('[img]','all_'+os.path.basename(f)[:-4],base64.b64encode(b.getvalue()).decode())
-          P
+          python3 scripts/compare_screenshots.py --hashes | sed 's/^/[hash] /'
+          cp -r fabric/build/run/clientGameTest/screenshots /tmp/run1
+          for n in 2 3; do
+            ./gradlew :fabric:runClientGameTest --console=plain > /tmp/log$n 2>&1 || true
+            grep -E 'playtest\] FAIL' /tmp/log$n || true
+            python3 scripts/compare_screenshots.py --expected /tmp/run1 | sed "s/^/[compare] run$n /" || true
+          done
       - uses: actions/upload-artifact@v7
         if: always() && steps.props.outputs.found
         with:
