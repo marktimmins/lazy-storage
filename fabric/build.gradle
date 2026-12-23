@@ -77,7 +77,7 @@ loom {
 }
 
 // Automated playtests (src/gametest): a real client clicks through the mod. ./gradlew :fabric:runClientGameTest
-// One playtest: -Pplaytest=chestTabs. On OpenGL instead of the default Vulkan: -Pplaytest_backend=opengl
+// One playtest: -Pplaytest=chestTabs.
 fabricApi {
     configureTests {
         createSourceSet = true
@@ -91,16 +91,6 @@ loom.runs.named('clientGameTest') {
     // The window's real size. Never TestInput.resizeWindow: it only fakes a size, and drawing a faked size into a
     // smaller real window can crash the graphics driver on Vulkan.
     programArgs('--width', '1280', '--height', '720')
-}
-def playtestBackend = project.findProperty('playtest_backend')
-if (playtestBackend) {
-    def playtestOptions = file('build/run/clientGameTest/options.txt')
-    tasks.named('runClientGameTest') {
-        doFirst { // the run directory was just cleared
-            playtestOptions.parentFile.mkdirs()
-            playtestOptions.text = "version:5141\npreferredGraphicsBackend:\"${playtestBackend}\"\n"
-        }
-    }
 }
 
 // Implement mcgradleconventions loader attribute

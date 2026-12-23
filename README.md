@@ -71,7 +71,6 @@ plays by itself (it ignores your mouse and keyboard, so you can keep working). G
 ```powershell
 ./gradlew :fabric:runClientGameTest
 ./gradlew :fabric:runClientGameTest -Pplaytest=chestTabs   # just one
-./gradlew :fabric:runClientGameTest -Pplaytest_backend=opengl   # if Vulkan gives trouble
 ```
 
 Screenshots are saved in `fabric/build/run/clientGameTest/screenshots`.

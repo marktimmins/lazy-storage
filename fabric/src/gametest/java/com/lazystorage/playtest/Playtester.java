@@ -17,11 +17,14 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.inventory.RecipeBookMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -33,6 +36,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.function.BiFunction;
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
@@ -290,6 +294,28 @@ final class Playtester {
         click(centre[0], centre[1], LEFT);
     }
 
+    /** Clicks a button or text box by its name's translation key. */
+    void clickWidget(String key) {
+        String name = Component.translatable(key).getString();
+        int[] centre = onScreen(screen -> {
+            for (GuiEventListener child : screen.children()) {
+                if (child instanceof AbstractWidget widget && widget.isVisible() && widget.getMessage().getString().equals(name)) {
+                    return new int[]{widget.getX() + widget.getWidth() / 2, widget.getY() + widget.getHeight() / 2};
+                }
+            }
+            throw new AssertionError("Nothing called \"" + name + "\" on " + screen.getClass().getSimpleName());
+        });
+        click(centre[0], centre[1], LEFT);
+    }
+
+    int panelHeight() {
+        return onScreen(screen -> field(screen, "imageHeight"));
+    }
+
+    boolean isRecipeBookOpen() {
+        return onScreen(screen -> Minecraft.getInstance().player.getRecipeBook().isOpen(((RecipeBookMenu) screen.getMenu()).getRecipeBookType()));
+    }
+
     /** The open tab is the one that can't be clicked. */
     boolean isTabOpen(int index) {
         return onScreen(screen -> !tabs(screen).get(index).active);
@@ -405,6 +431,15 @@ final class Playtester {
         return context.computeOnClient(client -> findCell(client, item) != null);
     }
 
+    /** The item in a cell of the terminal's grid, counted from the top left. */
+    Item terminalItem(int cell) {
+        return onScreen(screen -> {
+            ItemStack shown = ((ControllerScreen) screen).networkStackAt(
+                    field(screen, "leftPos") + 16 + cell % 9 * 18, field(screen, "topPos") + 26 + cell / 9 * 18);
+            return shown == null ? Items.AIR : shown.getItem();
+        });
+    }
+
     private static int[] findCell(Minecraft client, Item item) {
         if (!(client.gui.screen() instanceof ControllerScreen screen)) {
             throw new AssertionError("Expected the terminal but found " + screenName(client));
@@ -429,9 +464,15 @@ final class Playtester {
         context.waitTick();
     }
 
+    /** Waits for something on the client. */
     void waitUntil(Predicate<Minecraft> condition, String what) {
+        waitFor(() -> context.computeOnClient(condition::test), what);
+    }
+
+    /** Waits for something checked from the test itself, e.g. what a chest on the server holds. */
+    void waitFor(BooleanSupplier condition, String what) {
         for (int tick = 0; tick < TIMEOUT; tick++) {
-            if (context.computeOnClient(condition::test)) {
+            if (condition.getAsBoolean()) {
                 return;
             }
             context.waitTick();

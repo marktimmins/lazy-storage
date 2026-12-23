@@ -2,29 +2,38 @@ package com.lazystorage.playtest;
 
 import com.lazystorage.block.LazyChestBlock;
 import com.lazystorage.chest.ChestColor;
+import com.lazystorage.chest.LazyChestBlockEntity;
 import com.lazystorage.chest.LazyChestMenu;
 import com.lazystorage.chest.SortRule;
 import com.lazystorage.client.ControllerScreen;
 import com.lazystorage.client.LazyChestScreen;
+import com.lazystorage.client.LazyConfigScreen;
 import com.lazystorage.client.StorageRulesScreen;
+import com.lazystorage.config.ServerConfig;
 import com.lazystorage.registry.ModRegistry;
+import com.lazystorage.routing.FilterEntry;
 import com.lazystorage.routing.StorageRole;
 import com.lazystorage.storage.ControllerMenu;
+import com.lazystorage.storage.StorageControllerBlockEntity;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.Consumer;
 
@@ -49,18 +58,27 @@ public final class LazyStoragePlaytests implements FabricClientGameTest {
 
     static {
         PLAYTESTS.put("placeBlocks", LazyStoragePlaytests::placeBlocks);
+        PLAYTESTS.put("chestLooks", LazyStoragePlaytests::chestLooks);
+        PLAYTESTS.put("configScreen", LazyStoragePlaytests::configScreen);
         PLAYTESTS.put("chestTabs", LazyStoragePlaytests::chestTabs);
         PLAYTESTS.put("chestMoveItems", LazyStoragePlaytests::chestMoveItems);
         PLAYTESTS.put("chestSortAndRename", LazyStoragePlaytests::chestSortAndRename);
         PLAYTESTS.put("chestUpgrades", LazyStoragePlaytests::chestUpgrades);
         PLAYTESTS.put("chestScroll", LazyStoragePlaytests::chestScroll);
         PLAYTESTS.put("rulesAddFilter", LazyStoragePlaytests::rulesAddFilter);
+        PLAYTESTS.put("rulesRoles", LazyStoragePlaytests::rulesRoles);
+        PLAYTESTS.put("rulesTypeFilter", LazyStoragePlaytests::rulesTypeFilter);
         PLAYTESTS.put("connectorRules", LazyStoragePlaytests::connectorRules);
         PLAYTESTS.put("wandLinksChest", LazyStoragePlaytests::wandLinksChest);
         PLAYTESTS.put("terminalMoveItems", LazyStoragePlaytests::terminalMoveItems);
         PLAYTESTS.put("terminalTabs", LazyStoragePlaytests::terminalTabs);
         PLAYTESTS.put("terminalSearch", LazyStoragePlaytests::terminalSearch);
         PLAYTESTS.put("terminalCrafting", LazyStoragePlaytests::terminalCrafting);
+        PLAYTESTS.put("terminalRecipeBook", LazyStoragePlaytests::terminalRecipeBook);
+        PLAYTESTS.put("terminalDeposit", LazyStoragePlaytests::terminalDeposit);
+        PLAYTESTS.put("terminalSortAll", LazyStoragePlaytests::terminalSortAll);
+        PLAYTESTS.put("terminalViewOrder", LazyStoragePlaytests::terminalViewOrder);
+        PLAYTESTS.put("connectedVanillaChest", LazyStoragePlaytests::connectedVanillaChest);
         PLAYTESTS.put("chestManagerOpensRules", LazyStoragePlaytests::chestManagerOpensRules);
     }
 
@@ -111,6 +129,41 @@ public final class LazyStoragePlaytests implements FabricClientGameTest {
         check(player.onServer((level, p) -> level.getBlockState(connector).is(ModRegistry.STORAGE_CONNECTOR)),
                 "the connector was not placed against the chest");
         player.screenshot("blocks");
+    }
+
+    /** Every chest colour and stack tier, and a chest's icon and label. */
+    private static void chestLooks(Playtester player) {
+        int looks = ChestColor.values().length + ServerConfig.STACK_TIERS;
+        player.onServer((level, p) -> {
+            for (int i = 0; i < looks; i++) {
+                int tier = i - ChestColor.values().length;
+                BlockState state = ModRegistry.LAZY_CHEST.defaultBlockState();
+                level.setBlockAndUpdate(player.at(i % 9 - 4, i / 9, 4), tier < 0
+                        ? state.setValue(LazyChestBlock.COLOR, ChestColor.values()[i])
+                        : state.setValue(LazyChestBlock.TIER, tier));
+            }
+            return null;
+        });
+        player.sync();
+        player.context.waitTicks(5);
+        player.screenshot("chest_colours_and_tiers");
+
+        BlockPos pos = player.at(0, 1, 2);
+        player.setBlock(pos, ModRegistry.LAZY_CHEST);
+        player.onChest(pos, chest -> {
+            chest.setLabel(Component.literal("Gems"));
+            return chest.insertIntoGroup(0, new ItemStack(Items.DIAMOND, 7));
+        });
+        player.sync();
+        player.context.waitTicks(10);
+        player.screenshot("chest_front");
+    }
+
+    /** The balance settings. */
+    private static void configScreen(Playtester player) {
+        player.context.setScreen(() -> new LazyConfigScreen(null));
+        player.expectScreen(LazyConfigScreen.class);
+        player.screenshot("config");
     }
 
     // ---- Lazy Chest -------------------------------------------------------------------------------------------
@@ -269,6 +322,36 @@ public final class LazyStoragePlaytests implements FabricClientGameTest {
         player.screenshot("rules_filter");
     }
 
+    /** The role button goes through every role and back round. */
+    private static void rulesRoles(Playtester player) {
+        BlockPos pos = openChest(player);
+        player.clickTab(1);
+        player.expectScreen(StorageRulesScreen.class);
+        StorageRole role = StorageRole.GENERAL;
+        for (int i = 0; i < StorageRole.values().length; i++) {
+            checkEqual(player.onChest(pos, chest -> chest.rules().role()), role, "role after " + i + " clicks");
+            player.screenshot("rules_role_" + role.name().toLowerCase(Locale.ROOT));
+            player.clickPanel(48, 38, LEFT);
+            role = role.next();
+        }
+        checkEqual(player.onChest(pos, chest -> chest.rules().role()), StorageRole.GENERAL, "role after a full round");
+    }
+
+    /** A tag typed into the filter box, and the category list. */
+    private static void rulesTypeFilter(Playtester player) {
+        BlockPos pos = openChest(player);
+        player.clickTab(1);
+        player.expectScreen(StorageRulesScreen.class);
+        player.clickPanel(48, 38, LEFT);
+        player.clickWidget("lazystorage.gui.rules.add");
+        player.input.typeChars("#minecraft:logs");
+        player.input.pressKey(InputConstants.KEY_RETURN);
+        player.sync();
+        checkEqual(player.onChest(pos, chest -> chest.rules().filters().size()), 1, "filters");
+        player.clickWidget("lazystorage.gui.rules.category");
+        player.screenshot("rules_category_list");
+    }
+
     /** Right-clicking a connector opens its rules. */
     private static void connectorRules(Playtester player) {
         BlockPos pos = player.at(0, 0, 3);
@@ -369,6 +452,82 @@ public final class LazyStoragePlaytests implements FabricClientGameTest {
         player.screenshot("terminal_crafting");
         player.clickSlot(ControllerMenu.RESULT_SLOT, LEFT);
         player.expectCarried(Items.STICK, 4);
+    }
+
+    /** The recipe book opens beside the terminal, and closes again. */
+    private static void terminalRecipeBook(Playtester player) {
+        player.openTerminal(new ItemStack(Items.OAK_PLANKS, 64));
+        player.clickPanel(ControllerMenu.PANEL_LEFT + 36, 133, LEFT);
+        check(player.isRecipeBookOpen(), "the recipe book opens");
+        player.screenshot("terminal_recipe_book");
+        player.clickPanel(ControllerMenu.PANEL_LEFT + 36, 133, LEFT);
+        check(!player.isRecipeBookOpen(), "the recipe book closes");
+    }
+
+    /** Deposit stores the inventory but not the hotbar. */
+    private static void terminalDeposit(Playtester player) {
+        BlockPos chest = player.at(1, 0, 3);
+        player.openTerminal(new ItemStack(Items.DIAMOND, 10));
+        player.give(1, new ItemStack(Items.APPLE, 3));
+        player.give(9, new ItemStack(Items.DIRT, 20));
+        player.give(20, new ItemStack(Items.COBBLESTONE, 30));
+        player.clickPanel(176 - 8 - 11 - 1 - 6, player.panelHeight() - 94 + 3, LEFT);
+        checkEqual(player.stored(chest, Items.DIRT), 20, "dirt deposited");
+        checkEqual(player.stored(chest, Items.COBBLESTONE), 30, "cobblestone deposited");
+        checkEqual(player.inInventory(Items.APPLE), 3, "apples left in the hotbar");
+    }
+
+    /** Sort All moves items to the chest whose filter wants them. */
+    private static void terminalSortAll(Playtester player) {
+        BlockPos controller = player.at(-1, 0, 3);
+        BlockPos general = player.at(1, 0, 3);
+        BlockPos filtered = player.at(2, 0, 3);
+        player.setBlock(filtered, ModRegistry.LAZY_CHEST);
+        player.openTerminal(new ItemStack(Items.DIAMOND, 10), new ItemStack(Items.DIRT, 5));
+        player.onServer((level, p) -> {
+            LazyChestBlockEntity chest = (LazyChestBlockEntity) level.getBlockEntity(filtered);
+            chest.setRules(chest.rules().withRole(StorageRole.FILTERED).withFilterAdded(FilterEntry.parse("minecraft:diamond")));
+            return ((StorageControllerBlockEntity) level.getBlockEntity(controller)).link(chest);
+        });
+        player.sync();
+        player.clickPanel(176 - 4 - 6, -6, LEFT);
+        player.waitFor(() -> player.stored(filtered, Items.DIAMOND) == 10, "the diamonds in their own chest");
+        checkEqual(player.stored(general, Items.DIAMOND), 0, "diamonds left in the general chest");
+        checkEqual(player.stored(general, Items.DIRT), 5, "dirt still in the general chest");
+    }
+
+    /** The order button: by name, then by count. */
+    private static void terminalViewOrder(Playtester player) {
+        player.openTerminal(new ItemStack(Items.APPLE, 1), new ItemStack(Items.STONE, 64), new ItemStack(Items.DIRT, 20));
+        checkEqual(player.terminalItem(0), Items.APPLE, "first by name");
+        player.clickWidget("lazystorage.view_sort.name");
+        checkEqual(player.terminalItem(0), Items.STONE, "first by count");
+        player.screenshot("terminal_by_count");
+        player.clickWidget("lazystorage.view_sort.count");
+        player.clickWidget("lazystorage.view_sort.mod"); // back to the start, for the playtests after this one
+        checkEqual(player.terminalItem(0), Items.APPLE, "first by name again");
+    }
+
+    /** A vanilla chest joins the network through a connector placed against it, and its items come out. */
+    private static void connectedVanillaChest(Playtester player) {
+        BlockPos vanilla = player.at(2, 0, 3);
+        BlockPos connector = player.at(2, 0, 2);
+        BlockPos controller = player.at(2, 1, 2);
+        player.setBlock(vanilla, Blocks.CHEST);
+        player.setBlock(controller, ModRegistry.STORAGE_CONTROLLER);
+        player.onServer((level, p) -> {
+            ((ChestBlockEntity) level.getBlockEntity(vanilla)).setItem(0, new ItemStack(Items.EMERALD, 12));
+            return null;
+        });
+        player.sneakUseOn(vanilla, new ItemStack(ModRegistry.STORAGE_CONNECTOR));
+        check(player.onController(controller, c -> c.isLinked(connector)), "the connector linked itself");
+        player.useEmptyHandedOn(controller);
+        player.expectScreen(ControllerScreen.class);
+        player.clickTab(0);
+        player.clickTerminalItem(Items.EMERALD, LEFT, false, false);
+        player.expectCarried(Items.EMERALD, 12);
+        check(player.onServer((level, p) -> ((ChestBlockEntity) level.getBlockEntity(vanilla)).isEmpty()),
+                "the vanilla chest is empty now");
     }
 
     /** A row in the Chest Manager opens that chest's rules, and Back returns to the terminal. */
