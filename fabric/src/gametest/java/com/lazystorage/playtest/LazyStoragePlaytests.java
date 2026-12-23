@@ -70,7 +70,6 @@ public final class LazyStoragePlaytests implements FabricClientGameTest {
         check(only.isEmpty() || PLAYTESTS.containsKey(only), "No playtest called " + only + ", pick one of " + PLAYTESTS.keySet());
         List<String> failures = new ArrayList<>();
         context.runOnClient(client -> client.options.guiScale().set(2)); // everything fits, toasts stay clear of the panels
-        context.getInput().resizeWindow(1280, 720);
         try (TestSingleplayerContext world = context.worldBuilder().create()) {
             world.getConnection().waitForChunksRender();
             Playtester player = new Playtester(context, world);
