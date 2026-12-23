@@ -68,8 +68,25 @@ jobs:
       - name: Playtests (Fabric client)
         if: steps.props.outputs.found
         run: chmod +x gradlew && ./gradlew :fabric:runClientGameTest --console=plain
-      - name: TEMP OpenGL check
-        run: ./gradlew :fabric:runClientGameTest -Pplaytest=placeBlocks -Pplaytest_backend=opengl --console=plain
+      - name: TEMP repeatability and backend names
+        run: |
+          sudo apt-get install -y python3-pil > /dev/null
+          S=fabric/build/run/clientGameTest/screenshots
+          for n in 1 2; do
+            cp -r $S /tmp/run$n
+            ./gradlew :fabric:runClientGameTest --console=plain > /tmp/log$n 2>&1 || tail -50 /tmp/log$n
+          done
+          cp -r $S /tmp/run3
+          for n in 2 3; do
+            echo "[compare] run1 vs run$n"; python3 scripts/compare_screenshots.py --expected /tmp/run1 --actual /tmp/run$n || true
+          done
+          ls common/build/moddev/artifacts || true
+          J=$(ls common/build/moddev/artifacts/vanilla-*.jar 2>/dev/null | grep -v sources | head -1)
+          [ -n "$J" ] || J=$(find ~/.gradle .gradle fabric -name 'minecraft*.jar' -size +5M 2>/dev/null | head -1)
+          echo "jar $J"
+          for c in $(unzip -l "$J" | grep -oE 'net/minecraft/client/[A-Za-z/]*(Graphics(Api|Backend)|Preferred)[A-Za-z]*.class' | sort -u); do
+            echo "== $c"; javap -p -c -constants -cp "$J" "${c%.class}" | grep -E 'String|enum|static final' | head -40
+          done
       - uses: actions/upload-artifact@v7
         if: always() && steps.props.outputs.found
         with:
