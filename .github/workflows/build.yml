@@ -71,30 +71,6 @@ jobs:
       - name: Playtests (Fabric client)
         if: steps.props.outputs.found
         run: chmod +x gradlew && ./gradlew :fabric:runClientGameTest --console=plain
-      - name: TEMP repeat
-        run: |
-          sudo apt-get install -y python3-pil > /dev/null
-          cp -r fabric/build/run/clientGameTest/screenshots /tmp/run1
-          cat > /tmp/crop.py <<'P'
-          import glob,base64,io,os,sys
-          sys.path.insert(0,'scripts')
-          import compare_screenshots as c
-          from PIL import Image
-          e,a=c.screenshots('/tmp/run1'),c.screenshots('fabric/build/run/clientGameTest/screenshots')
-          for n in a:
-              x,y=Image.open(e[n]).convert('RGB'),Image.open(a[n]).convert('RGB')
-              m=c.difference(x,y)
-              if m:
-                  l,t,r,b=m.getbbox(); box=(max(0,l-60),max(0,t-60),min(1280,r+60),min(720,b+60))
-                  x,y=x.crop(box),y.crop(box); s=Image.new('RGB',(x.width*2+6,x.height),'red'); s.paste(x,(0,0)); s.paste(y,(x.width+6,0))
-                  o=io.BytesIO(); s.save(o,'JPEG',quality=80); print('[img]',sys.argv[1]+n,base64.b64encode(o.getvalue()).decode())
-          P
-          for n in 2 3; do
-            ./gradlew :fabric:runClientGameTest --console=plain > /tmp/log$n 2>&1 || true
-            grep -E 'playtest\] FAIL' /tmp/log$n || true
-            python3 scripts/compare_screenshots.py --expected /tmp/run1 | sed "s/^/[compare] run$n /" || true
-            python3 /tmp/crop.py run$n
-          done
       - uses: actions/upload-artifact@v7
         if: always() && steps.props.outputs.found
         with:
@@ -107,7 +83,7 @@ jobs:
   # "screenshots-approved" label (screenshots.yml) or the change is fixed (SPEC decision 99).
   screenshots:
     needs: playtests
-    if: false && github.event_name != 'push' && !startsWith(github.base_ref, 'release/') && needs.playtests.outputs.found
+    if: github.event_name != 'push' && !startsWith(github.base_ref, 'release/') && needs.playtests.outputs.found
     runs-on: ubuntu-latest
     permissions:
       contents: write # the pictures shown in the comment

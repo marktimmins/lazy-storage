@@ -101,6 +101,10 @@ python scripts/gen_wiki_items.py         # regenerate the wiki's item pictures (
   placing blocks, tabs, moving stacks, the terminal. Add one to `LazyStoragePlaytests` for anything a click does on a
   screen; `Playtester` has the hands (`clickTab`, `clickSlot`, `placeByHand`, ...). They run on Fabric only (NeoForge has no
   such tool for mods), in the Build workflow's `playtests` job, which uploads the screenshots.
+- **Approved screenshots** (SPEC decision 99): on a pull request, the `screenshots` job compares each `player.screenshot(...)` with
+  `fabric/src/gametest/expected` and comments the differences. Say in the pull request which pictures should change and why.
+  Only the maintainer adds the `screenshots-approved` label or approves pictures: never do it for them, and never commit to `expected` by
+  hand. A picture that differs between runs of the same code is a flaky playtest: fix what moves, don't raise the tolerance.
 - Run both loaders' GameTests before saying something works. The maintainer's playtests cover visuals; GameTests cover
   logic.
 
