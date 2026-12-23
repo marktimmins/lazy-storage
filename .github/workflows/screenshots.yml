@@ -54,4 +54,4 @@ jobs:
           git commit -qm "Update the approved screenshots" -m "Approved by $WHO on #$PR."
           git push origin "HEAD:refs/heads/$BRANCH" # refused if the branch has moved on since the review
           # A workflow's own push doesn't start other workflows, so start the checks for the new commit.
-          gh workflow run build.yml --ref "$BRANCH"
+          gh workflow run build.yml --ref "$BRANCH" || echo "::warning::Could not re-run the checks. This works once build.yml on main has workflow_dispatch."
