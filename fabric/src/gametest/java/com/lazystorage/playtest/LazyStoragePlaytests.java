@@ -27,6 +27,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.gamerules.GameRules;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -91,7 +92,9 @@ public final class LazyStoragePlaytests implements FabricClientGameTest {
             client.options.guiScale().set(2); // everything fits
             client.options.glintSpeed().set(0.0); // the wand's shimmer would differ in every screenshot
         });
-        try (TestSingleplayerContext world = context.worldBuilder().create()) {
+        // Otherwise grass under a block turns to dirt at random, and shows in the screenshots after it.
+        try (TestSingleplayerContext world = context.worldBuilder()
+                .adjustSettings(settings -> settings.getGameRules().set(GameRules.RANDOM_TICK_SPEED, 0, null)).create()) {
             world.getConnection().waitForChunksRender();
             Playtester player = new Playtester(context, world);
             PLAYTESTS.forEach((name, playtest) -> {
