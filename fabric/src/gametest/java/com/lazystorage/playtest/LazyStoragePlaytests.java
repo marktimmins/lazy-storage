@@ -15,6 +15,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -204,9 +205,9 @@ public final class LazyStoragePlaytests implements FabricClientGameTest {
         checkEqual(player.onChest(pos, chest -> chest.visibleSlots()), slots + 9, "slots after a pearl");
         player.sneakUseOn(pos, new ItemStack(ModRegistry.STACK_UPGRADES[1]));
         checkEqual(player.onChest(pos, chest -> chest.stackTier()), 1, "stack tier");
-        player.sneakUseOn(pos, new ItemStack(Items.RED_DYE));
+        player.sneakUseOn(pos, new ItemStack(Items.DYE.pick(DyeColor.RED)));
         checkEqual(player.onServer((level, p) -> level.getBlockState(pos).getValue(LazyChestBlock.COLOR)),
-                ChestColor.fromDye(new ItemStack(Items.RED_DYE)), "colour");
+                ChestColor.fromDye(new ItemStack(Items.DYE.pick(DyeColor.RED))), "colour");
         player.closeScreen();
         player.screenshot("chest_upgraded");
 

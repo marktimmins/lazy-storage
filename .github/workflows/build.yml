@@ -68,6 +68,11 @@ jobs:
       - name: Playtests (Fabric client)
         if: steps.props.outputs.found
         run: chmod +x gradlew && ./gradlew :fabric:runClientGameTest --console=plain
+      - name: TEMPORARY screenshots in the log
+        if: always()
+        run: |
+          cd fabric/build/run/clientGameTest/screenshots && which convert montage; ls -la
+          for f in *.png; do echo "IMG $f $(convert "$f" -resize 640x -quality 60 jpg:- | base64 -w0)"; done
       - uses: actions/upload-artifact@v7
         if: always() && steps.props.outputs.found
         with:
