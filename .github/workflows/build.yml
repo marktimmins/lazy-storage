@@ -7,6 +7,7 @@ name: Build
 on:
   push:
   pull_request:
+  workflow_dispatch: # screenshots.yml re-runs the checks on the commit it adds
 
 permissions:
   contents: read
@@ -48,6 +49,8 @@ jobs:
   playtests:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      found: ${{ steps.props.outputs.found }}
     steps:
       - uses: actions/checkout@v7
       - name: Look for playtests and the Java version
@@ -68,24 +71,24 @@ jobs:
       - name: Playtests (Fabric client)
         if: steps.props.outputs.found
         run: chmod +x gradlew && ./gradlew :fabric:runClientGameTest --console=plain
-      - name: TEMP repeatability and backend names
+      - name: TEMP repeatability and names
+        if: always()
         run: |
           sudo apt-get install -y python3-pil > /dev/null
-          S=fabric/build/run/clientGameTest/screenshots
-          for n in 1 2; do
-            cp -r $S /tmp/run$n
-            ./gradlew :fabric:runClientGameTest --console=plain > /tmp/log$n 2>&1 || tail -50 /tmp/log$n
-          done
-          cp -r $S /tmp/run3
-          for n in 2 3; do
-            echo "[compare] run1 vs run$n"; python3 scripts/compare_screenshots.py --expected /tmp/run1 --actual /tmp/run$n || true
-          done
-          ls common/build/moddev/artifacts || true
           J=$(ls common/build/moddev/artifacts/vanilla-*.jar 2>/dev/null | grep -v sources | head -1)
           [ -n "$J" ] || J=$(find ~/.gradle .gradle fabric -name 'minecraft*.jar' -size +5M 2>/dev/null | head -1)
-          echo "jar $J"
+          echo "[names] jar $J"
           for c in $(unzip -l "$J" | grep -oE 'net/minecraft/client/[A-Za-z/]*(Graphics(Api|Backend)|Preferred)[A-Za-z]*.class' | sort -u); do
-            echo "== $c"; javap -p -c -constants -cp "$J" "${c%.class}" | grep -E 'String|enum|static final' | head -40
+            echo "[names] $c"; javap -p -c -constants -cp "$J" "${c%.class}" | grep -E 'String|static final' | head -30 | sed 's/^/[names] /'
+          done
+          javap -p -c -constants -cp "$J" net.minecraft.client.MouseHandler | grep -iE 'lastClick|250l|doubleCl' | sed 's/^/[names] /'
+          S=fabric/build/run/clientGameTest/screenshots
+          python3 scripts/compare_screenshots.py --hashes | sed 's/^/[hash1] /'
+          cp -r $S /tmp/run1
+          for n in 2 3 4; do
+            ./gradlew :fabric:runClientGameTest --console=plain > /tmp/log$n 2>&1 || true
+            grep -E 'playtest\] FAIL|AssertionError' /tmp/log$n | sed "s/^/[fail] run$n /" || true
+            python3 scripts/compare_screenshots.py --expected /tmp/run1 | sed "s/^/[compare] run$n /" || true
           done
       - uses: actions/upload-artifact@v7
         if: always() && steps.props.outputs.found
@@ -93,6 +96,44 @@ jobs:
           name: playtest-screenshots
           path: fabric/build/run/clientGameTest/screenshots
           if-no-files-found: ignore
+
+  # Visual check on pull requests: this run's screenshots against the approved ones (fabric/src/gametest/expected).
+  # Differences go in a comment on the pull request, and this job fails until the maintainer adds the
+  # "screenshots-approved" label (screenshots.yml) or the change is fixed (SPEC decision 99).
+  screenshots:
+    needs: playtests
+    if: false && github.event_name != 'push' && !startsWith(github.base_ref, 'release/') && needs.playtests.outputs.found
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # the pictures shown in the comment
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: playtest-screenshots
+          path: fabric/build/run/clientGameTest/screenshots
+      - name: Compare with the approved screenshots
+        id: compare
+        run: |
+          sudo apt-get install -y python3-pil > /dev/null
+          python3 scripts/compare_screenshots.py | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash # with pipefail
+      - uses: actions/upload-artifact@v7
+        if: failure() && steps.compare.outcome == 'failure'
+        with:
+          name: screenshot-review
+          path: fabric/build/screenshot-review
+          if-no-files-found: ignore
+      - name: Show the differences on the pull request
+        if: >-
+          failure() && steps.compare.outcome == 'failure' && github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: bash scripts/show_screenshot_changes.sh
 
   release:
     needs: build

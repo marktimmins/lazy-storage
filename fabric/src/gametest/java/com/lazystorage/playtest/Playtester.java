@@ -50,11 +50,14 @@ final class Playtester {
     /** Hotbar slot that always stays empty, to click blocks with an empty hand. */
     private static final int EMPTY_HAND = 8;
     private static final int TIMEOUT = 100;
+    /** Two clicks closer together than vanilla's 250 ms can count as a double-click, which gathers items instead. */
+    private static final long CLICK_GAP_MILLIS = 300;
 
     final ClientGameTestContext context;
     final TestInput input;
     private final TestSingleplayerContext world;
     private final BlockPos origin;
+    private long lastClick;
 
     Playtester(ClientGameTestContext context, TestSingleplayerContext world) {
         this.context = context;
@@ -241,6 +244,10 @@ final class Playtester {
 
     private void click(int x, int y, int button, boolean shift, boolean control) {
         moveMouse(x, y);
+        // The game counts double-clicks in real time, but the playtests' ticks run as fast as the computer can.
+        while (System.nanoTime() / 1_000_000 - lastClick < CLICK_GAP_MILLIS) {
+            context.waitTick();
+        }
         if (shift) {
             input.holdShift();
         }
@@ -253,6 +260,7 @@ final class Playtester {
             mouseButton(client, button, modifiers, InputConstants.PRESS);
             mouseButton(client, button, modifiers, InputConstants.RELEASE);
         });
+        lastClick = System.nanoTime() / 1_000_000;
         context.waitTick();
         if (shift) {
             input.releaseShift();

@@ -60,9 +60,15 @@ def main():
     parser.add_argument("--actual", default=os.path.join(ROOT, "fabric/build/run/clientGameTest/screenshots"))
     parser.add_argument("--review", default=os.path.join(ROOT, "fabric/build/screenshot-review"))
     parser.add_argument("--accept", action="store_true", help="replace the approved pictures that differ")
+    parser.add_argument('--hashes', action='store_true')
     args = parser.parse_args()
 
     expected, actual = screenshots(args.expected), screenshots(args.actual)
+    if args.hashes:
+        import hashlib
+        for n in actual:
+            print(n, hashlib.md5(Image.open(actual[n]).convert('RGB').tobytes()).hexdigest())
+        return
     if not actual:
         sys.exit("No screenshots in " + args.actual)
     shutil.rmtree(args.review, ignore_errors=True)
