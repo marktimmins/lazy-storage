@@ -71,7 +71,7 @@ jobs:
       - name: TEMPORARY screenshots in the log
         if: always()
         run: |
-          cd fabric/build/run/clientGameTest/screenshots && which convert montage; ls -la
+          cd fabric/build/run/clientGameTest/screenshots && sudo apt-get install -y -qq imagemagick > /dev/null; ls
           for f in *.png; do echo "IMG $f $(convert "$f" -resize 640x -quality 60 jpg:- | base64 -w0)"; done
       - uses: actions/upload-artifact@v7
         if: always() && steps.props.outputs.found
