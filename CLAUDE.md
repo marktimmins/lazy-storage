@@ -50,6 +50,7 @@ Guidance for Claude (and other contributors) working on **Lazy Storage**, a Mine
 | `common/.../storage/` | Storage network: controller (links), `NetworkMember` (anything linkable: Lazy Chest, Connector), `NetworkStorage` (any inventory: `LazyChestStorage`, loader `FabricItemStorage` / `NeoForgeItemStorage` via `IPlatformHelper.findItemStorage`), `StorageNetwork` (merged view, routing, built fresh per operation), `SortAllJob` (Sort All, ticked by the controller), `Smelters` (connectors on furnaces, serviced by the controller each second; `SmelterStatus` for the Smelters tab; `RecipeIndex` answers "can this furnace cook it"), terminal menu |
 | `common/.../integration/` | Recipe viewers: `RecipeViewerSupport` (shared, no viewer imports), `jei/` (EMI has no build after 1.21.1, so it's gone on 26.x). Clients don't know recipes, so the terminal has its own `client/TerminalRecipeBook` and viewers' "+" sends `PlaceRecipePayload` (recipe id). REI's plugin is in `common/src/rei/java` (compiled by each loader against its REI build; NeoForge adds an annotated subclass). Fabric loads them via `fabric.mod.json` entrypoints. Jade/WTHIT: `BlockInfo` (shared lines) plus plugins in `common/src/overlay/java`, compiled by each loader like REI's (Jade: `@WailaPlugin` + Fabric `jade` entrypoint; WTHIT: `waila_plugins.json`). |
 | `common/.../client/` | Screens, renderers, colour providers (registered by each loader's client entry point) |
+| `fabric/src/gametest/` | Automated playtests on a real client, as their own test mod (never packaged) |
 | `common/src/stubs/` | Compile-only copies of optional mods' API annotations (e.g. Mouse Tweaks' `@MouseTweaksDisableWheelTweak`), built by `:common:compileStubs` and never packaged |
 | `common/.../network/` | Custom payloads (registered in both loader entry points). S2C payload handlers live in `client/ClientPayloadHandlers`. |
 | `common/.../test/` | GameTest bodies, shared by both loaders |
@@ -65,6 +66,7 @@ Guidance for Claude (and other contributors) working on **Lazy Storage**, a Mine
 ./gradlew :neoforge:runClient
 ./gradlew :neoforge:runGameTestServer    # headless GameTests, non-zero exit on failure
 ./gradlew :fabric:runGametest
+./gradlew :fabric:runClientGameTest       # automated playtests: a real client clicks through the mod (-Pplaytest=chestTabs for one)
 python scripts/gen_test_holders.py       # regenerate both loaders' GameTest holders
 python scripts/gen_textures.py           # regenerate all textures
 python scripts/gen_icon.py               # regenerate the mod icon (in-game 128px + docs/publishing 512px)
@@ -95,6 +97,10 @@ python scripts/gen_wiki_items.py         # regenerate the wiki's item pictures (
   `FunctionGameTestInstance` (`NeoForgeGameTests`), and Fabric uses `@GameTest` methods + the `fabric-gametest` entrypoint. **Don't edit the holders by hand.** Run
   `python scripts/gen_test_holders.py` after adding, removing or renaming a test or test class. It regenerates
   every holder and the Fabric entrypoint list.
+- **Automated playtests** (`fabric/src/gametest`, SPEC decision 98) drive a real client with real mouse and keyboard input:
+  placing blocks, tabs, moving stacks, the terminal. Add one to `LazyStoragePlaytests` for anything a click does on a
+  screen; `Playtester` has the hands (`clickTab`, `clickSlot`, `placeByHand`, ...). They run on Fabric only (NeoForge has no
+  such tool for mods), in the Build workflow's `playtests` job, which uploads the screenshots.
 - Run both loaders' GameTests before saying something works. The maintainer's playtests cover visuals; GameTests cover
   logic.
 
