@@ -169,7 +169,7 @@ public class ControllerMenu extends RecipeBookMenu {
         addSlot(new TerminalResultSlot(RESULT_X, RESULT_Y));
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 3; col++) {
-                addSlot(new Slot(craftSlots, col + row * 3, CRAFT_GRID_X + col * 18, CRAFT_GRID_Y + row * 18, Slot.Section.CONTAINER));
+                addSlot(new Slot(craftSlots, col + row * 3, CRAFT_GRID_X + col * 18, CRAFT_GRID_Y + row * 18, Slot.Section.INPUT));
             }
         }
         int inventoryTop = 18 + GRID_ROWS * 18 + 13;
