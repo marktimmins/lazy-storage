@@ -422,7 +422,14 @@ public class LazyChestMenu extends AbstractContainerMenu {
     private final class IconSlot extends Slot {
 
         IconSlot() {
-            super(new SimpleContainer(1), 0, ICON_X, ICON_Y, Slot.Section.CONTAINER);
+            // Its own section, so 26.4 puts it in its own slot group. In the chest's group, the group's bounds (from
+            // here, left of the panel, to the grid) covered the Rules tab and swallowed its clicks (playtest).
+            super(new SimpleContainer(1), 0, ICON_X, ICON_Y, Slot.Section.INPUT);
+        }
+
+        @Override
+        public Component getNarrationName() {
+            return Component.translatable("lazystorage.gui.icon");
         }
 
         @Override

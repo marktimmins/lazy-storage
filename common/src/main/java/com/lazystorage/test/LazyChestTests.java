@@ -95,6 +95,33 @@ public final class LazyChestTests {
         helper.succeed();
     }
 
+    /**
+     * 26.4 groups a screen's slots by section, and a group takes clicks anywhere inside the box around its slots. The
+     * front icon slot sits left of the panel, under the tabs, so it must not share a section with the chest grid:
+     * that box covered the Rules tab and swallowed its clicks (playtest). The tabs are 20x20 at x -22, y 4 and 26
+     * (LazyChestScreen), in the same container-relative coordinates as slots.
+     */
+    public static void slotGroupsClearTheTabs(GameTestHelper helper) {
+        LazyChestMenu menu = new LazyChestMenu(0, helper.makeMockPlayer(GameType.SURVIVAL).getInventory(), placeChest(helper));
+        java.util.Map<net.minecraft.world.inventory.Slot.Section, int[]> boxes = new java.util.EnumMap<>(net.minecraft.world.inventory.Slot.Section.class);
+        for (net.minecraft.world.inventory.Slot slot : menu.slots) {
+            // A slot widget is 18x18 around the slot's 16x16 item (SlotWidget).
+            int[] box = boxes.computeIfAbsent(slot.getSection(), section -> new int[] {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE});
+            box[0] = Math.min(box[0], slot.x - 1);
+            box[1] = Math.min(box[1], slot.y - 1);
+            box[2] = Math.max(box[2], slot.x + 17);
+            box[3] = Math.max(box[3], slot.y + 17);
+        }
+        int[][] tabs = {{-22, 4, -2, 24}, {-22, 26, -2, 46}};
+        boxes.forEach((section, box) -> {
+            for (int[] tab : tabs) {
+                boolean overlaps = box[0] < tab[2] && tab[0] < box[2] && box[1] < tab[3] && tab[1] < box[3];
+                helper.assertFalse(overlaps, "slot group " + section + " covers the tab at y " + tab[1]);
+            }
+        });
+        helper.succeed();
+    }
+
     // ---- persistence ------------------------------------------------------------------------------------------
 
     /** Items in every slot survive save/load, and contents never ride along on the item form. */
