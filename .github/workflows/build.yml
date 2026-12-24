@@ -1,16 +1,24 @@
 name: Build
 
-# Every push and pull request: build both loaders and run the GameTests. A push to `main` (newest Minecraft) or to
+# Every pull request and every push to a Minecraft branch: build both loaders and run the GameTests. Other branches are
+# checked once they have a pull request (a draft is fine), or by hand with Run workflow. A push to `main` (newest Minecraft) or to
 # `release/<minecraft_version>` (e.g. `release/1.21.1`, matching gradle.properties) then releases it with
 # release.yml (SPEC decisions 89, 93). The release runs from the pushed branch's own copy of these files.
 
 on:
   push:
+    branches: [main, 'release/**'] # not every branch, or each push to a pull request would run twice
   pull_request:
   workflow_dispatch: # screenshots.yml re-runs the checks on the commit it adds
 
 permissions:
   contents: read
+
+# A new push to a pull request cancels its older run. Every other run is in a group of its own, so a push to `main` or a
+# release branch is never cancelled: it may be in the middle of publishing.
+concurrency:
+  group: build-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
