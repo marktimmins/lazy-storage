@@ -22,6 +22,8 @@ Now for **Minecraft 26.3** too (NeoForge and Fabric, Java 25). 1.21.1 keeps gett
   item changes (an old `chain` filter becomes `iron_chain`).
 - **On 26.3:** EMI isn't supported (it has no 26.3 build); JEI and REI are. The terminal has its own recipe book.
 - Version numbers now end in the Minecraft version: 1.1.0+26.3, 1.1.0+1.21.1.
+- **Minecraft 26.4.1** (1.1.0+26.4.1): the same features, NeoForge (beta builds for now) and Fabric. Needs 26.4.1, not
+  26.4. Worlds from 26.3 open as they are. WTHIT on NeoForge has no 26.4 build yet; Jade, JEI and REI do.
 
 ## 1.0.0
 

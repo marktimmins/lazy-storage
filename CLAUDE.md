@@ -29,10 +29,10 @@ Guidance for Claude (and other contributors) working on **Lazy Storage**, a Mine
 | | |
 |---|---|
 | Mod id / package | `lazystorage` / `com.lazystorage` |
-| Minecraft | 26.3 on this branch (unobfuscated: Minecraft's own names, no Parchment, no remapping). 1.21.1 lives on `release/1.21.1` (SPEC decisions 92, 93). Backport 1.20.1 only on demand. |
-| Loaders | NeoForge 26.3 and Fabric (Loader 0.20 + Fabric API). No Forge. |
+| Minecraft | 26.4.1 on this branch (unobfuscated: Minecraft's own names, no Parchment, no remapping). 1.21.1 lives on `release/1.21.1` (SPEC decisions 92, 93, 97). Backport 1.20.1 only on demand. |
+| Loaders | NeoForge 26.4.1 (beta builds) and Fabric (Loader 0.20 + Fabric API). No Forge. |
 | Java | 25 (Temurin). If `./gradlew` can't find Java, set `JAVA_HOME` to a JDK 25 install. |
-| Template | [MultiLoader-Template](https://github.com/jaredlll08/MultiLoader-Template), 26.3 branch (shared build logic in `build-logic/`) |
+| Template | [MultiLoader-Template](https://github.com/jaredlll08/MultiLoader-Template), 26.x branch (shared build logic in `build-logic/`) |
 | Licence | MIT |
 
 ## Layout
@@ -130,9 +130,10 @@ python scripts/gen_wiki_items.py         # regenerate the wiki's item pictures (
   come from the texture's transparency; there's no render-layer registration any more.
 - **Unicode symbols in the GUI** (e.g. ⌨) often only exist in the tiny fallback font. Draw small icons as pixel
   art with `GuiGraphics.fill` (see the pencil in `LazyChestScreen` and the keyboard in `ControllerScreen`).
-- To check a vanilla signature, unzip from
-  `common/build/moddev/artifacts/vanilla-26.3-*-sources.jar` (NeoForge sources live in the Gradle
-  cache). Do this before guessing.
+- To check a vanilla signature, look in `common/build/moddev/artifacts/vanilla-26.4.1-*.jar`. Since 26.x it holds
+  classes only (no sources jar): `javap -public` or decompile with Vineflower (Maven Central). NeoForge's and Fabric
+  API's own code is on GitHub (`neoforged/NeoForge` branch `26.4.x`, `FabricMC/fabric` branch `26.4.1`). Do this
+  before guessing.
 - **Network links are two-sided.** The controller stores chest positions, and each chest stores
   `controllerPos`. A link only counts when both agree. `StorageControllerBlockEntity.network()` skips unloaded
   chunks (offline, not lost) and prunes loaded positions that no longer hold an agreeing chest.
@@ -160,8 +161,8 @@ python scripts/gen_wiki_items.py         # regenerate the wiki's item pictures (
   for the 1.21.1 branch.)
 - **Mod jars built with a newer Fabric Loom fail the Fabric build** ("Mod was built with a newer version of Loom").
   Check a dependency's `Fabric-Loom-Version` manifest entry before bumping it (that's why JEI is pinned, SPEC decision 47).
-- **A widget registered with `addWidget`/`addRenderableWidget` takes clicks whenever `visible` is true, drawn or not.**
-  Popups (e.g. `ItemPicker`'s search box) must set `visible = false` while closed, or they silently swallow clicks on
+- **A widget registered with `addWidget`/`addRenderableWidget` takes clicks whenever it is visible (`isVisible()`), drawn or not.**
+  Popups (e.g. `ItemPicker`'s search box) must `setVisible(false)` while closed, or they silently swallow clicks on
   the slots underneath.
 - **Mouse buttons on 26.x are LEFT 1, MIDDLE 2, RIGHT 3** (1.21.1: 0/1/2). Always compare with
   `InputConstants.MOUSE_BUTTON_*`, never numbers. Container clicks (`slotClicked`) still take vanilla's 0/1 buttons.
@@ -177,11 +178,21 @@ python scripts/gen_wiki_items.py         # regenerate the wiki's item pictures (
   implements `IComponentProvider` crashes the game at startup. Keep the two halves separate, sharing one id
   (`LazyJadePlugin`). GameTests never load overlays, so start a dev client after touching a plugin.
 - **`pack.mcmeta` declares a format range** (`min_format`/`max_format`, since 1.21.9). The mod's pack is assets and
-  data in one, so the range spans both: resource 97 to data 121 on 26.3.
+  data in one, so the range spans both: resource 104 to data 129 on 26.4.1 (`version.json` in the vanilla jar).
 - **Item stacks can't be created while datapacks reload** ("Components not bound yet"). Keep the `Item` and build the
   stack on demand (see `routing/Category.icon()`).
-- **Fabric item tint sources** register through `ItemTintSources.ID_MAPPER` (access widener); NeoForge has
-  `RegisterColorHandlersEvent.ItemTintSources`.
+- **Screens, block entity renderers and item tint types are client registries** (26.4): Fabric registers into
+  `BuiltInClientRegistries.MENU_SCREEN` / `BLOCK_ENTITY_RENDERER` / `ITEM_TINT_SOURCE_TYPE`; NeoForge through
+  `RegisterEvent` with `ClientRegistries.*`. Screens and renderers use their menu / block entity type's id.
+- **Draw methods get no mouse position or tick timing** (26.4): read `graphics.mouseX()`, `graphics.mouseY()` and
+  `graphics.partialTicks()`. `AbstractWidget.extractRenderState` is final: override `extractWidgetRenderState`.
+  Use `setVisible()` / `isVisible()` and `isHighlighted()` (was `visible`, `isHoveredOrFocused()`).
+- **Container slots are widgets** (26.4, `SlotWidget`): draw or tooltip a slot differently by overriding
+  `updateSlotWidgets` (see `LazyChestScreen.ChestSlotWidget`); `getHoveredSlot()` returns the widget, and
+  `slotClicked` takes it. Slot widgets copy the slot's position when made, so call `updateScreenPositions()` after
+  moving `leftPos` in `init`.
+- **`DyeColor` has no colours** since 26.4: `ChestColor.tint()` keeps 26.3's values.
+- **NeoForge menu open data** goes through the provider's `writeClientSideData` (`NeoForgePlatformHelper.openMenu`).
 - **Terminal slot order matches vanilla's crafting table** (result 0, grid 1-9, inventory 10-45). The recipe book
   and recipe viewers rely on it.
 

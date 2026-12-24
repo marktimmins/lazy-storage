@@ -51,7 +51,8 @@ Looking at a Lazy Storage block with **Jade** or **WTHIT** installed shows extra
 | Storage Connector | Role, whether it's linked |
 | Storage Controller | Number of linked storages, link range |
 
-Jade can switch the lines off in its plugin settings.
+Jade can switch the lines off in its plugin settings. On Minecraft 26.4.1, WTHIT has no NeoForge build yet (Jade works on both
+loaders).
 
 ## Inventory-tweak mods
 
