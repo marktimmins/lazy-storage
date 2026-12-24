@@ -25,13 +25,13 @@ cherry-pick what an older branch should get. Each branch counts its own patch nu
 1. Push (or merge) to `main` or a Minecraft branch.
 2. **Build** runs (both loaders, GameTests). If it passes, it calls **Release** (`release.yml`, from that branch's own
    copy). If the push changed the mod (anything in `common/`,
-   `fabric/`, `neoforge/` or the build files), **Release**:
+   `fabric/`, `neoforge/` or the build files, except the playtests in `fabric/src/gametest/`), **Release**:
    - picks the next version: MAJOR.MINOR from `version` in `gradle.properties`, and the next free patch number
      from that Minecraft version's tags (`v1.1.0+26.3`, then `v1.1.1+26.3`...);
    - builds both jars with that version (`lazystorage-fabric-1.1.1+26.3.jar`), tags the commit `v1.1.1+26.3` and
      creates a GitHub Release with both jars (only releases from `main` become "Latest");
    - uploads the Fabric and NeoForge jars to Modrinth and CurseForge (each as its own file, marked with its loader).
-3. Pushes that only change docs, the wiki, screenshots or workflows don't release anything.
+3. Pushes that only change docs, the wiki, screenshots, playtests or workflows don't release anything.
 
 **New MAJOR or MINOR version** (e.g. 1.2.0): set `version=1.2.0` in `gradle.properties` (on each branch that should
 get it) and add a `## 1.2.0` section to `CHANGELOG.md` with the highlights; the next release is 1.2.0+<mc>, then 1.2.1+<mc> and so on. Patch releases don't need a
