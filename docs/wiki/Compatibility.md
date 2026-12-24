@@ -45,6 +45,8 @@ the mod's stack size.
 
 Looking at a Lazy Storage block with **Jade** or **WTHIT** installed shows extra lines, on both loaders:
 
+![Jade's tooltip for a Lazy Chest: slots, upgrade, role, link and contents](images/block-info.png)
+
 | Block | Shows |
 |---|---|
 | Lazy Chest | Slots used / total, stack upgrade, role (filters, locked), whether it's linked |

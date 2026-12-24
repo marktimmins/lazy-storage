@@ -16,13 +16,18 @@ An upgradeable chest you can label, colour and sort, and that works with automat
 | **Creative tab** | Lazy Storage |
 | **Added in** | 1.0.0 |
 
-![A wall of labelled Lazy Chests with front icons](images/chest-wall.png)
+## Recipe
+
+![Lazy Chest recipe](images/recipes/lazy-chest.png)
+
+A **chest** in the middle, iron nuggets on the edges and redstone dust in the corners. Shows in the recipe book once
+you've held a **chest**. Or convert a placed chest with a [Chest Upgrade Kit](Chest-Upgrade-Kit.md).
 
 ## Getting one
 
 | How | Details |
 |---|---|
-| Craft | Chest surrounded by iron nuggets (edges) and redstone dust (corners). See [Recipe](#recipe) below. |
+| Craft | Chest surrounded by iron nuggets (edges) and redstone dust (corners). See [Recipe](#recipe) above. |
 | Convert | **Sneak + right-click** a placed vanilla chest with a **[Chest Upgrade Kit](Chest-Upgrade-Kit.md)**. Contents are kept. A vanilla **double chest needs 2 kits** and becomes two separate Lazy Chests, each keeping its half's items. |
 
 ### Why no double Lazy Chests?
@@ -143,6 +148,8 @@ The chest front shows one item in a small iron frame, looking just like it does 
 little cube), so you can tell chests apart at a glance. The frame sits in
 the middle of the front, over the latch, with the label above it. With no item to show, you just see the latch.
 
+![A wall of labelled Lazy Chests with front icons](images/chest-wall.png)
+
 | Mode | What the front shows | How to set it |
 |---|---|---|
 | **Auto** (default) | The item the chest holds the most of. Changes as the contents change; an empty chest shows nothing. With [Auto name](Filters-and-Routing.md#auto-name) on, it shows the first filter's item instead. | Right-click the icon slot (from Pinned or Off) |
@@ -161,10 +168,3 @@ The icon setting stays on the chest when you break and re-place it, like the lab
 - **Hoppers** insert and extract. They take stacked tools and armour out one at a time.
 - **Modded pipes and conveyors** connect through the standard item APIs: NeoForge item handler capability and
   Fabric Transfer API.
-
-## Recipe
-
-![Lazy Chest recipe](images/recipes/lazy-chest.png)
-
-A **chest** in the middle, iron nuggets on the edges and redstone dust in the corners. Shows in the recipe book once
-you've held a **chest**. Or convert a placed chest with a [Chest Upgrade Kit](Chest-Upgrade-Kit.md).

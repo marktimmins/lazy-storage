@@ -17,6 +17,12 @@ chests, drawers or crates.
 | **Creative tab** | Lazy Storage |
 | **Added in** | 1.0.0 |
 
+## Recipe
+
+![Storage Connector recipe](images/recipes/storage-connector.png)
+
+The Lazy Chest pattern with a **hopper** in the middle: redstone dust in the corners, iron nuggets on the edges. Shows in the recipe book once you've held a **Storage Controller**.
+
 ## Using it
 
 1. **Place it against the inventory**: it faces the block you placed it on (its teal stripe is the front).
@@ -93,9 +99,3 @@ There's no Overflow role for a Smelter: a furnace has nothing to overflow into.
 - If the inventory is removed, the connector stays linked and shows nothing until something is there again.
 - Breaking it keeps its rules and name on the dropped item; it needs re-linking after placing it again.
 - See [Compatibility](Compatibility.md#modded-storage) for shared, multiblock and void inventories.
-
-## Recipe
-
-![Storage Connector recipe](images/recipes/storage-connector.png)
-
-The Lazy Chest pattern with a **hopper** in the middle: redstone dust in the corners, iron nuggets on the edges. Shows in the recipe book once you've held a **Storage Controller**.

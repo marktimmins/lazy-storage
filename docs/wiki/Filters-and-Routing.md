@@ -39,6 +39,8 @@ The **A** button next to the name turns on **Auto name**: the storage is named a
 | **Overflow** | Items that *do* have a Filtered storage, when all of those are full. Unwanted items skip it. Put a comparator on an Overflow chest and wire up a lamp: when it lights up, your storage needs attention. |
 | **Manual** | Nothing. The network never puts items in it. You can still take its contents out through the terminal. |
 
+![An Overflow chest with something in it: the comparator next to it lights a lamp](images/overflow-lamp.png)
+
 Click the role button to change it: General → Filtered → Overflow → Manual (Shift + click goes backwards). Filters only show for **Filtered** storages. If
 you switch a Filtered storage to another role, its filters are kept (but ignored) and come back when you switch it
 to Filtered again.
@@ -71,7 +73,9 @@ a time, and scrolls once it has more than 4 rows. Each filter is:
   turns the text red.
 
   ![A "Slabs" chest with the name filter *slab*](images/rules-name-filter.png)
-- Click **Category** to pick a category from a list.
+- Click **Category** to pick a [category](#categories) from a list.
+
+  ![Picking a category from the list](images/rules-categories.png)
 
 **Changing filters**
 - **Click** a filter that was made from an item to see everything it can be: the item itself, each of its tags, its

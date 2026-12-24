@@ -14,6 +14,12 @@ Extends how far from a [Storage Controller](Storage-Controller.md) linked storag
 | **Creative tab** | Lazy Storage |
 | **Added in** | 1.0.0 |
 
+## Recipe
+
+![Range Upgrade recipe](images/recipes/range-upgrade.png)
+
+An ender pearl in the middle, amethyst shards on the edges and redstone dust in the corners. Shows in the recipe book once you've held a **Storage Controller**.
+
 ## Using it
 
 **Sneak + right-click** a Storage Controller with it. Used on anything else, it tells you where it goes.
@@ -32,9 +38,3 @@ current server's numbers.
 ## Good to know
 
 - Upgrades stay in the controller when it's broken and placed again; they can't be taken back out.
-
-## Recipe
-
-![Range Upgrade recipe](images/recipes/range-upgrade.png)
-
-An ender pearl in the middle, amethyst shards on the edges and redstone dust in the corners. Shows in the recipe book once you've held a **Storage Controller**.

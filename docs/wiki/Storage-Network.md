@@ -73,7 +73,7 @@ removes it from the network.
 
 ## The terminal
 
-![The controller terminal with an item tooltip and the recipe book](images/terminal.png)
+![The controller terminal with a recipe in the crafting grid and the recipe book open](images/terminal.png)
 
 At the top is the search box, then the merged item grid, then your inventory. Above the terminal's top-right
 corner sit the **Name / Count / Mod** order button and **Sort All** (bars icon), like the Lazy Chest's sort buttons.
@@ -182,6 +182,8 @@ In the two section views:
 | `@create` | Items whose mod id contains "create" (the id, e.g. `@ae2`, not the display name) |
 | `#ores` | Items with a tag containing "ores", e.g. `#c:ores` |
 | `iron @minecraft` | Several words: all must match |
+
+![Searching for "mending": the book and everything enchanted with it](images/terminal-search.png)
 
 The search box is selected when the terminal opens, so you can start typing straight away (press **Esc** to
 close). If you'd rather close the terminal with **E**, click the small **⌨** button next to the search box. It
