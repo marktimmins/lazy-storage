@@ -8,7 +8,7 @@ How Lazy Storage gets from git to GitHub, Modrinth and CurseForge.
 | `description.md` | Store page text for Modrinth and CurseForge |
 | `RELEASING.md` | **Step-by-step checklist:** the first release (account setup) and every release after |
 | `../../CHANGELOG.md` | Release notes, one section per version |
-| `../../.github/workflows/build.yml` | Every push and pull request: build both loaders and run the GameTests |
+| `../../.github/workflows/build.yml` | Every pull request (only its newest push) and every push to `main` or a Minecraft branch: build both loaders and run the GameTests |
 | `../../.github/workflows/release.yml` | Publishing (below) |
 | `../../.github/workflows/wiki.yml` | Copies `docs/wiki` to the GitHub wiki on every change |
 
