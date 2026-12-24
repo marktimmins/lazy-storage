@@ -21,6 +21,11 @@ public class FabricLazyChestTests {
     }
 
     @GameTest(structure = STRUCTURE, maxTicks = 100)
+    public void slotGroupsClearTheTabs(GameTestHelper helper) {
+        LazyChestTests.slotGroupsClearTheTabs(helper);
+    }
+
+    @GameTest(structure = STRUCTURE, maxTicks = 100)
     public void saveLoadKeepsEverySlot(GameTestHelper helper) {
         LazyChestTests.saveLoadKeepsEverySlot(helper);
     }

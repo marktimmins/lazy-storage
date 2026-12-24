@@ -76,7 +76,7 @@ public final class ItemPicker {
         search.setResponder(s -> refresh());
         // Registered as a screen widget, so it must be hidden while closed: otherwise it sits invisibly over the
         // slots under it and swallows their clicks.
-        search.visible = open;
+        search.setVisible(open);
         return search;
     }
 
@@ -90,7 +90,7 @@ public final class ItemPicker {
 
     public void open() {
         open = true;
-        search.visible = true;
+        search.setVisible(true);
         search.setValue("");
         refresh();
     }
@@ -98,7 +98,7 @@ public final class ItemPicker {
     public void close() {
         open = false;
         search.setFocused(false);
-        search.visible = false;
+        search.setVisible(false);
     }
 
     public boolean isOver(double mouseX, double mouseY) {
@@ -143,20 +143,22 @@ public final class ItemPicker {
      * Draws the popup above everything, with the hovered item's tooltip. It starts a new GUI stratum, so it lands
      * over the slots and their stack counts (since 1.21.6 the GUI has no z heights; later strata draw on top).
      */
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
         if (!open) {
             return;
         }
         graphics.nextStratum(); // over the slots and their counts
         graphics.pose().pushMatrix();
         drawPanel(graphics, left, top, right, bottom);
-        renderContents(graphics, mouseX, mouseY, partialTick);
+        renderContents(graphics);
         graphics.pose().popMatrix();
     }
 
     /** The search box and grid only (for a screen that draws its own panel). */
-    public void renderContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        search.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    public void renderContents(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        search.extractRenderState(graphics);
         int hovered = indexAt(mouseX, mouseY);
         // Every visible cell is drawn as a slot, filled or not, so the picker looks like an inventory.
         for (int cell = 0; cell < rows() * COLUMNS; cell++) {

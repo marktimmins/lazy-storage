@@ -17,5 +17,3 @@ accessible field net/minecraft/world/level/block/entity/AbstractFurnaceBlockEnti
 accessible field net/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity litTotalTime I
 # Creative tab contents (registry/ModRegistry): the output interface is protected since 1.21.2
 accessible class net/minecraft/world/item/CreativeModeTab$Output
-# Item tint types for the Lazy Chest's item model (fabric/LazyStorageFabricClient; NeoForge has an event for it)
-accessible field net/minecraft/client/color/item/ItemTintSources ID_MAPPER Lnet/minecraft/util/ExtraCodecs$LateBoundIdMapper;

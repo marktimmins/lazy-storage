@@ -61,13 +61,13 @@ dependencies {
 
     // Block info overlays: compile against both, run the dev client with dev_info_overlay
     compileOnly "maven.modrinth:jade:${jade_version}+neoforge"
-    compileOnly "maven.modrinth:wthit:neo-${wthit_version}"
+    compileOnly "maven.modrinth:wthit:neo-${wthit_neoforge_version}"
     // Not on GameTest runs: the overlays talk to joining players, which the tests' mock players can't take.
     def overlay = gradle.startParameter.taskNames.any { it.toLowerCase().contains('gametest') } ? 'none' : dev_info_overlay
     if (overlay == 'jade') {
         runtimeOnly "maven.modrinth:jade:${jade_version}+neoforge"
     } else if (overlay == 'wthit') {
-        runtimeOnly "maven.modrinth:wthit:neo-${wthit_version}"
+        runtimeOnly "maven.modrinth:wthit:neo-${wthit_neoforge_version}"
         runtimeOnly "maven.modrinth:badpackets:neo-${badpackets_version}"
     }
 }
