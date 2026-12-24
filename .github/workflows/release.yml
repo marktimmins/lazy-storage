@@ -9,7 +9,8 @@ name: Release
 #      Minecraft version. The release is the next free patch for that Minecraft version: 1.1.0+26.3 if there's no
 #      v1.1.*+26.3 tag yet, otherwise one more than the highest (1.1.1+26.3...). Each Minecraft branch counts its own
 #      patches. Bump MAJOR or MINOR in gradle.properties to start a new line.
-#   3. Pushes that change nothing that goes into the jars (only docs, wiki, screenshots, workflows) are skipped.
+#   3. Pushes that change nothing that goes into the jars (only docs, wiki, screenshots, playtests, workflows) are skipped
+#      (MOD_PATHS below).
 #      Running the workflow by hand always releases.
 #   4. Build with that version, tag v<version>+<minecraft>, create a GitHub Release with both jars, upload to Modrinth and
 #      CurseForge. Release notes: the CHANGELOG.md section for that version ("## 1.1.0", shared by every Minecraft
@@ -38,6 +39,8 @@ jobs:
       group: release-${{ github.ref_name }}
       cancel-in-progress: false
     env:
+      # What counts as a change to the mod. The playtests and the wiki's picture scenes never go into the jars.
+      MOD_PATHS: common fabric neoforge buildSrc build-logic build.gradle settings.gradle gradle.properties gradle :(exclude)fabric/src/gametest
       HAS_MODRINTH: ${{ secrets.MODRINTH_TOKEN != '' && vars.MODRINTH_ID != '' }}
       HAS_CURSEFORGE: ${{ secrets.CURSEFORGE_TOKEN != '' && vars.CURSEFORGE_ID != '' }}
     steps:
@@ -73,7 +76,7 @@ jobs:
           new=true
           # Skip pushes that change nothing that goes into the jars (a manual run always releases).
           if [ -n "$last" ] && [ "$EVENT" != "workflow_dispatch" ] \
-              && git diff --quiet "$last" HEAD -- common fabric neoforge buildSrc build-logic build.gradle settings.gradle gradle.properties gradle; then
+              && git diff --quiet "$last" HEAD -- $MOD_PATHS; then
             new=false
             echo "Nothing in the mod changed since $last: no release."
           fi
@@ -117,7 +120,7 @@ jobs:
           # ...otherwise the commits since the previous release that touched the mod.
           if [ ! -s release-notes.md ] && [ -n "${{ steps.version.outputs.last }}" ]; then
             git log --no-merges --pretty='- %s' "${{ steps.version.outputs.last }}..HEAD" \
-              -- common fabric neoforge buildSrc build-logic build.gradle settings.gradle gradle.properties gradle > release-notes.md
+              -- $MOD_PATHS > release-notes.md
           fi
           if [ ! -s release-notes.md ]; then echo "See CHANGELOG.md." > release-notes.md; fi
           cat release-notes.md
