@@ -82,9 +82,9 @@ Screenshots are saved in `fabric/build/run/clientGameTest/screenshots`.
 Pull requests are welcome. Before opening one:
 
 1. Both loaders build: `./gradlew build`.
-2. GameTests pass on both loaders (commands above). New behaviour gets a test: add a
-   `public static void name(GameTestHelper)` method to a `common/.../test/*Tests.java` class, then run
-   `python scripts/gen_test_holders.py` (Python 3), which generates the per-loader test holders.
+2. All tests pass (commands above), and new behaviour and bug fixes come with tests: GameTests for logic, playtests for
+   what a player does on a screen, screenshots for looks. [CLAUDE.md](CLAUDE.md#which-tests-a-change-needs) says which
+   to add and how.
 3. Player-visible changes update the wiki in `docs/wiki` (recipes, controls, mechanics), and design decisions go in
    SPEC.md's decision log.
 4. Player text goes in `common/src/main/resources/assets/lazystorage/lang/en_us.json`, never hard-coded.
