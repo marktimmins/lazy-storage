@@ -8,7 +8,8 @@ How Lazy Storage gets from git to GitHub, Modrinth and CurseForge.
 | `description.md` | Store page text for Modrinth and CurseForge |
 | `RELEASING.md` | **Step-by-step checklist:** the first release (account setup) and every release after |
 | `../../CHANGELOG.md` | Release notes, one section per version |
-| `../../.github/workflows/build.yml` | Every push and pull request: build both loaders and run the GameTests |
+| `../../.github/workflows/build.yml` | Every push and pull request: build both loaders, run the GameTests and the automated playtests, and compare their screenshots on pull requests |
+| `../../.github/workflows/screenshots.yml` | The `screenshots-approved` label on a pull request: its changed screenshots become the approved ones (SPEC decision 99) |
 | `../../.github/workflows/release.yml` | Publishing (below) |
 | `../../.github/workflows/wiki.yml` | Copies `docs/wiki` to the GitHub wiki on every change |
 

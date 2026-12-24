@@ -1,0 +1,57 @@
+name: Approve screenshots
+
+# The maintainer's "yes, this change is expected": adding the "screenshots-approved" label to a pull request makes the
+# screenshots of its latest Build run the approved ones, as a commit on that pull request (SPEC decision 99).
+
+on:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write # read the run's screenshots, and re-run the checks
+
+concurrency:
+  group: approve-screenshots-${{ github.event.pull_request.number }}
+
+jobs:
+  approve:
+    if: >-
+      github.event.label.name == 'screenshots-approved' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+      SHA: ${{ github.event.pull_request.head.sha }}
+      BRANCH: ${{ github.event.pull_request.head.ref }}
+      WHO: ${{ github.event.sender.login }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      # The label is a one-off yes to these pictures, so the next change asks again.
+      - name: Take the label off
+        run: gh pr edit "$PR" --remove-label screenshots-approved
+      - name: Get the screenshots that were reviewed
+        run: |
+          run=$(gh run list --workflow build.yml --commit "$SHA" --event pull_request --json databaseId --jq '.[0].databaseId // empty')
+          [ -n "$run" ] || run=$(gh run list --workflow build.yml --commit "$SHA" --event workflow_dispatch --json databaseId --jq '.[0].databaseId // empty')
+          [ -n "$run" ] || { echo "::error::No Build run for this commit yet"; exit 1; }
+          passed=$(gh run view "$run" --json jobs --jq '.jobs[] | select(.name == "playtests") | .conclusion')
+          [ "$passed" = success ] || { echo "::error::The playtests must pass before their screenshots can be approved"; exit 1; }
+          gh run download "$run" --name playtest-screenshots --dir fabric/build/run/clientGameTest/screenshots
+      - name: Make them the approved ones
+        run: |
+          sudo apt-get install -y python3-pil > /dev/null
+          python3 scripts/compare_screenshots.py --accept
+          git add --all fabric/src/gametest/expected
+          if git diff --cached --quiet; then echo "Nothing to approve."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qm "Update the approved screenshots" -m "Approved by $WHO on #$PR."
+          git push origin "HEAD:refs/heads/$BRANCH" # refused if the branch has moved on since the review
+          # A workflow's own push doesn't start other workflows, so start the checks for the new commit.
+          gh workflow run build.yml --ref "$BRANCH" || echo "::warning::Could not re-run the checks. This works once build.yml on main has workflow_dispatch."
