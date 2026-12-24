@@ -1,0 +1,66 @@
+name: Docs pictures
+
+# Retakes the wiki's pictures (docs/wiki/images, also used by the store pages) in the real game (SPEC decision 101):
+# DocsPictures builds the scenes on a Fabric client, as the playtests do, and only pictures that look different change.
+#   - After a change to the mod lands on main: the new pictures go in a pull request, because main takes changes only
+#     through pull requests. Merging it publishes them (wiki.yml). Later runs update the same pull request.
+#   - Run by hand (Actions > Docs pictures > Run workflow) on another branch: they are committed to that branch.
+# Nothing waits for this: it isn't a required check, and it never holds back a merge or a release.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'common/src/main/**'
+      - 'fabric/src/main/**'
+      - 'fabric/src/gametest/java/**'
+      - 'gradle.properties'
+      - 'scripts/update_docs_pictures.py'
+      - '.github/workflows/docs-pictures.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: docs-pictures-${{ github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  pictures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Java version from gradle.properties
+        id: props
+        run: echo "java=$(grep '^java_version=' gradle.properties | cut -d= -f2 | tr -d '\r ')" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ steps.props.outputs.java }}
+      - uses: gradle/actions/setup-gradle@v5  # v5: see build.yml
+      - name: Virtual display and software graphics
+        run: sudo apt-get update && sudo apt-get install -y xvfb mesa-vulkan-drivers libgl1-mesa-dri python3-pil
+      - name: Take the pictures
+        run: |
+          chmod +x gradlew
+          xvfb-run --auto-servernum --server-args="-screen 0 1920x1080x24" \
+            ./gradlew :fabric:runClientGameTest -PdocsPictures --console=plain
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: docs-pictures
+          path: |
+            fabric/build/run/clientGameTest/docs-pictures
+            fabric/build/run/clientGameTest/screenshots
+          if-no-files-found: ignore
+      - name: Find the ones that changed
+        run: python3 scripts/update_docs_pictures.py | tee changes.md
+        shell: bash # with pipefail
+      - name: Commit them, or open a pull request for main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+        run: bash scripts/publish_docs_pictures.sh changes.md

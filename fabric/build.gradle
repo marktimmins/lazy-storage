@@ -78,6 +78,7 @@ loom {
 
 // Automated playtests (src/gametest): a real client clicks through the mod. ./gradlew :fabric:runClientGameTest
 // One playtest: -Pplaytest=chestTabs.
+// The wiki's pictures instead (DocsPictures): -PdocsPictures, or some of them: -PdocsPictures=terminal,recipes.
 fabricApi {
     configureTests {
         createSourceSet = true
@@ -90,7 +91,19 @@ loom.runs.named('clientGameTest') {
     vmArg("-Dlazystorage.playtest=${project.findProperty('playtest') ?: ''}")
     // The window's real size. Never TestInput.resizeWindow: it only fakes a size, and drawing a faked size into a
     // smaller real window can crash the graphics driver on Vulkan.
-    programArgs('--width', '1280', '--height', '720')
+    // The wiki's pictures are bigger, with the same layout (GUI scale 3 instead of 2).
+    def docsPictures = project.hasProperty('docsPictures')
+    programArgs('--width', docsPictures ? '1920' : '1280', '--height', docsPictures ? '1080' : '720')
+    if (docsPictures) {
+        vmArg("-Dlazystorage.docsPictures=${project.property('docsPictures')}")
+        vmArg('-Drenderpearl.vulkan.allowcpudevice=true') // what Loom adds with its own virtual display
+    }
+}
+if (project.hasProperty('docsPictures')) {
+    // Loom's own virtual display is only 1280x1024: docs-pictures.yml starts a big enough one around Gradle.
+    tasks.named('runClientGameTest') {
+        useXvfb = false
+    }
 }
 
 // Implement mcgradleconventions loader attribute

@@ -101,6 +101,10 @@ final class Playtester {
         waitUntil(client -> client.level.getBlockState(pos).is(block), "the client to see " + block);
     }
 
+    void runCommand(String command) {
+        world.getServer().runCommand(command);
+    }
+
     <T> T onServer(BiFunction<ServerLevel, ServerPlayer, T> action) {
         return world.getServer().computeOnServer(server ->
                 action.apply(world.getConnection().getServerLevel(), world.getConnection().getServerPlayer()));
@@ -239,7 +243,7 @@ final class Playtester {
         moveMouse(corner[0] + x, corner[1] + y);
     }
 
-    private void moveMouse(int x, int y) {
+    void moveMouse(int x, int y) {
         double[] window = context.computeOnClient(client -> new double[]{
                 (x + 0.5) * client.getWindow().getScreenWidth() / client.getWindow().getGuiScaledWidth(),
                 (y + 0.5) * client.getWindow().getScreenHeight() / client.getWindow().getGuiScaledHeight()});
@@ -309,6 +313,10 @@ final class Playtester {
         click(centre[0], centre[1], LEFT);
     }
 
+    int panelWidth() {
+        return onScreen(screen -> field(screen, "imageWidth"));
+    }
+
     int panelHeight() {
         return onScreen(screen -> field(screen, "imageHeight"));
     }
@@ -363,7 +371,7 @@ final class Playtester {
         });
     }
 
-    private int[] corner() {
+    int[] corner() {
         return onScreen(screen -> new int[]{field(screen, "leftPos"), field(screen, "topPos")});
     }
 
@@ -426,6 +434,13 @@ final class Playtester {
         waitUntil(client -> findCell(client, item) != null, item + " in the terminal");
         int[] cell = context.computeOnClient(client -> findCell(client, item));
         click(cell[0], cell[1], button, shift, control);
+    }
+
+    /** Points at an item in the terminal's grid without clicking it. */
+    void hoverTerminalItem(Item item) {
+        waitUntil(client -> findCell(client, item) != null, item + " in the terminal");
+        int[] cell = context.computeOnClient(client -> findCell(client, item));
+        moveMouse(cell[0], cell[1]);
     }
 
     boolean terminalShows(Item item) {
@@ -492,26 +507,33 @@ final class Playtester {
         check(expected.equals(actual), what + ": expected " + expected + " but was " + actual);
     }
 
-    /**
-     * Takes a screenshot that comes out the same on every run, to compare with the approved one: pop-ups and chat are
-     * cleared, everything that fades or eases (messages over the hotbar, the camera after sneaking) has settled, and the
-     * text cursor doesn't blink.
-     */
+    /** Takes a screenshot that comes out the same on every run, to compare with the approved one. */
     void screenshot(String name) {
         boolean inWorld = context.computeOnClient(client -> client.gui.screen() == null);
+        whenStill(inWorld ? 70 : 25, false, () -> context.takeScreenshot(name));
+    }
+
+    /**
+     * Runs {@code action} once the picture has settled: pop-ups and chat (unless {@code keepChat}) are cleared, everything
+     * that fades or eases (messages over the hotbar, the camera after sneaking) gets {@code ticks} to finish, and the text
+     * cursor doesn't blink.
+     */
+    void whenStill(int ticks, boolean keepChat, Runnable action) {
         EditBox typingIn = context.computeOnClient(client -> client.gui.screen() != null
                 && client.gui.screen().getFocused() instanceof EditBox box && box.isFocused() ? box : null);
         if (typingIn != null) {
             context.runOnClient(client -> typingIn.setFocused(false));
         }
-        for (int tick = 0; tick < (inWorld ? 70 : 25); tick++) {
+        for (int tick = 0; tick < ticks; tick++) {
             context.runOnClient(client -> {
                 client.gui.toastManager().clear();
-                client.gui.hud.getChat().clearMessages(false);
+                if (!keepChat) {
+                    client.gui.hud.getChat().clearMessages(false);
+                }
             });
             context.waitTick();
         }
-        context.takeScreenshot(name);
+        action.run();
         if (typingIn != null) {
             context.runOnClient(client -> typingIn.setFocused(true));
         }
