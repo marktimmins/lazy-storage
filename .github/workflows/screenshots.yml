@@ -10,7 +10,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
-  actions: write # read the run's screenshots, and re-run the checks
+  actions: read # the run's screenshots
 
 concurrency:
   group: approve-screenshots-${{ github.event.pull_request.number }}
@@ -53,5 +53,6 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -qm "Update the approved screenshots" -m "Approved by $WHO on #$PR."
           git push origin "HEAD:refs/heads/$BRANCH" # refused if the branch has moved on since the review
-          # A workflow's own push doesn't start other workflows, so start the checks for the new commit.
-          gh workflow run build.yml --ref "$BRANCH" || echo "::warning::Could not re-run the checks. This works once build.yml on main has workflow_dispatch."
+          # Because a workflow pushed it, the new commit's checks wait for a click. Only that run counts for merging, so
+          # don't start another one here.
+          echo "Now click **Approve workflows to run** on #$PR to check the new commit." >> "$GITHUB_STEP_SUMMARY"
