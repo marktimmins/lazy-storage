@@ -85,6 +85,9 @@ public final class LazyStoragePlaytests implements FabricClientGameTest {
 
     @Override
     public void runTest(ClientGameTestContext context) {
+        if (DocsPictures.wanted()) {
+            return; // this run is for the wiki's pictures
+        }
         String only = System.getProperty("lazystorage.playtest", "");
         check(only.isEmpty() || PLAYTESTS.containsKey(only), "No playtest called " + only + ", pick one of " + PLAYTESTS.keySet());
         List<String> failures = new ArrayList<>();

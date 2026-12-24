@@ -77,6 +77,9 @@ requests it also compares the screenshots with the approved ones and comments an
 
 Screenshots are saved in `fabric/build/run/clientGameTest/screenshots`.
 
+The same client takes the wiki's pictures (`-PdocsPictures`). GitHub Actions retakes them when the mod changes on `main`, and
+opens a pull request with the ones that look different.
+
 ## Contributing
 
 Pull requests are welcome. Before opening one:

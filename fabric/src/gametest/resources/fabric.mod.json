@@ -11,7 +11,8 @@
   ],
   "entrypoints": {
     "fabric-client-gametest": [
-      "com.lazystorage.playtest.LazyStoragePlaytests"
+      "com.lazystorage.playtest.LazyStoragePlaytests",
+      "com.lazystorage.playtest.DocsPictures"
     ]
   },
   "depends": {

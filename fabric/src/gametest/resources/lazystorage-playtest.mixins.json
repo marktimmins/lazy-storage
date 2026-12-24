@@ -3,7 +3,10 @@
   "package": "com.lazystorage.playtest.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "SpecialDatesMixin"
+    "LightmapMixin",
+    "ParticleEngineMixin",
+    "SpecialDatesMixin",
+    "TextureAtlasMixin"
   ],
   "injectors": {
     "defaultRequire": 1

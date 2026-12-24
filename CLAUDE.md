@@ -53,11 +53,11 @@ Guidance for Claude (and other contributors) working on **Lazy Storage**, a Mine
 | `common/.../storage/` | Storage network: controller (links), `NetworkMember` (anything linkable: Lazy Chest, Connector), `NetworkStorage` (any inventory: `LazyChestStorage`, loader `FabricItemStorage` / `NeoForgeItemStorage` via `IPlatformHelper.findItemStorage`), `StorageNetwork` (merged view, routing, built fresh per operation), `SortAllJob` (Sort All, ticked by the controller), `Smelters` (connectors on furnaces, serviced by the controller each second; `SmelterStatus` for the Smelters tab; `RecipeIndex` answers "can this furnace cook it"), terminal menu |
 | `common/.../integration/` | Recipe viewers: `RecipeViewerSupport` (shared, no viewer imports), `jei/` (EMI has no build after 1.21.1, so it's gone on 26.x). Clients don't know recipes, so the terminal has its own `client/TerminalRecipeBook` and viewers' "+" sends `PlaceRecipePayload` (recipe id). REI's plugin is in `common/src/rei/java` (compiled by each loader against its REI build; NeoForge adds an annotated subclass). Fabric loads them via `fabric.mod.json` entrypoints. Jade/WTHIT: `BlockInfo` (shared lines) plus plugins in `common/src/overlay/java`, compiled by each loader like REI's (Jade: `@WailaPlugin` + Fabric `jade` entrypoint; WTHIT: `waila_plugins.json`). |
 | `common/.../client/` | Screens, renderers, colour providers (registered by each loader's client entry point) |
-| `fabric/src/gametest/` | Automated playtests on a real client, as their own test mod (never packaged) |
+| `fabric/src/gametest/` | Automated playtests on a real client, and the wiki's pictures (`DocsPictures`), as their own test mod (never packaged) |
 | `common/src/stubs/` | Compile-only copies of optional mods' API annotations (e.g. Mouse Tweaks' `@MouseTweaksDisableWheelTweak`), built by `:common:compileStubs` and never packaged |
 | `common/.../network/` | Custom payloads (registered in both loader entry points). S2C payload handlers live in `client/ClientPayloadHandlers`. |
 | `common/.../test/` | GameTest bodies, shared by both loaders |
-| `docs/wiki/` | Player wiki, the source of the GitHub wiki: `.github/workflows/wiki.yml` copies it there on every change to `main` (link `Page.md` in the repo; the sync strips `.md`). Sidebar: `_Sidebar.md`. One page per item (`Items.md` lists them). All images (screenshots, recipes, generated item pictures) live in `docs/wiki/images/`, also used for the store pages. |
+| `docs/wiki/` | Player wiki, the source of the GitHub wiki: `.github/workflows/wiki.yml` copies it there on every change to `main` (link `Page.md` in the repo; the sync strips `.md`). Sidebar: `_Sidebar.md`. One page per item (`Items.md` lists them). All images (screenshots, recipes, generated item pictures) live in `docs/wiki/images/`, also used for the store pages (keep their file names). All of them are generated: see *Wiki pictures* below. |
 | `scripts/` | Dev helper scripts (`gen_textures.py`, `gen_icon.py`, `gen_test_holders.py`) |
 | `docs/publishing/` | Store page text, icon, release setup. Releases: `.github/workflows/release.yml` publishes every push to `main` (newest Minecraft) or a Minecraft branch (`release/1.21.1`) that changes the mod, with the next patch number for that Minecraft version (`gradle.properties` `version` is MAJOR.MINOR; the build appends `+<minecraft_version>`, e.g. `1.1.0+26.3`, SPEC decision 93; bump it only when the maintainer asks, and add a `CHANGELOG.md` section for that version). Keep the workflow files identical on every branch. |
 
@@ -74,6 +74,8 @@ python scripts/gen_test_holders.py       # regenerate both loaders' GameTest hol
 python scripts/gen_textures.py           # regenerate all textures
 python scripts/gen_icon.py               # regenerate the mod icon (in-game 128px + docs/publishing 512px)
 python scripts/check_remap.py            # check the built Fabric jar for remapping problems (CI; can't fail on 26.x, kept for 1.21.1)
+./gradlew :fabric:runClientGameTest -PdocsPictures   # take the wiki's screenshots and recipe pictures (=terminal,recipes for some scenes)
+python scripts/update_docs_pictures.py    # copy the ones that changed to docs/wiki/images (the Docs pictures workflow does both)
 python scripts/gen_wiki_items.py         # regenerate the wiki's item pictures (docs/wiki/images/items) from the textures
 ```
 
@@ -137,6 +139,19 @@ Most features need more than one kind. Go down the list and add every kind that 
   (`playtest/mixin/SpecialDatesMixin` for placed chests, everyday `assets/minecraft/items/*chest.json` for chest items).
 - Run both loaders' GameTests, and the playtests for anything on the client, before saying something works. If you can't run
   them where you are, push and wait for the Build workflow.
+
+## Wiki pictures
+
+- **Never add or edit a picture in `docs/wiki/images` by hand** (SPEC decision 101). `DocsPictures` (`fabric/src/gametest`) builds
+  each scene in the real game and names its picture like the file; `gen_wiki_items.py` draws `images/items`.
+- **A new or changed feature that deserves a picture:** add a scene or a `...Picture("name")` call, and show
+  `images/name.png` on the page. Recipes: add the id to `DocsPictures.recipes()`.
+- **They refresh themselves:** after a mod change lands on `main`, the Docs pictures workflow opens (or updates) a pull
+  request with the pictures that look different. To have them in your own pull request, run that workflow on its branch.
+  They are separate from the approved playtest screenshots and never block a pull request.
+- Scenes must come out the same every time: freeze the game (`freeze()`) for anything that cooks or counts, and never
+  show the time, random items or particles.
+- Item pages keep the same order: what it is, the facts table, **Recipe**, then how to use it.
 
 ## Gotchas learned the hard way
 
