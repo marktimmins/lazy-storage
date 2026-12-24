@@ -1664,7 +1664,7 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
             if (dragged) {
                 dropMember(member, mouseY);
             } else {
-                clickMember(member, mouseX, 0);
+                clickMember(member, mouseX, button);
             }
             return true;
         }
