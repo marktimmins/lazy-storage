@@ -31,7 +31,7 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
@@ -108,12 +108,12 @@ public final class ModRegistry {
 
     public static void registerBlocks(BiConsumer<Identifier, Block> registrar) {
         STORAGE_CONTROLLER = block(registrar, "storage_controller", new StorageControllerBlock(
-                blockProperties("storage_controller").mapColor(MapColor.METAL).strength(3.5f).sound(SoundType.METAL)
+                blockProperties("storage_controller").mapColor(MapColor.METAL).strength(3.5f).sound(BlockSoundSets.METAL)
                         .requiresCorrectToolForDrops()));
         LAZY_CHEST = block(registrar, "lazy_chest", new LazyChestBlock(
-                blockProperties("lazy_chest").mapColor(MapColor.WOOD).strength(2.5f).sound(SoundType.WOOD)));
+                blockProperties("lazy_chest").mapColor(MapColor.WOOD).strength(2.5f).sound(BlockSoundSets.WOOD)));
         STORAGE_CONNECTOR = block(registrar, "storage_connector", new StorageConnectorBlock(
-                blockProperties("storage_connector").mapColor(MapColor.METAL).strength(2.0f).sound(SoundType.METAL)));
+                blockProperties("storage_connector").mapColor(MapColor.METAL).strength(2.0f).sound(BlockSoundSets.METAL)));
     }
 
     public static void registerItems(BiConsumer<Identifier, Item> registrar) {

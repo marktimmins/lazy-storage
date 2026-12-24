@@ -90,7 +90,7 @@ public class LinkingWandItem extends Item {
             int size = controller.network().storages().size();
             if (result.unlinked()) {
                 message(player, Component.translatable("lazystorage.wand.unlinked_group", result.changed(), size));
-                level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_BREAK, SoundSource.PLAYERS, 1.0f, 0.8f);
+                level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK.breakSound().orElseThrow().value(), SoundSource.PLAYERS, 1.0f, 0.8f);
             } else if (result.changed() == 0) {
                 message(player, Component.translatable("lazystorage.wand.out_of_range", controller.distanceTo(pos), controller.rangeLabel()));
             } else {
@@ -104,7 +104,7 @@ public class LinkingWandItem extends Item {
         if (controller.isLinked(pos) && selected.pos().equals(member.controllerPos())) {
             controller.unlink(pos);
             message(player, Component.translatable("lazystorage.wand.unlinked", controller.network().storages().size()));
-            level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_BREAK, SoundSource.PLAYERS, 1.0f, 0.8f);
+            level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK.breakSound().orElseThrow().value(), SoundSource.PLAYERS, 1.0f, 0.8f);
             return;
         }
         if (controller.link(member) == StorageControllerBlockEntity.LinkResult.OUT_OF_RANGE) {

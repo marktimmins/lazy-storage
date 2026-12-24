@@ -61,7 +61,7 @@ final class TopButtons {
     static void drawSortIcon(GuiGraphicsExtractor graphics, Button button, boolean busy) {
         int x = button.getX() + (button.getWidth() - 7) / 2;
         int y = button.getY() + (button.getHeight() - 5) / 2;
-        int color = busy ? 0xFFA0A0A0 : button.isHoveredOrFocused() ? 0xFFFFFFA0 : 0xFFE0E0E0;
+        int color = busy ? 0xFFA0A0A0 : button.isHighlighted() ? 0xFFFFFFA0 : 0xFFE0E0E0;
         graphics.fill(x, y, x + 7, y + 1, color);
         graphics.fill(x, y + 2, x + 5, y + 3, color);
         graphics.fill(x, y + 4, x + 3, y + 5, color);

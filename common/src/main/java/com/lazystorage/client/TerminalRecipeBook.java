@@ -37,8 +37,25 @@ final class TerminalRecipeBook extends RecipeBookComponent<ControllerMenu> {
             new TabInfo(Items.LAVA_BUCKET, Items.APPLE, RecipeBookCategories.CRAFTING_MISC),
             new TabInfo(Items.REDSTONE, RecipeBookCategories.CRAFTING_REDSTONE));
 
+    private int placedX;
+    private int placedY;
+
     TerminalRecipeBook(ControllerMenu menu) {
         super(menu, TABS);
+    }
+
+    /**
+     * Where the book goes (call before init). Vanilla works the position out from the screen size, centred beside a
+     * 176-wide container; the terminal is wider, so it says where instead.
+     */
+    void placeAt(int x, int y) {
+        placedX = x;
+        placedY = y;
+    }
+
+    @Override
+    public void setPosition(int x, int y) {
+        super.setPosition(placedX, placedY);
     }
 
     private List<Slot> grid() {

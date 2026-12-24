@@ -1,6 +1,6 @@
 package com.lazystorage.client;
 
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.KeyEvent;
 import com.lazystorage.network.RulesActionPayload;
@@ -346,12 +346,12 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
         modeButton.setMessage(Component.translatable(rules.blacklist() ? "lazystorage.gui.rules.blacklist" : "lazystorage.gui.rules.whitelist"));
         modeButton.setTooltip(Tooltip.create(Component.translatable(rules.blacklist()
                 ? "lazystorage.gui.rules.blacklist.tooltip" : "lazystorage.gui.rules.whitelist.tooltip")));
-        roleButton.visible = !underPicker;
-        modeButton.visible = filtered && !underPicker;
-        stockMinus.visible = smelterFeeds() && !underPicker;
-        stockPlus.visible = smelterFeeds() && !underPicker;
-        addBox.visible = filtered && !underPicker;
-        categoryButton.visible = filtered && !underPicker;
+        roleButton.setVisible(!underPicker);
+        modeButton.setVisible(filtered && !underPicker);
+        stockMinus.setVisible(smelterFeeds() && !underPicker);
+        stockPlus.setVisible(smelterFeeds() && !underPicker);
+        addBox.setVisible(filtered && !underPicker);
+        categoryButton.setVisible(filtered && !underPicker);
         boolean autoName = rules.autoName();
         autoNameButton.setMessage(Component.literal("A").withStyle(autoName ? ChatFormatting.GREEN : ChatFormatting.DARK_GRAY));
         autoNameButton.setTooltip(Tooltip.create(Component.translatable(autoName
@@ -405,16 +405,18 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
     // ---- rendering --------------------------------------------------------------------------------------------
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractBackground(graphics, mouseX, mouseY, partialTick);
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        super.extractBackground(graphics);
         // generic_54 pieces: the top edge, a plain strip tiled down the editor area, then the inventory part.
         int top = panelTop();
         int bottomStart = topPos + imageHeight - 96;
-        graphics.blit(RenderPipelines.GUI_TEXTURED, CHEST_BG, leftPos, top, 0.0F, 0.0F, imageWidth, 4, 256, 256);
+        graphics.blit(GuiPipeline.TEXTURED, CHEST_BG, leftPos, top, 0.0F, 0.0F, imageWidth, 4, 256, 256);
         for (int y = top + 4; y < bottomStart; y += 12) {
-            graphics.blit(RenderPipelines.GUI_TEXTURED, CHEST_BG, leftPos, y, 0.0F, 4.0F, imageWidth, Math.min(12, bottomStart - y), 256, 256);
+            graphics.blit(GuiPipeline.TEXTURED, CHEST_BG, leftPos, y, 0.0F, 4.0F, imageWidth, Math.min(12, bottomStart - y), 256, 256);
         }
-        graphics.blit(RenderPipelines.GUI_TEXTURED, CHEST_BG, leftPos, bottomStart, 0.0F, 126.0F, imageWidth, 96, 256, 256);
+        graphics.blit(GuiPipeline.TEXTURED, CHEST_BG, leftPos, bottomStart, 0.0F, 126.0F, imageWidth, 96, 256, 256);
 
         if (filtersShown()) {
             renderGrid(graphics, mouseX, mouseY);
@@ -556,9 +558,11 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         int top = -extra; // labels are drawn relative to topPos
-        graphics.text(font, font.substrByWidth(state().status(), 160).getString(), 8, top + 20,
+        graphics.text(font, font.substrByWidth(state().status(), 160).getString(Integer.MAX_VALUE), 8, top + 20,
                 net.minecraft.util.ARGB.opaque(state().status().getStyle().getColor() == null ? 0x404040 : state().status().getStyle().getColor().getValue()), false);
         if (picker == Picker.NONE && smelterFeeds()) {
             // A Filtered smelter's stock limit (decision 88): "Keep in stock" ... - 128 +
@@ -571,7 +575,7 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
             Component line = Component.translatable(!state().smelter() ? "lazystorage.gui.rules.priority.managed"
                     : "lazystorage.gui.rules.smelter.no_input");
             // Clipped to the panel, whatever the language (playtest: it ran off the edge).
-            graphics.text(font, font.substrByWidth(line, PANEL_TEXT_WIDTH).getString(), 8, top + 52, 0xFF404040, false);
+            graphics.text(font, font.substrByWidth(line, PANEL_TEXT_WIDTH).getString(Integer.MAX_VALUE), 8, top + 52, 0xFF404040, false);
         }
         if (picker == Picker.NONE && !state().smelter()) { // smelters can't sort themselves
             graphics.text(font, Component.translatable(AUTO_SORT_KEY), CHECKBOX_X + 14, top + autoSortY() + 1,
@@ -587,8 +591,10 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        super.extractRenderState(graphics);
         if (itemsTab != null && rulesTab != null) { // after the widgets, or the tab buttons cover their icons
             graphics.item(new ItemStack(ModRegistry.LAZY_CHEST), itemsTab.getX() + 2, itemsTab.getY() + 2);
             graphics.item(new ItemStack(Items.HOPPER), rulesTab.getX() + 2, rulesTab.getY() + 2);
@@ -605,7 +611,7 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
             }
         }
         if (picker != Picker.NONE) {
-            renderPicker(graphics, mouseX, mouseY, partialTick);
+            renderPicker(graphics, mouseX, mouseY);
             return;
         }
         int index = filterIndexAt(mouseX, mouseY);
@@ -692,7 +698,7 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
         return (pickerBottom() - pickerTopY() - 6) / PICKER_ROW;
     }
 
-    private void renderPicker(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) { // batched text underneath would otherwise be drawn on top of the picker (see ItemPicker)
+    private void renderPicker(GuiGraphicsExtractor graphics, int mouseX, int mouseY) { // batched text underneath would otherwise be drawn on top of the picker (see ItemPicker)
         graphics.nextStratum(); // above the filter grid's items and any stack counts
         graphics.pose().pushMatrix();
         int left = pickerLeft();
@@ -705,7 +711,7 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
         } else if (picker == Picker.OPTIONS) {
             renderOptionsPicker(graphics, mouseX, mouseY);
         } else {
-            listPicker().renderContents(graphics, mouseX, mouseY, partialTick);
+            listPicker().renderContents(graphics);
         }
         if (picker == Picker.OPTIONS) {
             // Long tag names are cut off in the list: show the hovered one in full (above the popup).
@@ -878,7 +884,7 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
             send(StorageRulesMenu.TOGGLE_AUTO_SORT, 0, "");
             return true;
         }
-        if (button == InputConstants.MOUSE_BUTTON_RIGHT && addBox.visible && addBox.isMouseOver(mouseX, mouseY)) {
+        if (button == InputConstants.MOUSE_BUTTON_RIGHT && addBox.isVisible() && addBox.isMouseOver(mouseX, mouseY)) {
             addBox.setValue("");
             return true;
         }
@@ -974,7 +980,9 @@ public class StorageRulesScreen extends AbstractContainerScreen<StorageRulesMenu
     }
 
     @Override
-    protected boolean hasClickedOutside(double mouseX, double mouseY, int guiLeft, int guiTop) {
+    protected boolean hasClickedOutside(double mouseX, double mouseY) {
+        int guiLeft = leftPos;
+        int guiTop = topPos;
         boolean outsidePanel = mouseX < guiLeft || mouseY < guiTop - extra
                 || mouseX >= guiLeft + imageWidth || mouseY >= guiTop + imageHeight;
         return outsidePanel && !isOverScrollbar(mouseX, mouseY);

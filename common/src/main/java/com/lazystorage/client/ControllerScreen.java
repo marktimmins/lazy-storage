@@ -1,6 +1,6 @@
 package com.lazystorage.client;
 
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.CharacterEvent;
@@ -24,6 +24,7 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.ImageButton;
 import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.recipebook.RecipeBookComponent;
 import net.minecraft.world.item.crafting.display.RecipeDisplay;
@@ -249,12 +250,12 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
         if (bookBeside) {
             leftPos = (width - TABS_WIDTH - imageWidth) / 2 + TABS_WIDTH; // centre the tabs too
         }
+        updateScreenPositions(); // the slots follow leftPos
         bookLeft = leftPos + BASE_WIDTH + BOOK_GAP;
-        // Vanilla always draws the book at ((width - 147) / 2 - 86, (height - 166) / 2). A made-up screen size puts
-        // it at (bookLeft, topPos) instead.
-        int bookWidth = widthTooNarrow ? width : 2 * (bookLeft + 86) + RecipeBookComponent.IMAGE_WIDTH;
-        int bookHeight = widthTooNarrow ? height : 2 * topPos + RecipeBookComponent.IMAGE_HEIGHT;
-        recipeBook.init(bookWidth, bookHeight, minecraft, widthTooNarrow);
+        // Vanilla places the book from the screen size; ours sits at (bookLeft, topPos), or in the middle when it
+        // covers the screen. The width passed only says whether it fits (vanilla: narrower than 379 doesn't).
+        recipeBook.placeAt(widthTooNarrow ? (width - RecipeBookComponent.IMAGE_WIDTH) / 2 : bookLeft, bookTop());
+        recipeBook.init(widthTooNarrow ? 0 : Math.max(width, 379), height, minecraft);
         bookContentsFrom = menu.clientContents();
 
         searchBox = new EditBox(font, leftPos + 8, topPos + 4, 150, 11, Component.translatable("lazystorage.gui.search"));
@@ -337,9 +338,11 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
     }
 
     @Override
-    protected void extractSlots(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        super.extractSlots(graphics, mouseX, mouseY);
-        recipeBook.extractGhostRecipe(graphics, true);
+    protected void extractSlots(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        super.extractSlots(graphics);
+        recipeBook.extractGhostRecipe(graphics, leftPos, topPos, true);
     }
 
     @Override
@@ -369,9 +372,34 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
     }
 
     @Override
-    protected void slotClicked(Slot slot, int slotId, int mouseButton, ContainerInput type) {
+    protected void slotClicked(@Nullable SlotWidget slot, int slotId, int mouseButton, ContainerInput type) {
         super.slotClicked(slot, slotId, mouseButton, type);
         recipeBook.slotClicked(slot);
+    }
+
+    /** Empty crafting slots show the recipe book's ghost ingredients as their tooltip, as in vanilla. */
+    @Override
+    protected void updateSlotWidgets() {
+        List<SlotWidget> widgets = new ArrayList<>();
+        for (Slot slot : menu.slots) {
+            widgets.add(new SlotWidget(slot, minecraft, imageWidth, leftPos, topPos,
+                    SlotWidget.defaultTooltipWithCustomEmpty(minecraft, recipeBook::getGhostSlotTooltip)));
+        }
+        setSlotWidgets(widgets);
+    }
+
+    /** No slot counts as hovered while the recipe book covers the screen. */
+    @Override
+    @Nullable
+    protected SlotWidget getHoveredSlot() {
+        return widthTooNarrow && recipeBook.isVisible() ? null : super.getHoveredSlot();
+    }
+
+    /** The slot under the mouse, if any. */
+    @Nullable
+    private Slot hoveredSlot() {
+        SlotWidget widget = getHoveredSlot();
+        return widget == null ? null : widget.slot();
     }
 
     @Override
@@ -402,7 +430,7 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
     private void drawKeyboardIcon(GuiGraphicsExtractor graphics) {
         int x = searchModeButton.getX() + (searchModeButton.getWidth() - 7) / 2;
         int y = searchModeButton.getY() + (searchModeButton.getHeight() - 5) / 2;
-        int body = searchModeButton.isHoveredOrFocused() ? 0xFFFFFFA0 : 0xFFE0E0E0;
+        int body = searchModeButton.isHighlighted() ? 0xFFFFFFA0 : 0xFFE0E0E0;
         int key = 0xFF404040;
         graphics.fill(x, y, x + 7, y + 5, body);
         for (int col = 0; col < 3; col++) {
@@ -425,8 +453,8 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
         for (int i = 0; i < tabButtons.size(); i++) {
             tabButtons.get(i).active = i != open.ordinal(); // the open tab is shown pressed (inactive)
         }
-        sortButton.visible = open != Tab.MANAGER && open != Tab.SMELTERS;
-        allSectionsButton.visible = groupsOpen();
+        sortButton.setVisible(open != Tab.MANAGER && open != Tab.SMELTERS);
+        allSectionsButton.setVisible(groupsOpen());
         send(open.action, ItemStack.EMPTY);
     }
 
@@ -655,7 +683,9 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
     // ---- rendering --------------------------------------------------------------------------------------------
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         int progress = menu.sortProgress();
         sortAllButton.active = progress < 0;
         sortAllButton.setTooltip(Tooltip.create(progress < 0
@@ -664,11 +694,12 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
                 : Component.translatable("lazystorage.gui.sort_all.running", progress)));
         if (recipeBook.isVisible() && widthTooNarrow) {
             extractTransparentBackground(graphics); // not extractBackground: that draws the terminal too
-            recipeBook.extractRenderState(graphics, mouseX, mouseY, partialTick);
-        } else {
-            super.extractRenderState(graphics, mouseX, mouseY, partialTick);
             graphics.nextStratum();
-            recipeBook.extractRenderState(graphics, mouseX, mouseY, partialTick);
+            recipeBook.extractRenderState(graphics);
+        } else {
+            extractContents(graphics);
+            graphics.nextStratum();
+            recipeBook.extractRenderState(graphics);
             if (ClientConfig.terminalSearchAutofocus()) {
                 drawKeyboardIcon(graphics);
             }
@@ -681,7 +712,8 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
             }
             renderTerminalTooltips(graphics, mouseX, mouseY);
         }
-        recipeBook.extractTooltip(graphics, mouseX, mouseY, hoveredSlot);
+        graphics.nextStratum(); // the carried item goes over the book
+        extractCarriedItem(graphics);
     }
 
     /** Total items in the network, worked out again only when new contents arrive. */
@@ -727,7 +759,7 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
     private void drawClearIcon(GuiGraphicsExtractor graphics) {
         int x = clearButton.getX() + 3;
         int y = clearButton.getY() + 3;
-        int color = clearButton.isHoveredOrFocused() ? 0xFFFFFFA0 : 0xFFE0E0E0;
+        int color = clearButton.isHighlighted() ? 0xFFFFFFA0 : 0xFFE0E0E0;
         for (int i = 0; i < 5; i++) {
             graphics.fill(x + i, y + i, x + i + 1, y + i + 1, color);
             graphics.fill(x + 4 - i, y + i, x + 5 - i, y + i + 1, color);
@@ -790,14 +822,16 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractBackground(graphics, mouseX, mouseY, partialTick);
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        super.extractBackground(graphics);
         // Vanilla's 6-row chest background, with its row strip repeated for each grid row.
-        graphics.blit(RenderPipelines.GUI_TEXTURED, CHEST_BG, leftPos, topPos, 0.0F, 0.0F, TERMINAL_WIDTH, 17, 256, 256);
+        graphics.blit(GuiPipeline.TEXTURED, CHEST_BG, leftPos, topPos, 0.0F, 0.0F, TERMINAL_WIDTH, 17, 256, 256);
         for (int r = 0; r < gridRows; r++) {
-            graphics.blit(RenderPipelines.GUI_TEXTURED, CHEST_BG, leftPos, topPos + 17 + r * 18, 0.0F, 17.0F, TERMINAL_WIDTH, 18, 256, 256);
+            graphics.blit(GuiPipeline.TEXTURED, CHEST_BG, leftPos, topPos + 17 + r * 18, 0.0F, 17.0F, TERMINAL_WIDTH, 18, 256, 256);
         }
-        graphics.blit(RenderPipelines.GUI_TEXTURED, CHEST_BG, leftPos, topPos + gridHeight() + 17, 0.0F, 126.0F, TERMINAL_WIDTH, 96, 256, 256);
+        graphics.blit(GuiPipeline.TEXTURED, CHEST_BG, leftPos, topPos + gridHeight() + 17, 0.0F, 126.0F, TERMINAL_WIDTH, 96, 256, 256);
         renderCraftingPanel(graphics);
 
         if (managerOpen()) {
@@ -902,7 +936,7 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
         boolean collapse = anySectionOpen();
         allSectionsButton.setTooltip(Tooltip.create(Component.translatable(
                 collapse ? "lazystorage.gui.group.collapse_all.button" : "lazystorage.gui.group.expand_all.button")));
-        int c = allSectionsButton.isHoveredOrFocused() ? 0xFFFFFFA0 : 0xFFE0E0E0;
+        int c = allSectionsButton.isHighlighted() ? 0xFFFFFFA0 : 0xFFE0E0E0;
         int x = allSectionsButton.getX() + 2;
         int y = allSectionsButton.getY() + 3;
         for (int chevron = 0; chevron < 2; chevron++) {
@@ -928,7 +962,9 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         // No title: the search box takes the title row.
         graphics.text(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, 0xFF404040, false);
         graphics.text(font, Component.translatable("lazystorage.gui.crafting"), PANEL_LEFT + 7, 6, 0xFF404040, false);
@@ -984,7 +1020,7 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
 
         int x = depositButton.getX() + 2;
         int y = depositButton.getY() + 2;
-        int c = depositButton.isHoveredOrFocused() ? hover : idle;
+        int c = depositButton.isHighlighted() ? hover : idle;
         // An arrow up out of a tray: from the inventory (below) into the network (above).
         graphics.fill(x + 3, y, x + 4, y + 5, c);
         graphics.fill(x + 2, y + 1, x + 5, y + 2, c);
@@ -996,14 +1032,14 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
 
         x = onlyStoredButton.getX() + 2;
         y = onlyStoredButton.getY() + 2;
-        c = ClientConfig.depositOnlyStored() ? 0xFF55FF55 : onlyStoredButton.isHoveredOrFocused() ? hover : 0xFF8A8A8A;
+        c = ClientConfig.depositOnlyStored() ? 0xFF55FF55 : onlyStoredButton.isHighlighted() ? hover : 0xFF8A8A8A;
         graphics.fill(x, y, x + 7, y + 1, c);
         graphics.fill(x + 1, y + 1, x + 6, y + 2, c);
         graphics.fill(x + 2, y + 2, x + 5, y + 3, c);
         graphics.fill(x + 3, y + 3, x + 4, y + 6, c);
 
         TopButtons.drawSortIcon(graphics, sortAllButton, progress >= 0);
-        if (allSectionsButton.visible) {
+        if (allSectionsButton.isVisible()) {
             drawAllSectionsIcon(graphics);
         }
         if (progress >= 0) {
@@ -1046,8 +1082,8 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
             NetworkEntry entry = managerOpen() ? null : entryAt(mouseX, mouseY);
             if (entry != null) {
                 shiftDraggedItems.add(new DraggedItem(entry.prototype(), dragSource(mouseX, mouseY)));
-            } else if (hoveredSlot != null) {
-                shiftDraggedSlots.add(hoveredSlot);
+            } else if (hoveredSlot() != null) {
+                shiftDraggedSlots.add(hoveredSlot());
             }
         }
         if (recipeBook.mouseClicked(event, doubleClick)) {
@@ -1139,7 +1175,7 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
                     toggleCollapsed(row.group());
                 }
                 minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
-                        net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0f));
+                        net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK));
             }
             return;
         }
@@ -1593,12 +1629,13 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
             }
             return true;
         }
-        Slot slot = hoveredSlot;
+        SlotWidget widget = getHoveredSlot();
+        Slot slot = widget == null ? null : widget.slot();
         if (MOUSE_TWEAKS || slot == null || slot.index < ControllerMenu.INV_SLOT_START || slot.index >= ControllerMenu.INV_SLOT_END) {
             return false;
         }
         if (slot.hasItem() && shiftDraggedSlots.add(slot)) {
-            slotClicked(slot, slot.index, 0, ContainerInput.QUICK_MOVE);
+            slotClicked(widget, slot.index, 0, ContainerInput.QUICK_MOVE);
         }
         return true;
     }
@@ -1662,7 +1699,9 @@ public class ControllerScreen extends AbstractContainerScreen<ControllerMenu> im
 
     /** Outside means outside the terminal, its scrollbar, the crafting panel and the recipe book. */
     @Override
-    protected boolean hasClickedOutside(double mouseX, double mouseY, int guiLeft, int guiTop) {
+    protected boolean hasClickedOutside(double mouseX, double mouseY) {
+        int guiLeft = leftPos;
+        int guiTop = topPos;
         boolean overTerminal = mouseX >= guiLeft && mouseX < guiLeft + TERMINAL_WIDTH && mouseY >= guiTop && mouseY < guiTop + imageHeight;
         boolean overPanel = mouseX >= guiLeft + PANEL_LEFT && mouseX < guiLeft + PANEL_LEFT + PANEL_WIDTH
                 && mouseY >= guiTop && mouseY < guiTop + PANEL_HEIGHT;

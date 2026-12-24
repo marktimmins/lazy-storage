@@ -1,6 +1,6 @@
 package com.lazystorage.client;
 
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.KeyEvent;
 import com.lazystorage.chest.FrontIcon;
@@ -14,6 +14,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.client.Minecraft;
@@ -113,14 +114,16 @@ public class LazyChestScreen extends AbstractContainerScreen<LazyChestMenu> {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         sortRuleButton.setMessage(menu.sortRule().label());
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(graphics);
         graphics.item(new ItemStack(ModRegistry.LAZY_CHEST), itemsTab.getX() + 2, itemsTab.getY() + 2);
         graphics.item(new ItemStack(Items.HOPPER), rulesTab.getX() + 2, rulesTab.getY() + 2);
         TopButtons.drawSortIcon(graphics, sortButton, false);
         if (iconPicker.isOpen()) {
-            iconPicker.extractRenderState(graphics, mouseX, mouseY, partialTick);
+            iconPicker.extractRenderState(graphics);
         } else if (isOverIcon(mouseX, mouseY)) {
             graphics.setComponentTooltipForNextFrame(font, iconTooltip(), mouseX, mouseY);
         } else {
@@ -131,33 +134,59 @@ public class LazyChestScreen extends AbstractContainerScreen<LazyChestMenu> {
     }
 
     /**
+     * Slots are widgets since 26.4: ours draw big counts smaller and add the stored line to the tooltip.
+     */
+    @Override
+    protected void updateSlotWidgets() {
+        SlotWidget.TooltipProvider tooltips = new SlotWidget.TooltipProvider.WithDefaultFilledSlot(minecraft) {
+            @Override
+            public Tooltip forFilledSlot(Slot slot, ItemStack contents) {
+                return Tooltip.createForItem(slotTooltip(slot, contents), contents);
+            }
+        };
+        List<SlotWidget> widgets = new ArrayList<>();
+        for (Slot slot : menu.slots) {
+            widgets.add(new ChestSlotWidget(slot, tooltips));
+        }
+        setSlotWidgets(widgets);
+    }
+
+    /**
      * Slots with stack upgrades can hold more than 99, which vanilla's count text can't fit: those counts are drawn
      * smaller so they fit the slot (exact up to 9,999, which covers every Lazy Chest slot).
      */
-    @Override
-    protected void extractSlot(GuiGraphicsExtractor graphics, Slot slot, int mouseX, int mouseY) {
-        ItemStack stack = slot.getItem();
-        if (slot.index >= menu.viewSlots() || stack.getCount() <= 99) {
-            super.extractSlot(graphics, slot, mouseX, mouseY);
-            return;
+    private final class ChestSlotWidget extends SlotWidget {
+        ChestSlotWidget(Slot slot, SlotWidget.TooltipProvider tooltips) {
+            super(slot, LazyChestScreen.this.minecraft, imageWidth, leftPos, topPos, tooltips);
         }
-        graphics.pose().pushMatrix();
-        graphics.item(stack, slot.x, slot.y, slot.x + slot.y * imageWidth);
-        graphics.itemDecorations(font, stack, slot.x, slot.y, ""); // durability bar etc., no count
-        StackCounts.render(graphics, font, StackCounts.compact(stack.getCount()), slot.x, slot.y);
-        graphics.pose().popMatrix();
+
+        @Override
+        protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
+            Slot slot = slot();
+            ItemStack stack = slot.getItem();
+            if (!slot.isActive() || slot.index >= menu.viewSlots() || stack.getCount() <= 99) {
+                super.extractWidgetRenderState(graphics);
+                return;
+            }
+            int x = getX() + 1;
+            int y = getY() + 1;
+            extractSlotHighlight(graphics, SLOT_HIGHLIGHT_BACK_SPRITE);
+            graphics.item(stack, x, y, slot.x + slot.y * imageWidth);
+            graphics.itemDecorations(font, stack, x, y, ""); // durability bar etc., no count
+            StackCounts.render(graphics, font, StackCounts.compact(stack.getCount()), x, y);
+            extractSlotHighlight(graphics, SLOT_HIGHLIGHT_FRONT_SPRITE);
+        }
     }
 
     /**
      * A visible slot holding more than one normal stack says how many it holds. The front icon slot explains itself
      * instead of describing the item it shows (its line names the pinned item).
      */
-    @Override
-    protected List<Component> getTooltipFromContainerItem(ItemStack stack) {
-        if (hoveredSlot != null && hoveredSlot.index == menu.iconSlotIndex()) {
+    private List<Component> slotTooltip(Slot slot, ItemStack stack) {
+        if (slot.index == menu.iconSlotIndex()) {
             return iconTooltip();
         }
-        List<Component> lines = super.getTooltipFromContainerItem(stack);
+        List<Component> lines = getTooltipFromItem(minecraft, stack);
         if (stack.getCount() > stack.getMaxStackSize()) {
             lines = new ArrayList<>(lines);
             lines.add(Component.translatable("lazystorage.gui.stored", NumberFormat.getIntegerInstance().format(stack.getCount()))
@@ -166,13 +195,22 @@ public class LazyChestScreen extends AbstractContainerScreen<LazyChestMenu> {
         return lines;
     }
 
+    /** The slot under the mouse, if any. */
+    @Nullable
+    private Slot hoveredSlot() {
+        SlotWidget widget = getHoveredSlot();
+        return widget == null ? null : widget.slot();
+    }
+
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractBackground(graphics, mouseX, mouseY, partialTick);
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        super.extractBackground(graphics);
         // Same two-part blit as vanilla's chest screens, cut to this chest's row count.
         int topHeight = gridHeight + 17;
-        graphics.blit(RenderPipelines.GUI_TEXTURED, CHEST_BG, leftPos, topPos, 0.0F, 0.0F, imageWidth, topHeight, 256, 256);
-        graphics.blit(RenderPipelines.GUI_TEXTURED, CHEST_BG, leftPos, topPos + topHeight, 0.0F, 126.0F, imageWidth, 96, 256, 256);
+        graphics.blit(GuiPipeline.TEXTURED, CHEST_BG, leftPos, topPos, 0.0F, 0.0F, imageWidth, topHeight, 256, 256);
+        graphics.blit(GuiPipeline.TEXTURED, CHEST_BG, leftPos, topPos + topHeight, 0.0F, 126.0F, imageWidth, 96, 256, 256);
 
         // Cells past the chest's capacity (a partly used last row) blend into the panel.
         int firstIndex = menu.scrollRow() * LazyChestMenu.COLUMNS;
@@ -199,7 +237,9 @@ public class LazyChestScreen extends AbstractContainerScreen<LazyChestMenu> {
     }
 
     @Override
-    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
         if (renameBox == null) {
             String shown = font.plainSubstrByWidth(displayTitle.getString(), TITLE_WIDTH);
             graphics.text(font, shown, titleLabelX, titleLabelY, 0xFF404040, false);
@@ -353,7 +393,7 @@ public class LazyChestScreen extends AbstractContainerScreen<LazyChestMenu> {
         }
         // The sort key (middle-click by default, rebindable). In creative, middle-clicking an item still picks it.
         if (LazyKeys.sortMatchesMouse(event) && isOverGrid(mouseX, mouseY)
-                && !(button == InputConstants.MOUSE_BUTTON_MIDDLE && minecraft.player.isCreative() && hoveredSlot != null && hoveredSlot.hasItem())) {
+                && !(button == InputConstants.MOUSE_BUTTON_MIDDLE && minecraft.player.isCreative() && hoveredSlot() != null && hoveredSlot().hasItem())) {
             sendButton(LazyChestMenu.BUTTON_SORT);
             return true;
         }
@@ -363,8 +403,8 @@ public class LazyChestScreen extends AbstractContainerScreen<LazyChestMenu> {
             return true;
         }
         shiftDragged.clear();
-        if (button == InputConstants.MOUSE_BUTTON_LEFT && event.hasShiftDown() && hoveredSlot != null) {
-            shiftDragged.add(hoveredSlot); // vanilla quick-moves this one; the drag handles the rest
+        if (button == InputConstants.MOUSE_BUTTON_LEFT && event.hasShiftDown() && hoveredSlot() != null) {
+            shiftDragged.add(hoveredSlot()); // vanilla quick-moves this one; the drag handles the rest
         }
         return super.mouseClicked(event, doubleClick);
     }
@@ -380,9 +420,10 @@ public class LazyChestScreen extends AbstractContainerScreen<LazyChestMenu> {
             return true;
         }
         if (!MOUSE_TWEAKS && button == InputConstants.MOUSE_BUTTON_LEFT && event.hasShiftDown() && menu.getCarried().isEmpty()) {
-            Slot slot = hoveredSlot;
+            SlotWidget widget = getHoveredSlot();
+            Slot slot = widget == null ? null : widget.slot();
             if (slot != null && slot.hasItem() && shiftDragged.add(slot)) {
-                slotClicked(slot, slot.index, 0, ContainerInput.QUICK_MOVE);
+                slotClicked(widget, slot.index, 0, ContainerInput.QUICK_MOVE);
             }
             return true;
         }
@@ -415,8 +456,8 @@ public class LazyChestScreen extends AbstractContainerScreen<LazyChestMenu> {
     }
 
     @Override
-    protected boolean hasClickedOutside(double mouseX, double mouseY, int guiLeft, int guiTop) {
-        return super.hasClickedOutside(mouseX, mouseY, guiLeft, guiTop) && !isOverScrollbar(mouseX, mouseY)
+    protected boolean hasClickedOutside(double mouseX, double mouseY) {
+        return super.hasClickedOutside(mouseX, mouseY) && !isOverScrollbar(mouseX, mouseY)
                 && !isOverIcon(mouseX, mouseY);
     }
 

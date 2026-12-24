@@ -15,6 +15,7 @@ import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
 import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.narration.NarratableEntry;
+import net.minecraft.client.gui.narration.NarrationTrigger;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
@@ -260,7 +261,7 @@ public class LazyConfigScreen extends Screen {
         }
 
         @Override
-        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovering, float partialTick) {
+        public void extractContent(GuiGraphicsExtractor graphics, boolean hovering) {
             int top = getContentY();
             int left = getContentX();
             int width = getContentWidth();
@@ -288,7 +289,7 @@ public class LazyConfigScreen extends Screen {
         }
 
         @Override
-        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovering, float partialTick) {
+        public void extractContent(GuiGraphicsExtractor graphics, boolean hovering) {
             int top = getContentY();
             int left = getContentX();
             int width = getContentWidth();
@@ -326,14 +327,14 @@ public class LazyConfigScreen extends Screen {
         }
 
         @Override
-        public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovering, float partialTick) {
+        public void extractContent(GuiGraphicsExtractor graphics, boolean hovering) {
             int top = getContentY();
             int left = getContentX();
             int width = getContentWidth();
             int height = getContentHeight();
             int widgetX = left + width - WIDGET_WIDTH;
             widget.setPosition(widgetX + (WIDGET_WIDTH - widget.getWidth()) / 2, top + (height - widget.getHeight()) / 2 - 1);
-            widget.extractRenderState(graphics, mouseX, mouseY, partialTick);
+            widget.extractRenderState(graphics);
             int color = editable || !(widget instanceof EditBox) ? 0xFFFFFF : 0xA0A0A0;
             graphics.text(font, font.plainSubstrByWidth(label.getString(), widgetX - left - 6), left,
                     top + (height - font.lineHeight) / 2, net.minecraft.util.ARGB.opaque(color));
@@ -353,7 +354,7 @@ public class LazyConfigScreen extends Screen {
     private static List<? extends NarratableEntry> narration(Component text) {
         return ImmutableList.of(new NarratableEntry() {
             @Override
-            public NarrationPriority narrationPriority() {
+            public NarrationPriority narrationPriority(NarrationTrigger trigger) {
                 return NarrationPriority.HOVERED;
             }
 
