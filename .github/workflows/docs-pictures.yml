@@ -12,6 +12,7 @@ on:
     branches: [main]
     paths:
       - 'common/src/main/**'
+      - 'common/src/overlay/**' # the Jade box in block-info
       - 'fabric/src/main/**'
       - 'fabric/src/gametest/java/**'
       - 'gradle.properties'
