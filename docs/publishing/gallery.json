@@ -2,12 +2,12 @@
   {
     "picture": "chest-wall",
     "title": "Lazy Chest Wall",
-    "caption": "Lazy Chests are conveniently sized and can be coloured with dyes, labelled, and given an item on the front."
+    "caption": "Lazy chests are conveniently sized and can be colored with dyes."
   },
   {
     "picture": "terminal",
     "title": "Controller Terminal",
-    "caption": "See the contents of all connected chests in one place, and craft using the items in your storage network."
+    "caption": "You can see the contents of all connected chests in one place, and craft using the items in your storage network."
   },
   {
     "picture": "terminal-by-category",
@@ -22,31 +22,31 @@
   {
     "picture": "wand-wall-link",
     "title": "Link Lazy Chests",
-    "caption": "Use the Linking Wand to connect Lazy Chests to a Controller: one sneak-click links a whole wall."
+    "caption": "Use the linking wand to connect Lazy Chests to a Controller. Controllers and chests directly touching will connect automatically."
   },
   {
     "picture": "chest-manager",
     "title": "Chest Manager",
-    "caption": "See every connected chest in the Controller's Chest Manager, set the order they fill in, or sort one remotely."
+    "caption": "See connected chests in a Controller's Chest Manager. Change the sorting priority of each chest, or sort a single chest remotely."
   },
   {
     "picture": "rules-editor",
     "title": "Chest Rules Editor",
-    "caption": "Set a chest to Filtered to choose which items the Controller puts in it."
+    "caption": "Set any chest in your Lazy network to \"Filtered\" to restrict what items are placed in that chest from your Controller."
   },
   {
     "picture": "connector",
     "title": "Storage Connector",
-    "caption": "Face a Storage Connector towards a barrel, a drawer or another mod's chest to add it to the network."
+    "caption": "You can face a Connector to any storage device to add them to the storage network."
   },
   {
     "picture": "smelter-bank",
     "title": "Furnace Connectors",
-    "caption": "Face a Storage Connector towards a furnace, blast furnace or smoker, and the network loads and empties it for you."
+    "caption": "Face a connector towards a furnace or blast furnace to automatically load and unload furnaces with smeltable items."
   },
   {
     "picture": "smelter-rules",
     "title": "Furnace Rules Editor",
-    "caption": "Like chests, furnaces have a rules editor, where you choose what they may smelt."
+    "caption": "Like chests, furnaces also have a rules editor where you can limit which items can be smelted in the furnace."
   }
 ]
