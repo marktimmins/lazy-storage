@@ -3,6 +3,7 @@
   "package": "com.lazystorage.playtest.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "GuiItemAtlasMixin",
     "LightmapMixin",
     "ParticleEngineMixin",
     "SpecialDatesMixin",
