@@ -108,6 +108,9 @@ def update_gallery(path, live, apply):
         details = {"title": entry["title"], "description": entry["caption"], "ordering": order,
                    "featured": order == 0}
         ours = [image for image in live if image.get("title") == entry["title"]]
+        for image in ours:
+            if image.get("description") != entry["caption"]:
+                print(f"- Gallery: the live caption of \"{entry['title']}\" is \"{image.get('description') or ''}\"")
         kept = next((image for image in ours if same_picture(image, data)), None)
         query = {**details, "featured": str(details["featured"]).lower()}
         if kept is None:
