@@ -15,6 +15,12 @@ Makes every slot of a [Lazy Chest](Lazy-Chest.md) hold **16 times** as much.
 | **Creative tab** | Lazy Storage |
 | **Added in** | 1.0.0 |
 
+## Recipe
+
+![Netherite Stack Upgrade recipe](images/recipes/netherite-stack-upgrade.png)
+
+A **smithing table**: Netherite Upgrade template, the **Diamond Stack Upgrade** and a netherite ingot, like upgrading diamond gear. Shows in the recipe book once you've held a **Diamond Stack Upgrade**.
+
 ## Using it
 
 **Sneak + right-click** a Lazy Chest with it. Each slot of that chest then holds:
@@ -23,7 +29,9 @@ Makes every slot of a [Lazy Chest](Lazy-Chest.md) hold **16 times** as much.
 |---|---|---|
 | 1,024 | 256 | 256 |
 
-The chest's corner brackets turn netherite coloured so you can see its tier.
+The chest's corner brackets turn netherite coloured so you can see its tier:
+
+![Lazy Chests with each stack upgrade tier, from wood to netherite corners](images/chest-upgrades.png)
 
 ## Good to know
 
@@ -40,9 +48,3 @@ The chest's corner brackets turn netherite coloured so you can see its tier.
 All tiers: [Iron](Iron-Stack-Upgrade.md) (x2), [Gold](Gold-Stack-Upgrade.md) (x4),
 [Diamond](Diamond-Stack-Upgrade.md) (x8), [Netherite](Netherite-Stack-Upgrade.md) (x16). See also
 [Bigger slots](Lazy-Chest.md#bigger-slots).
-
-## Recipe
-
-![Netherite Stack Upgrade recipe](images/recipes/netherite-stack-upgrade.png)
-
-A **smithing table**: Netherite Upgrade template, the **Diamond Stack Upgrade** and a netherite ingot, like upgrading diamond gear. Shows in the recipe book once you've held a **Diamond Stack Upgrade**.

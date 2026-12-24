@@ -14,6 +14,12 @@ Makes every slot of a [Lazy Chest](Lazy-Chest.md) hold **4 times** as much.
 | **Creative tab** | Lazy Storage |
 | **Added in** | 1.0.0 |
 
+## Recipe
+
+![Gold Stack Upgrade recipe](images/recipes/gold-stack-upgrade.png)
+
+The **Iron Stack Upgrade** in the middle, gold ingots on the edges and redstone dust in the corners. Shows in the recipe book once you've held an **Iron Stack Upgrade**.
+
 ## Using it
 
 **Sneak + right-click** a Lazy Chest with it. Each slot of that chest then holds:
@@ -22,7 +28,9 @@ Makes every slot of a [Lazy Chest](Lazy-Chest.md) hold **4 times** as much.
 |---|---|---|
 | 256 | 64 | 64 |
 
-The chest's corner brackets turn gold coloured so you can see its tier.
+The chest's corner brackets turn gold coloured so you can see its tier:
+
+![Lazy Chests with each stack upgrade tier, from wood to netherite corners](images/chest-upgrades.png)
 
 ## Good to know
 
@@ -39,9 +47,3 @@ The chest's corner brackets turn gold coloured so you can see its tier.
 All tiers: [Iron](Iron-Stack-Upgrade.md) (x2), [Gold](Gold-Stack-Upgrade.md) (x4),
 [Diamond](Diamond-Stack-Upgrade.md) (x8), [Netherite](Netherite-Stack-Upgrade.md) (x16). See also
 [Bigger slots](Lazy-Chest.md#bigger-slots).
-
-## Recipe
-
-![Gold Stack Upgrade recipe](images/recipes/gold-stack-upgrade.png)
-
-The **Iron Stack Upgrade** in the middle, gold ingots on the edges and redstone dust in the corners. Shows in the recipe book once you've held an **Iron Stack Upgrade**.

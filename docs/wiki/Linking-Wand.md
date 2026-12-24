@@ -14,6 +14,12 @@ Links [Lazy Chests](Lazy-Chest.md) and [Storage Connectors](Storage-Connector.md
 | **Creative tab** | Lazy Storage |
 | **Added in** | 1.0.0 |
 
+## Recipe
+
+![Linking Wand recipe](images/recipes/linking-wand.png)
+
+A diagonal: stick at the bottom-left, redstone dust in the middle, ender pearl at the top-right. Shows in the recipe book once you've held a **Storage Controller**.
+
 ## Using it
 
 | Input | Action |
@@ -40,9 +46,3 @@ Links [Lazy Chests](Lazy-Chest.md) and [Storage Connectors](Storage-Connector.md
   through those too.)
 - The controller's chunk must be loaded to link to it.
 - Its tooltip shows which controller it has selected.
-
-## Recipe
-
-![Linking Wand recipe](images/recipes/linking-wand.png)
-
-A diagonal: stick at the bottom-left, redstone dust in the middle, ender pearl at the top-right. Shows in the recipe book once you've held a **Storage Controller**.
