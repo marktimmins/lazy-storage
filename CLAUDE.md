@@ -15,7 +15,10 @@ Guidance for Claude (and other contributors) working on **Lazy Storage**, a Mine
 ## Definition of done (every change)
 
 1. Code builds for **both** loaders: `./gradlew build`.
-2. GameTests pass on **both** loaders (see Testing). Add or adjust tests for new behaviour.
+2. **Tests come with every feature and every bug fix, in the same change, without being asked** (standing request from
+   the maintainer, SPEC decision 100). Pick them with [Which tests a change needs](#which-tests-a-change-needs), and finish
+   by saying which tests you added, or what couldn't be tested and why. All of them pass: GameTests on **both** loaders, and
+   the playtests where the branch has them.
 3. **Wiki updated** for anything a player could notice: recipes → `Recipes.md`, shortcuts → `Controls.md`,
    mechanics → the feature's page, and remove 🚧 when a planned feature lands. This is a standing request from the
    maintainer.
@@ -85,6 +88,31 @@ python scripts/gen_wiki_items.py         # regenerate the wiki's item pictures (
 
 ## Testing
 
+### Which tests a change needs
+
+Most features need more than one kind. Go down the list and add every kind that fits.
+
+| What the change touches | Add | Where |
+|---|---|---|
+| Logic: storing, routing, sorting, upgrades, saving and loading, drops, settings, permissions | GameTest | `common/.../test/*Tests.java`, then `python scripts/gen_test_holders.py` |
+| Anything a player does on the client: a button, tab, slot, key, text box, scrolling, using an item on a block | Playtest that does it with real input and checks the result, on the server too where it changes something there | `LazyStoragePlaytests` |
+| How something looks: a new or changed screen, tab, popup, tooltip, block, outline | `player.screenshot("name")` in a playtest, one per state worth seeing | same playtest; the maintainer approves the picture on the pull request |
+| A bug fix | A test that fails without the fix, of the kind that would have caught it | as above |
+| Only docs, comments or a refactor with no change in behaviour | Nothing new; the existing tests still pass | |
+
+- **Test what could go wrong**, not only the happy path: full and empty chests, the wrong item, an unlinked or unloaded
+  chest, one more than fits.
+- **A change to existing behaviour changes its tests too.** Never delete or weaken a failing test to get a pass: decide
+  whether the code or the test is wrong, and say so.
+- **Branches without `fabric/src/gametest`** (older Minecraft versions) have GameTests only. Cover the logic there, and list
+  the screen parts for the maintainer to check by hand. When a fix goes to several branches, its tests go too, where
+  they can run.
+- **When something can't be tested automatically** (NeoForge's own client code, other mods' screens, real multiplayer,
+  sound, how it feels to play), test the logic underneath, then give the maintainer short steps to check the rest by
+  hand: what to do and what should happen. Put them in the pull request. Never skip a test silently.
+
+### How the tests work
+
 - Test bodies live in `common/.../test/*Tests.java` (`LazyChestTests`, `NetworkTests`, ...) as
   `public static void name(GameTestHelper)` methods, using the empty 3x3x3 structure
   `data/lazystorage/structure/empty.nbt`. Blocks may be placed slightly outside it (e.g. x = -1) if needed.
@@ -107,8 +135,8 @@ python scripts/gen_wiki_items.py         # regenerate the wiki's item pictures (
   hand. A picture that differs between runs of the same code is a flaky playtest: fix what moves, don't raise the tolerance.
   Dates move pictures too: vanilla draws chests as presents from 24 to 26 December, so the playtest mod turns that off
   (`playtest/mixin/SpecialDatesMixin` for placed chests, everyday `assets/minecraft/items/*chest.json` for chest items).
-- Run both loaders' GameTests before saying something works. The maintainer's playtests cover visuals; GameTests cover
-  logic.
+- Run both loaders' GameTests, and the playtests for anything on the client, before saying something works. If you can't run
+  them where you are, push and wait for the Build workflow.
 
 ## Gotchas learned the hard way
 
