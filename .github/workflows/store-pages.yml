@@ -1,0 +1,58 @@
+name: Store pages
+
+# Keeps the Modrinth page's description and gallery the same as docs/publishing (SPEC decision 102). Separate from
+# releases: it never builds or publishes a version, and nothing waits for it.
+#   - On main: updates the page when the store text, the gallery list or a picture changes.
+#   - On a pull request: only shows what would change (see the run's summary).
+#   - Text edited on Modrinth itself is never overwritten, unless you run this by hand with "overwrite" ticked.
+# CurseForge has no official way to edit a page from outside: paste description.md there by hand.
+# Setup: the MODRINTH_TOKEN secret needs the "Read projects" and "Write projects" scopes.
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - 'docs/publishing/description.md'
+      - 'docs/publishing/gallery.json'
+      - 'docs/wiki/images/*.png'
+      - 'scripts/update_modrinth.py'
+      - '.github/workflows/store-pages.yml'
+  pull_request:
+    branches: [main]
+    paths: *paths
+  workflow_dispatch:
+    inputs:
+      overwrite:
+        description: Replace the description even if it was edited on Modrinth
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: store-pages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  modrinth:
+    # Pull requests from forks get no secrets. Only main may change the page.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the text's history tells our own text from edits made on Modrinth
+      - name: Update the Modrinth page
+        shell: bash # with pipefail
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          MODRINTH_ID: ${{ vars.MODRINTH_ID }}
+          APPLY: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && '--apply' || '' }}
+          OVERWRITE: ${{ inputs.overwrite && '--overwrite' || '' }}
+        run: |
+          if [ -z "$MODRINTH_TOKEN" ] || [ -z "$MODRINTH_ID" ]; then
+            echo "No Modrinth token or project ID: skipped." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          python3 scripts/update_modrinth.py $APPLY $OVERWRITE 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,52 @@
+[
+  {
+    "picture": "chest-wall",
+    "title": "Lazy Chests",
+    "caption": "Lazy Chests are conveniently sized and can be coloured with dyes, labelled, and given an item on the front."
+  },
+  {
+    "picture": "terminal",
+    "title": "One terminal for everything",
+    "caption": "See the contents of all connected chests in one place, and craft using the items in your storage network."
+  },
+  {
+    "picture": "terminal-by-category",
+    "title": "By Category",
+    "caption": "Everything you own, grouped into ores, wood, food, tools and more."
+  },
+  {
+    "picture": "chest-upgrades",
+    "title": "Stack Upgrades",
+    "caption": "Stack Upgrades from Iron (x2) to Netherite (x16) put up to 1,024 items in one slot."
+  },
+  {
+    "picture": "wand-wall-link",
+    "title": "Linking Wand",
+    "caption": "Use the Linking Wand to connect Lazy Chests to a Controller: one sneak-click links a whole wall."
+  },
+  {
+    "picture": "chest-manager",
+    "title": "Chest Manager",
+    "caption": "See every connected chest in the Controller's Chest Manager, set the order they fill in, or sort one remotely."
+  },
+  {
+    "picture": "rules-editor",
+    "title": "Rules",
+    "caption": "Set a chest to Filtered to choose which items the Controller puts in it."
+  },
+  {
+    "picture": "connector",
+    "title": "Storage Connector",
+    "caption": "Face a Storage Connector towards a barrel, a drawer or another mod's chest to add it to the network."
+  },
+  {
+    "picture": "smelter-bank",
+    "title": "Smelters",
+    "caption": "Face a Storage Connector towards a furnace, blast furnace or smoker, and the network loads and empties it for you."
+  },
+  {
+    "picture": "smelter-rules",
+    "title": "Smelter rules",
+    "caption": "Like chests, furnaces have a rules editor, where you choose what they may smelt."
+  }
+]
