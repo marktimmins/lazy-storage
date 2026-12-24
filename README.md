@@ -66,7 +66,7 @@ Each command exits non-zero if a test fails:
 
 Automated playtests (`fabric/src/gametest`) start a real Fabric client that loads a world and clicks through the basic
 use cases: placing blocks, swapping tabs, moving stacks in and out of chests and the terminal. A game window opens and
-plays by itself (it ignores your mouse and keyboard, so you can keep working). GitHub Actions runs them on every push. On pull
+plays by itself (it ignores your mouse and keyboard, so you can keep working). GitHub Actions runs them on every pull request and on `main`. On pull
 requests it also compares the screenshots with the approved ones and comments any difference; the maintainer's
 `screenshots-approved` label accepts them.
 

@@ -138,7 +138,8 @@ Most features need more than one kind. Go down the list and add every kind that 
   Dates move pictures too: vanilla draws chests as presents from 24 to 26 December, so the playtest mod turns that off
   (`playtest/mixin/SpecialDatesMixin` for placed chests, everyday `assets/minecraft/items/*chest.json` for chest items).
 - Run both loaders' GameTests, and the playtests for anything on the client, before saying something works. If you can't run
-  them where you are, push and wait for the Build workflow.
+  them where you are, push and wait for the Build workflow. It runs for pull requests, not for a branch on its own: open a
+  draft pull request, or start it by hand (Actions > Build > Run workflow). A newer push cancels the older run.
 
 ## Wiki pictures
 
