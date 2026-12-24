@@ -1,12 +1,12 @@
 [
   {
     "picture": "chest-wall",
-    "title": "Lazy Chests",
+    "title": "Lazy Chest Wall",
     "caption": "Lazy Chests are conveniently sized and can be coloured with dyes, labelled, and given an item on the front."
   },
   {
     "picture": "terminal",
-    "title": "One terminal for everything",
+    "title": "Controller Terminal",
     "caption": "See the contents of all connected chests in one place, and craft using the items in your storage network."
   },
   {
@@ -21,7 +21,7 @@
   },
   {
     "picture": "wand-wall-link",
-    "title": "Linking Wand",
+    "title": "Link Lazy Chests",
     "caption": "Use the Linking Wand to connect Lazy Chests to a Controller: one sneak-click links a whole wall."
   },
   {
@@ -31,7 +31,7 @@
   },
   {
     "picture": "rules-editor",
-    "title": "Rules",
+    "title": "Chest Rules Editor",
     "caption": "Set a chest to Filtered to choose which items the Controller puts in it."
   },
   {
@@ -41,12 +41,12 @@
   },
   {
     "picture": "smelter-bank",
-    "title": "Smelters",
+    "title": "Furnace Connectors",
     "caption": "Face a Storage Connector towards a furnace, blast furnace or smoker, and the network loads and empties it for you."
   },
   {
     "picture": "smelter-rules",
-    "title": "Smelter rules",
+    "title": "Furnace Rules Editor",
     "caption": "Like chests, furnaces have a rules editor, where you choose what they may smelt."
   }
 ]
