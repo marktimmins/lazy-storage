@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "lazystorage-playtest",
+  "version": "1.0.0",
+  "name": "Lazy Storage Playtests",
+  "description": "Automated playtests: a real client clicking through Lazy Storage. Never packaged.",
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": [
+      "com.lazystorage.playtest.LazyStoragePlaytests"
+    ]
+  },
+  "depends": {
+    "lazystorage": "*",
+    "fabric-client-gametest-api-v1": "*"
+  }
+}

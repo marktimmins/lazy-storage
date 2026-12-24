@@ -64,6 +64,19 @@ Each command exits non-zero if a test fails:
 ./gradlew :fabric:runGametest
 ```
 
+Automated playtests (`fabric/src/gametest`) start a real Fabric client that loads a world and clicks through the basic
+use cases: placing blocks, swapping tabs, moving stacks in and out of chests and the terminal. A game window opens and
+plays by itself (it ignores your mouse and keyboard, so you can keep working). GitHub Actions runs them on every push. On pull
+requests it also compares the screenshots with the approved ones and comments any difference; the maintainer's
+`screenshots-approved` label accepts them.
+
+```powershell
+./gradlew :fabric:runClientGameTest
+./gradlew :fabric:runClientGameTest -Pplaytest=chestTabs   # just one
+```
+
+Screenshots are saved in `fabric/build/run/clientGameTest/screenshots`.
+
 ## Contributing
 
 Pull requests are welcome. Before opening one:

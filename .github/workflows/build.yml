@@ -7,6 +7,7 @@ name: Build
 on:
   push:
   pull_request:
+  workflow_dispatch: # screenshots.yml re-runs the checks on the commit it adds
 
 permissions:
   contents: read
@@ -42,6 +43,78 @@ jobs:
           path: |
             fabric/build/libs/*.jar
             neoforge/build/libs/*.jar
+
+  # Automated playtests: a real (Fabric) client clicks through the basic use cases on a virtual display. Skipped on
+  # branches that don't have them, so this file stays the same everywhere.
+  playtests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      found: ${{ steps.props.outputs.found }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Look for playtests and the Java version
+        id: props
+        run: |
+          echo "java=$(grep '^java_version=' gradle.properties | cut -d= -f2 | tr -d '\r ')" >> "$GITHUB_OUTPUT"
+          if [ -d fabric/src/gametest ]; then echo "found=true" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-java@v6
+        if: steps.props.outputs.found
+        with:
+          distribution: temurin
+          java-version: ${{ steps.props.outputs.java }}
+      - uses: gradle/actions/setup-gradle@v5  # v5: see the build job
+        if: steps.props.outputs.found
+      - name: Virtual display and software graphics
+        if: steps.props.outputs.found
+        run: sudo apt-get update && sudo apt-get install -y xvfb mesa-vulkan-drivers libgl1-mesa-dri
+      - name: Playtests (Fabric client)
+        if: steps.props.outputs.found
+        run: chmod +x gradlew && ./gradlew :fabric:runClientGameTest --console=plain
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.props.outputs.found
+        with:
+          name: playtest-screenshots
+          path: fabric/build/run/clientGameTest/screenshots
+          if-no-files-found: ignore
+
+  # Visual check on pull requests: this run's screenshots against the approved ones (fabric/src/gametest/expected).
+  # Differences go in a comment on the pull request, and this job fails until the maintainer adds the
+  # "screenshots-approved" label (screenshots.yml) or the change is fixed (SPEC decision 99).
+  screenshots:
+    needs: playtests
+    if: github.event_name != 'push' && !startsWith(github.base_ref, 'release/') && needs.playtests.outputs.found
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # the pictures shown in the comment
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: playtest-screenshots
+          path: fabric/build/run/clientGameTest/screenshots
+      - name: Compare with the approved screenshots
+        id: compare
+        run: |
+          sudo apt-get install -y python3-pil > /dev/null
+          python3 scripts/compare_screenshots.py | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash # with pipefail
+      - uses: actions/upload-artifact@v7
+        if: failure() && steps.compare.outcome == 'failure'
+        with:
+          name: screenshot-review
+          path: fabric/build/screenshot-review
+          if-no-files-found: ignore
+      - name: Show the differences on the pull request
+        if: >-
+          failure() && steps.compare.outcome == 'failure' && github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: bash scripts/show_screenshot_changes.sh
 
   release:
     needs: build
