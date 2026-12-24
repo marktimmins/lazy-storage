@@ -105,6 +105,8 @@ python scripts/gen_wiki_items.py         # regenerate the wiki's item pictures (
   `fabric/src/gametest/expected` and comments the differences. Say in the pull request which pictures should change and why.
   Only the maintainer adds the `screenshots-approved` label or approves pictures: never do it for them, and never commit to `expected` by
   hand. A picture that differs between runs of the same code is a flaky playtest: fix what moves, don't raise the tolerance.
+  Dates move pictures too: vanilla draws chests as presents from 24 to 26 December, so the playtest mod turns that off
+  (`playtest/mixin/SpecialDatesMixin` for placed chests, everyday `assets/minecraft/items/*chest.json` for chest items).
 - Run both loaders' GameTests before saying something works. The maintainer's playtests cover visuals; GameTests cover
   logic.
 

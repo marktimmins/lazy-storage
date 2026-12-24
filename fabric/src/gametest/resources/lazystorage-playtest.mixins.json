@@ -1,0 +1,11 @@
+{
+  "required": true,
+  "package": "com.lazystorage.playtest.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "SpecialDatesMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
