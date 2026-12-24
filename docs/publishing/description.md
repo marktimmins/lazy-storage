@@ -1,7 +1,8 @@
 <!--
-Store page text for Modrinth and CurseForge (both take Markdown). Paste everything below this comment.
-Images load straight from the repo (docs/wiki/images on main), so updating a screenshot there updates the store
-pages too. Upload the same files to each site's gallery as well (terminal.png first, as the featured image).
+Store page text for Modrinth and CurseForge (both take Markdown).
+Modrinth: the Store pages workflow puts it there, with the gallery in gallery.json, when it changes on main.
+CurseForge: paste everything below this comment by hand, and upload the pictures in gallery.json to its gallery.
+Images load straight from the repo (docs/wiki/images on main), so a new screenshot there updates both pages.
 -->
 
 # Lazy Storage
@@ -9,7 +10,7 @@ pages too. Upload the same files to each site's gallery as well (terminal.png fi
 **Storage for people who'd rather be mining.** Upgradeable chests, one terminal to see and use everything you own,
 and rules that keep it all organised by themselves.
 
-![The controller terminal](https://raw.githubusercontent.com/marktimmins/lazy-storage/main/docs/wiki/images/terminal.png)
+![A wall of labelled Lazy Chests with front icons](https://raw.githubusercontent.com/marktimmins/lazy-storage/main/docs/wiki/images/chest-wall.png)
 
 ## Lazy Chests
 
@@ -19,12 +20,16 @@ and rules that keep it all organised by themselves.
 - **Find it:** dye it, label it, and show any item on its front in a little frame, or let it show what it holds.
 - **Tidy it:** one click (or middle-click, or a key of your choice) sorts it. Tick *Keep sorted* and you never have to again.
 
-![A wall of labelled Lazy Chests with front icons](https://raw.githubusercontent.com/marktimmins/lazy-storage/main/docs/wiki/images/chest-wall.png)
+![Lazy Chests with each Stack Upgrade](https://raw.githubusercontent.com/marktimmins/lazy-storage/main/docs/wiki/images/chest-upgrades.png)
 
 ## One terminal for everything
 
 Link your chests to a **Storage Controller** with the Linking Wand (one sneak-click links a whole wall of chests),
 and every item in every chest is in one searchable grid.
+
+![The controller terminal](https://raw.githubusercontent.com/marktimmins/lazy-storage/main/docs/wiki/images/terminal.png)
+
+![Linking a wall of chests with one click](https://raw.githubusercontent.com/marktimmins/lazy-storage/main/docs/wiki/images/wand-wall-link.png)
 
 - Search by name, enchantment, `@mod`, `#tag` or tooltip text. Take a stack, half, or as many as fit; deposit your whole inventory, or only the
   items you already store.
@@ -61,6 +66,8 @@ Give each storage a role and some filters, and items go where they belong:
 - Modded items are sorted into categories through common tags, and categories are datapack files you can extend.
 
 ![A Storage Connector on a barrel](https://raw.githubusercontent.com/marktimmins/lazy-storage/main/docs/wiki/images/connector.png)
+
+![A bank of furnaces run by the network](https://raw.githubusercontent.com/marktimmins/lazy-storage/main/docs/wiki/images/smelter-bank.png)
 
 ![The Smelters tab](https://raw.githubusercontent.com/marktimmins/lazy-storage/main/docs/wiki/images/smelters-tab.png)
 
