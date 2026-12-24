@@ -6,6 +6,9 @@
   "description": "Automated playtests: a real client clicking through Lazy Storage. Never packaged.",
   "license": "MIT",
   "environment": "client",
+  "mixins": [
+    "lazystorage-playtest.mixins.json"
+  ],
   "entrypoints": {
     "fabric-client-gametest": [
       "com.lazystorage.playtest.LazyStoragePlaytests"
